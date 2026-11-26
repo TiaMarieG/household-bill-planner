@@ -228,3 +228,37 @@ def test_non_schedule_change_keeps_statuses(client):
     client.patch(f"/api/bills/{bill['id']}", json={"amount": "30.00"})
 
     assert occurrences(client)[0]["status"] == "paid_cleared"
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        (RENT, "2026-12-01"),
+        (MEDICINE, "2026-12-01"),
+        (RENT | {"anchor_date": "2027-02-15"}, "2027-02-15"),
+        ({"name": "Registration", "amount": "96.00", "frequency": "once", "anchor_date": "2026-11-01"}, None),
+        (RENT | {"until_date": "2026-11-01"}, None),
+    ],
+)
+def test_next_due_date_is_relative_to_today(client, payload, expected):
+    created = create(client, payload)
+
+    assert created["next_due_date"] == expected
+    assert client.get(f"/api/bills/{created['id']}").json()["next_due_date"] == expected
+    assert client.get("/api/bills").json()[0]["next_due_date"] == expected
+
+
+def test_next_due_date_follows_schedule_changes(client):
+    bill = create(client, RENT)
+
+    updated = client.patch(f"/api/bills/{bill['id']}", json={"anchor_date": "2026-01-15"}).json()
+
+    assert updated["next_due_date"] == "2026-12-15"
+
+
+def test_archived_bill_has_no_next_due_date(client):
+    bill = create(client, RENT)
+
+    archived = client.patch(f"/api/bills/{bill['id']}", json={"is_active": False}).json()
+
+    assert archived["next_due_date"] is None

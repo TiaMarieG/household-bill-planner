@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from app.domain.recurrence import Frequency, RecurrenceRule, occurrences_between
+from app.domain.recurrence import Frequency, RecurrenceRule, next_occurrence, occurrences_between
 
 
 def test_one_time_bill_inside_window():
@@ -126,3 +126,25 @@ def test_rejects_reversed_window():
 
     with pytest.raises(ValueError):
         occurrences_between(rule, date(2026, 2, 1), date(2026, 1, 1))
+
+
+@pytest.mark.parametrize(
+    ("frequency", "anchor", "interval", "until", "on_or_after", "expected"),
+    [
+        (Frequency.MONTHS, date(2026, 1, 31), 1, None, date(2026, 2, 1), date(2026, 2, 28)),
+        (Frequency.MONTHS, date(2026, 1, 15), 1, None, date(2026, 11, 15), date(2026, 11, 15)),
+        (Frequency.MONTHS, date(2026, 1, 15), 3, None, date(2026, 1, 16), date(2026, 4, 15)),
+        (Frequency.MONTHS, date(2026, 1, 31), 366, None, date(2026, 2, 1), date(2056, 7, 31)),
+        (Frequency.DAYS, date(2026, 10, 9), 28, None, date(2026, 11, 7), date(2026, 12, 4)),
+        (Frequency.DAYS, date(2026, 12, 1), 30, None, date(2026, 11, 9), date(2026, 12, 1)),
+        (Frequency.WEEKS, date(2026, 11, 6), 2, None, date(2026, 11, 7), date(2026, 11, 20)),
+        (Frequency.ONCE, date(2026, 12, 8), 1, None, date(2026, 11, 9), date(2026, 12, 8)),
+        (Frequency.ONCE, date(2026, 11, 8), 1, None, date(2026, 11, 9), None),
+        (Frequency.MONTHS, date(2026, 1, 10), 1, date(2026, 11, 1), date(2026, 11, 9), None),
+        (Frequency.MONTHS, date(2026, 1, 10), 1, date(2026, 12, 5), date(2026, 11, 11), None),
+    ],
+)
+def test_next_occurrence(frequency, anchor, interval, until, on_or_after, expected):
+    rule = RecurrenceRule(frequency, anchor=anchor, interval=interval, until=until)
+
+    assert next_occurrence(rule, on_or_after) == expected

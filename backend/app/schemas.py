@@ -55,6 +55,7 @@ class BillRead(BaseModel):
     anchor_date: date
     until_date: date | None
     is_active: bool
+    next_due_date: date | None = None
 
 
 class OccurrenceRead(BaseModel):

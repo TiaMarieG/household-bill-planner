@@ -74,3 +74,17 @@ def _monthly(anchor: date, interval: int, first: date, last: date) -> list[date]
         if current >= first:
             dates.append(current)
         k += 1
+
+
+def next_occurrence(rule: RecurrenceRule, on_or_after: date) -> date | None:
+    """The first due date on or after the given day, or None once the schedule has ended."""
+    if rule.frequency is Frequency.ONCE:
+        return rule.anchor if rule.anchor >= on_or_after else None
+
+    start = max(on_or_after, rule.anchor)
+    if rule.until is not None and start > rule.until:
+        return None
+
+    longest_gap_days = {Frequency.DAYS: 1, Frequency.WEEKS: 7, Frequency.MONTHS: 31}[rule.frequency]
+    upcoming = occurrences_between(rule, start, start + timedelta(days=longest_gap_days * rule.interval))
+    return upcoming[0] if upcoming else None
