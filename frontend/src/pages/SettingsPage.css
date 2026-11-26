@@ -1,0 +1,148 @@
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 760px;
+}
+
+.settings-page h1 {
+  margin: 0;
+}
+
+.settings-card {
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.settings-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.settings-card > p.muted {
+  margin: 0 0 1rem;
+}
+
+.settings-card .page-header {
+  margin-bottom: 0.75rem;
+}
+
+.settings-card .page-header h2 {
+  margin: 0;
+}
+
+.schedule-preview {
+  margin: -0.25rem 0 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.save-confirmation {
+  align-self: center;
+  color: var(--success);
+  font-weight: 600;
+}
+
+.people-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.person h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.person p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.person.is-archived {
+  color: var(--text-muted);
+}
+
+.person-details {
+  min-width: 0;
+}
+
+.choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0 0 0.875rem;
+  padding: 0;
+  border: 0;
+}
+
+.choice-group legend {
+  margin-bottom: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.choice-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  cursor: pointer;
+}
+
+.choice-group input {
+  accent-color: var(--accent);
+}
+
+.paystub-calculator,
+.advanced {
+  margin: -0.25rem 0 0.875rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.paystub-calculator summary,
+.advanced summary {
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.paystub-calculator[open] summary,
+.advanced[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+.paystub-calculator > .field-hint {
+  margin-bottom: 0.5rem;
+}
+
+.paystub-result {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.modal-wide {
+  width: min(40rem, calc(100vw - 2rem));
+}

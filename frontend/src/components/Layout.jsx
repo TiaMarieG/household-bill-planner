@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router";
 import ApiStatus from "./ApiStatus.jsx";
+import SetupBanner from "./SetupBanner.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 
 export const NAV_ITEMS = [
@@ -32,6 +33,7 @@ export default function Layout() {
         <ThemeToggle />
       </header>
       <ApiStatus />
+      <SetupBanner />
       <main id="main" className="app-main" tabIndex={-1}>
         <Outlet />
       </main>

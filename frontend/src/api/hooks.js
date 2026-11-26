@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiFetch } from "./client.js";
+import { ApiError, apiFetch } from "./client.js";
 
 /** Every bill due date between two ISO dates, with its status and amount. */
 export function useOccurrences(start, end) {
@@ -10,11 +10,11 @@ export function useOccurrences(start, end) {
   });
 }
 
-/** Active people and their pay schedules. */
-export function useEarners() {
+/** People and their pay schedules; archived people are included only when asked for. */
+export function useEarners(includeInactive = false) {
   return useQuery({
-    queryKey: ["earners"],
-    queryFn: ({ signal }) => apiFetch("/earners", { signal }),
+    queryKey: ["earners", { includeInactive }],
+    queryFn: ({ signal }) => apiFetch(`/earners?include_inactive=${includeInactive}`, { signal }),
   });
 }
 
@@ -76,5 +76,66 @@ export function useDeleteBill() {
   return useMutation({
     mutationFn: (id) => apiFetch(`/bills/${id}`, { method: "DELETE" }),
     onSuccess: () => refreshAfterBillChange(queryClient),
+  });
+}
+
+/** Household settings, or null until they have been saved for the first time. */
+export function useHouseholdSettings() {
+  return useQuery({
+    queryKey: ["settings"],
+    queryFn: async ({ signal }) => {
+      try {
+        return await apiFetch("/settings", { signal });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+  });
+}
+
+/** Create or replace the household settings. */
+export function useSaveHouseholdSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => apiFetch("/settings", { method: "PUT", body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["settings"] });
+      queryClient.invalidateQueries({ queryKey: ["summary"] });
+    },
+  });
+}
+
+/** Invalidate everything a change to someone's pay can affect. */
+function refreshAfterEarnerChange(queryClient) {
+  for (const key of ["earners", "summary"]) {
+    queryClient.invalidateQueries({ queryKey: [key] });
+  }
+}
+
+/** Add a person. */
+export function useCreateEarner() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => apiFetch("/earners", { method: "POST", body }),
+    onSuccess: () => refreshAfterEarnerChange(queryClient),
+  });
+}
+
+/** Change some of a person's settings (including archiving and restoring). */
+export function useUpdateEarner() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, changes }) => apiFetch(`/earners/${id}`, { method: "PATCH", body: changes }),
+    onSuccess: () => refreshAfterEarnerChange(queryClient),
+  });
+}
+
+/** Permanently delete a person and their recorded hours. */
+export function useDeleteEarner() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => apiFetch(`/earners/${id}`, { method: "DELETE" }),
+    onSuccess: () => refreshAfterEarnerChange(queryClient),
   });
 }

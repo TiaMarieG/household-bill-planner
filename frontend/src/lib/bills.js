@@ -1,11 +1,38 @@
 import { weekday } from "./calendar.js";
 import { parseISODate } from "./format.js";
+import { normalizeMoneyInput } from "./money.js";
 
 const WEEKDAY_NAMES = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 const SCHEDULE_FIELDS = ["frequency", "interval_count", "anchor_date", "until_date"];
 const AMOUNT_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 
-export const FREQUENCY_UNITS = { days: "days", weeks: "weeks", months: "months" };
+/** Common schedules offered as one choice; anything else is entered as Custom. */
+export const SCHEDULE_PRESETS = [
+  { id: "monthly", label: "Monthly", frequency: "months", interval: 1 },
+  { id: "every-2-weeks", label: "Every 2 weeks", frequency: "weeks", interval: 2 },
+  { id: "every-4-weeks", label: "Every 4 weeks", frequency: "weeks", interval: 4 },
+  { id: "every-30-days", label: "Every 30 days", frequency: "days", interval: 30 },
+  { id: "quarterly", label: "Quarterly", frequency: "months", interval: 3 },
+  { id: "yearly", label: "Yearly", frequency: "months", interval: 12 },
+  { id: "weekly", label: "Weekly", frequency: "weeks", interval: 1 },
+  { id: "once", label: "Doesn't repeat", frequency: "once", interval: 1 },
+];
+
+/** A schedule in its simplest equivalent form: whole weeks of days become weeks (28 days -> 4 weeks). */
+function simplest(frequency, interval) {
+  if (frequency === "days" && interval % 7 === 0) return { frequency: "weeks", interval: interval / 7 };
+  if (frequency === "once") return { frequency, interval: 1 };
+  return { frequency, interval };
+}
+
+/** The preset matching a frequency and interval (including equivalents such as 28 days), or null for custom. */
+export function matchingPreset(frequency, interval) {
+  const target = simplest(frequency, Number(interval));
+  return (
+    SCHEDULE_PRESETS.find((preset) => preset.frequency === target.frequency && preset.interval === target.interval) ??
+    null
+  );
+}
 
 /** "1st", "2nd", "3rd", "11th", "22nd" and so on. */
 export function ordinal(n) {
@@ -19,17 +46,23 @@ function shortDate(iso) {
   return parseISODate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-/** Plain-English schedule, e.g. "Monthly on the 1st", "Every 28 days", "Every 2 weeks on Fridays". */
+/**
+ * Plain-English schedule, e.g. "Monthly on the 1st", "Quarterly on the 20th", "Yearly on Dec 8",
+ * "Every 2 weeks on Fridays", "Every 30 days". Whole weeks of days read as weeks ("Every 4 weeks on ...").
+ */
 export function describeSchedule(bill) {
   if (bill.frequency === "once") return `One time on ${shortDate(bill.anchor_date)}`;
 
-  const n = bill.interval_count;
+  const { frequency, interval: n } = simplest(bill.frequency, bill.interval_count);
   let text;
-  if (bill.frequency === "months") {
+  if (frequency === "months") {
     const day = Number(bill.anchor_date.slice(8));
     const on = `on the ${ordinal(day)}${day > 28 ? " (or last day)" : ""}`;
-    text = n === 1 ? `Monthly ${on}` : `Every ${n} months ${on}`;
-  } else if (bill.frequency === "weeks") {
+    const monthDay = parseISODate(bill.anchor_date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    if (n === 12) text = `Yearly on ${monthDay}`;
+    else if (n === 3) text = `Quarterly ${on}`;
+    else text = n === 1 ? `Monthly ${on}` : `Every ${n} months ${on}`;
+  } else if (frequency === "weeks") {
     const on = `on ${WEEKDAY_NAMES[weekday(bill.anchor_date)]}`;
     text = n === 1 ? `Weekly ${on}` : `Every ${n} weeks ${on}`;
   } else {
@@ -62,7 +95,7 @@ export function validateBill(form) {
   if (!name) errors.name = "Enter a name.";
   else if (name.length > 100) errors.name = "Use 100 characters or fewer.";
 
-  const amount = form.amount.trim().replace(/^\$/, "");
+  const amount = normalizeMoneyInput(form.amount);
   if (!AMOUNT_PATTERN.test(amount)) errors.amount = "Enter an amount like 85 or 85.50.";
   else if (Number(amount) <= 0) errors.amount = "Amount must be more than $0.";
 
@@ -85,7 +118,7 @@ export function toPayload(form) {
   const once = form.frequency === "once";
   return {
     name: form.name.trim(),
-    amount: form.amount.trim().replace(/^\$/, ""),
+    amount: normalizeMoneyInput(form.amount),
     frequency: form.frequency,
     interval_count: once ? 1 : Number(form.interval_count),
     anchor_date: form.anchor_date,

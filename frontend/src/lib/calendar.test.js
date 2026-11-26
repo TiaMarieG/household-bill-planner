@@ -11,7 +11,7 @@ import {
   sortByUrgency,
   weekday,
 } from "./calendar.js";
-import { sumMoney, toCents } from "./money.js";
+import { normalizeMoneyInput, sumMoney, toCents } from "./money.js";
 
 describe("day arithmetic", () => {
   it("steps across the November daylight-saving change without skipping or repeating", () => {
@@ -143,5 +143,18 @@ describe("sortByUrgency", () => {
       "Car",
       "Rent",
     ]);
+  });
+});
+
+describe("normalizeMoneyInput", () => {
+  it.each([
+    ["1450", "1450"],
+    ["  $1,450.00 ", "1450.00"],
+    ["$ 60,000", "60000"],
+    ["1,000,000.5", "1000000.5"],
+    ["12,34", "12,34"],
+    ["1,0000", "1,0000"],
+  ])("cleans %j to %j", (input, expected) => {
+    expect(normalizeMoneyInput(input)).toBe(expected);
   });
 });

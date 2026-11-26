@@ -21,9 +21,10 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 **Built**
 
-- **Recurring bills on any cycle:** monthly (a bill due on the 31st lands on Feb 28,
-  then back on Mar 31), every N days (a 28- or 30-day prescription), every N weeks,
-  quarterly, and one-time.
+- **Recurring bills on any cycle:** common schedules are one choice (monthly, every 2 or
+  4 weeks, every 30 days for a prescription, quarterly, yearly, one-time) and anything else
+  is "Custom" (every N days, weeks or months). A bill due on the 31st lands on Feb 28, then
+  back on Mar 31.
 - **Three payment states per due date:** Unpaid, *Paid – not withdrawn* (payment sent,
   money still in the account), and Paid – cleared.
 - **Month calendar:** paydays, overdue flags, the most urgent bills first on busy days,
@@ -31,17 +32,22 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **Bill management:** add, edit, archive and restore bills, with the next due date and
   the schedule in plain English. Deleting asks for confirmation and offers archiving
   instead, since deletion also erases payment history.
+- **Settings:** the household payday that defines budget weeks, and each person's pay
+  (hourly or salary, withholding, usual hours, overtime, pay schedule), with a plain-English
+  preview of the pay period. A paystub calculator works out the withholding percentage
+  exactly, and a banner points to Settings until setup is complete.
 - **Dark mode:** follows the system setting or a saved choice, with no flash on load.
 - **Pay estimates:** hourly (with overtime calculated per workweek) or salary, a flat
-  withholding rate calibrated from a paystub, weekly or bi-weekly schedules, and the lag
-  between the end of a pay period and payday.
+  withholding rate, weekly or bi-weekly schedules, and the lag between the end of a pay
+  period and payday.
 - **Payday-to-payday summary (API):** starting balance + expected pay − bills = what's
   left, projected week by week, with balance history.
 - **Shared data:** one database for both people, so neither view goes stale.
 
 **Planned**
 
-- Week view and settings screens (the API for these already exists)
+- Week view: enter the bank balance and hours, see what's left after bills (the API
+  already exists)
 - Alerts for unpaid bills due within 3 days and payments not yet withdrawn
 - Detailed debt tracking
 - Login and deployment, with a public demo using sample data
@@ -72,7 +78,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ## Testing
 
-250+ automated tests run in CI on every push.
+350+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in
@@ -99,8 +105,11 @@ backend/app/
   services/   business rules that use the database
   routers/    thin HTTP layer
 frontend/src/
-  lib/        date, money and calendar helpers
+  api/        API client and data hooks (TanStack Query)
+  components/ shared pieces (modal, form fields) and per-feature components
+  lib/        date, money, bill and pay helpers
   pages/      one component per screen
+  test/       test setup and helpers
 scripts/      cross-platform setup, dev, test and seed runners
 ```
 

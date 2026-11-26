@@ -14,3 +14,11 @@ export function sumMoney(amounts) {
   const absolute = Math.abs(cents);
   return `${sign}${Math.floor(absolute / 100)}.${String(absolute % 100).padStart(2, "0")}`;
 }
+
+/**
+ * Clean typed money before checking and sending: trim, and drop a leading "$" and thousands commas,
+ * so "$1,450.00" becomes "1450.00". Misplaced commas ("12,34") are left in, so validation rejects them.
+ */
+export function normalizeMoneyInput(value) {
+  return value.trim().replace(/^\$\s*/, "").replace(/,(?=\d{3}(\D|$))/g, "");
+}

@@ -1,0 +1,273 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { mockApi, renderApp } from "../test/render.jsx";
+
+const earner = (id, name, overrides = {}) => ({
+  id,
+  name,
+  pay_type: "hourly",
+  hourly_rate: "23.50",
+  annual_salary: null,
+  withholding_percent: "17.80",
+  default_weekly_hours: "40.00",
+  overtime_threshold_hours: "40.00",
+  overtime_multiplier: "1.50",
+  anchor_payday: "2026-11-06",
+  weeks_per_period: 1,
+  days_from_period_end_to_payday: 6,
+  is_active: true,
+  ...overrides,
+});
+
+function setup({ settings = { budget_anchor_payday: "2026-11-06", budget_weeks_per_period: 1 }, earners, path } = {}) {
+  const state = {
+    settings,
+    earners: earners ?? [earner(1, "Alex"), earner(2, "Sam", { pay_type: "salary", annual_salary: "52000.00" })],
+    nextId: 10,
+  };
+  const routes = {
+    "/health": { body: { status: "ok" } },
+    "GET /settings": () =>
+      state.settings ? { body: state.settings } : { status: 404, body: { detail: "Not set up" } },
+    "PUT /settings": ({ body }) => {
+      state.settings = body;
+      return { body };
+    },
+    "GET /earners": ({ query }) => ({
+      body: state.earners.filter((e) => query.include_inactive === "true" || e.is_active),
+    }),
+    "POST /earners": ({ body }) => {
+      const created = earner(state.nextId++, body.name, body);
+      state.earners.push(created);
+      return { status: 201, body: created };
+    },
+    "GET /occurrences": { body: [] },
+    "GET /bills": { body: [] },
+  };
+  for (const id of [1, 2]) {
+    routes[`PATCH /earners/${id}`] = ({ body }) => {
+      state.earners = state.earners.map((e) => (e.id === id ? { ...e, ...body } : e));
+      return { body: state.earners.find((e) => e.id === id) };
+    };
+    routes[`DELETE /earners/${id}`] = () => {
+      state.earners = state.earners.filter((e) => e.id !== id);
+      return { status: 204 };
+    };
+  }
+  const calls = mockApi(routes);
+  renderApp(path ?? "/settings");
+  return { state, writes: () => calls.filter((call) => call.method !== "GET") };
+}
+
+const setDate = (field, value) => fireEvent.change(field, { target: { value } });
+
+describe("budget week", () => {
+  it("starts empty with a prompt when nothing is saved yet", async () => {
+    const { writes } = setup({ settings: null });
+
+    const form = await screen.findByRole("form", { name: "Budget week" });
+    await userEvent.click(within(form).getByRole("button", { name: "Save and continue" }));
+
+    expect(within(form).getByText("Choose one of your paydays.")).toBeInTheDocument();
+    expect(writes()).toEqual([]);
+  });
+
+  it("saves the payday and cycle and confirms", async () => {
+    const { writes } = setup({ settings: null });
+    const form = await screen.findByRole("form", { name: "Budget week" });
+
+    setDate(within(form).getByLabelText("A household payday"), "2026-11-13");
+    await userEvent.selectOptions(within(form).getByLabelText("Paydays come"), "2");
+    expect(within(form).getByText("Budget weeks start every 2 weeks on Friday.")).toBeInTheDocument();
+    await userEvent.click(within(form).getByRole("button", { name: "Save and continue" }));
+
+    expect(writes()).toEqual([
+      expect.objectContaining({
+        method: "PUT",
+        path: "/settings",
+        body: { budget_anchor_payday: "2026-11-13", budget_weeks_per_period: 2 },
+      }),
+    ]);
+    expect(await within(form).findByRole("status")).toHaveTextContent("Saved");
+  });
+
+  it("keeps Save disabled until something changes", async () => {
+    setup();
+
+    const form = await screen.findByRole("form", { name: "Budget week" });
+
+    expect(within(form).getByLabelText("A household payday")).toHaveValue("2026-11-06");
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+});
+
+describe("people", () => {
+  it("lists each person's pay and schedule in plain words", async () => {
+    setup();
+
+    const alex = (await screen.findByRole("heading", { name: "Alex" })).closest("li");
+
+    expect(within(alex).getByText("$23.50/hr · 40 hrs/week usually · 17.8% withheld")).toBeInTheDocument();
+    expect(
+      within(alex).getByText("Paid weekly on Fridays. Pay period Sunday–Saturday, paid 6 days after it ends.")
+    ).toBeInTheDocument();
+    expect(screen.getByText("$52,000.00/yr · 17.8% withheld")).toBeInTheDocument();
+  });
+
+  it("adds an hourly person with the full payload", async () => {
+    const { writes } = setup({ earners: [] });
+    expect(await screen.findByText(/Add each person who brings in pay/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add person" }));
+    const dialog = screen.getByRole("dialog", { name: "Add person" });
+    expect(within(dialog).getByLabelText("Name")).toHaveFocus();
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Alex");
+    await userEvent.type(within(dialog).getByLabelText("Hourly rate"), "23.50");
+    await userEvent.type(within(dialog).getByLabelText("Withheld from pay (%)"), "17.8");
+    setDate(within(dialog).getByLabelText("One of their paydays"), "2026-11-06");
+    expect(
+      within(dialog).getByText("Paid weekly on Fridays. Pay period Sunday–Saturday, paid 6 days after it ends.")
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add person" }));
+
+    expect(writes()[0]).toMatchObject({
+      method: "POST",
+      body: {
+        name: "Alex",
+        pay_type: "hourly",
+        hourly_rate: "23.50",
+        annual_salary: null,
+        withholding_percent: "17.8",
+        default_weekly_hours: "40",
+        anchor_payday: "2026-11-06",
+        weeks_per_period: 1,
+        days_from_period_end_to_payday: 6,
+      },
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(await screen.findByRole("heading", { name: "Alex" })).toBeInTheDocument();
+  });
+
+  it("asks for a salary instead of an hourly rate and hides hours", async () => {
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Add person" }));
+    const dialog = screen.getByRole("dialog", { name: "Add person" });
+
+    await userEvent.click(within(dialog).getByRole("radio", { name: "Salary" }));
+
+    expect(within(dialog).getByLabelText("Yearly salary")).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Hourly rate")).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Usual hours per week")).not.toBeInTheDocument();
+  });
+
+  it("fills withholding from a paystub", async () => {
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Add person" }));
+    const dialog = screen.getByRole("dialog", { name: "Add person" });
+
+    await userEvent.click(within(dialog).getByText("Work it out from a paystub"));
+    await userEvent.type(within(dialog).getByLabelText("Gross pay"), "1000");
+    await userEvent.type(within(dialog).getByLabelText("Net (take-home) pay"), "815.50");
+    expect(within(dialog).getByRole("status")).toHaveTextContent("18.45% withheld");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Use 18.45%" }));
+
+    expect(within(dialog).getByLabelText("Withheld from pay (%)")).toHaveValue("18.45");
+  });
+
+  it("explains an impossible paystub", async () => {
+    setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Add person" }));
+    const dialog = screen.getByRole("dialog", { name: "Add person" });
+
+    await userEvent.click(within(dialog).getByText("Work it out from a paystub"));
+    await userEvent.type(within(dialog).getByLabelText("Gross pay"), "800");
+    await userEvent.type(within(dialog).getByLabelText("Net (take-home) pay"), "900");
+
+    expect(within(dialog).getByText(/Net pay must be less than gross pay/)).toBeInTheDocument();
+  });
+
+  it("sends only what changed, and warns before a pay schedule change", async () => {
+    const { writes } = setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Alex" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit Alex" });
+    expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
+
+    setDate(within(dialog).getByLabelText("One of their paydays"), "2026-11-05");
+
+    expect(within(dialog).getByRole("status")).toHaveTextContent("removes saved hours");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(writes()).toEqual([
+      expect.objectContaining({ method: "PATCH", path: "/earners/1", body: { anchor_payday: "2026-11-05" } }),
+    ]);
+  });
+
+  it("switches someone to salary without losing their hourly rate", async () => {
+    const { writes } = setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Alex" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit Alex" });
+
+    await userEvent.click(within(dialog).getByRole("radio", { name: "Salary" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(within(dialog).getByText("Enter a yearly salary like 60000.")).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText("Yearly salary"), "60000");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+    expect(writes()).toEqual([
+      expect.objectContaining({ method: "PATCH", body: { pay_type: "salary", annual_salary: "60000" } }),
+    ]);
+  });
+
+  it("archives and restores", async () => {
+    const { writes } = setup();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Archive Sam" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Sam" })).not.toBeInTheDocument());
+    await userEvent.click(screen.getByLabelText("Show archived people"));
+    await userEvent.click(await screen.findByRole("button", { name: "Restore Sam" }));
+
+    expect(writes().map((call) => call.body)).toEqual([{ is_active: false }, { is_active: true }]);
+  });
+
+  it("asks before deleting and explains that hours go too", async () => {
+    const { writes } = setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Delete Alex" }));
+    const dialog = screen.getByRole("dialog", { name: "Delete Alex?" });
+
+    expect(within(dialog).getByText(/every week of hours recorded/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete permanently" }));
+
+    expect(writes()).toEqual([expect.objectContaining({ method: "DELETE", path: "/earners/1" })]);
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Alex" })).not.toBeInTheDocument());
+  });
+});
+
+describe("setup banner", () => {
+  it("points to Settings from other pages until setup is done", async () => {
+    setup({ settings: null, earners: [], path: "/bills" });
+
+    const banner = await screen.findByText(/Finish setting up: add your payday and each person's pay/);
+    expect(within(banner).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+  });
+
+  it("names only what is still missing", async () => {
+    setup({ earners: [], path: "/bills" });
+
+    expect(await screen.findByText(/Finish setting up: add each person's pay in/)).toBeInTheDocument();
+  });
+
+  it("is hidden once setup is complete", async () => {
+    setup({ path: "/bills" });
+    await screen.findByText(/No bills yet/);
+
+    expect(screen.queryByText(/Finish setting up/)).not.toBeInTheDocument();
+  });
+
+  it("does not repeat itself on the Settings page", async () => {
+    setup({ settings: null, earners: [] });
+    await screen.findByRole("form", { name: "Budget week" });
+
+    expect(screen.queryByText(/Finish setting up/)).not.toBeInTheDocument();
+  });
+});

@@ -71,7 +71,7 @@ describe("bill list", () => {
     expect(within(rent).getByText("$1,450.00")).toBeInTheDocument();
     expect(within(rent).getByText("Monthly on the 1st")).toBeInTheDocument();
     expect(within(rent).getByText("Tue, Dec 1")).toBeInTheDocument();
-    expect(screen.getByText("Every 28 days")).toBeInTheDocument();
+    expect(screen.getByText("Every 4 weeks on Fridays")).toBeInTheDocument();
     expect(screen.queryByText("Old gym")).not.toBeInTheDocument();
   });
 
@@ -150,11 +150,71 @@ describe("adding a bill", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add bill" }));
     const dialog = screen.getByRole("dialog", { name: "Add bill" });
 
-    await userEvent.selectOptions(within(dialog).getByLabelText("Repeats"), "once");
+    await userEvent.selectOptions(within(dialog).getByLabelText("Repeats"), "Doesn't repeat");
 
     expect(within(dialog).getByLabelText("Due date")).toBeInTheDocument();
-    expect(within(dialog).queryByLabelText(/Every how many/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("group", { name: "Repeats every" })).not.toBeInTheDocument();
     expect(within(dialog).queryByLabelText("Last due date (optional)")).not.toBeInTheDocument();
+  });
+
+  it("offers the common schedules as one choice, with Custom last", async () => {
+    setup();
+    await screen.findByText("Rent");
+    await userEvent.click(screen.getByRole("button", { name: "Add bill" }));
+    const repeats = within(screen.getByRole("dialog", { name: "Add bill" })).getByLabelText("Repeats");
+
+    expect(within(repeats).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Monthly",
+      "Every 2 weeks",
+      "Every 4 weeks",
+      "Every 30 days",
+      "Quarterly",
+      "Yearly",
+      "Weekly",
+      "Doesn't repeat",
+      "Custom…",
+    ]);
+    expect(repeats).toHaveValue("monthly");
+  });
+
+  it.each([
+    ["Yearly", "months", 12],
+    ["Every 4 weeks", "weeks", 4],
+    ["Every 30 days", "days", 30],
+    ["Quarterly", "months", 3],
+  ])("sends %s as %s every %i", async (label, frequency, interval) => {
+    const { writes } = setup();
+    await screen.findByText("Rent");
+    await userEvent.click(screen.getByRole("button", { name: "Add bill" }));
+    const dialog = screen.getByRole("dialog", { name: "Add bill" });
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Thing");
+    await userEvent.type(within(dialog).getByLabelText("Amount"), "10");
+    setDate("First due date", "2026-12-08");
+
+    await userEvent.selectOptions(within(dialog).getByLabelText("Repeats"), label);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add bill" }));
+
+    expect(writes()[0].body).toMatchObject({ frequency, interval_count: interval });
+  });
+
+  it("takes any other schedule through Custom", async () => {
+    const { writes } = setup();
+    await screen.findByText("Rent");
+    await userEvent.click(screen.getByRole("button", { name: "Add bill" }));
+    const dialog = screen.getByRole("dialog", { name: "Add bill" });
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Haircut");
+    await userEvent.type(within(dialog).getByLabelText("Amount"), "40");
+    setDate("First due date", "2026-12-01");
+
+    await userEvent.selectOptions(within(dialog).getByLabelText("Repeats"), "Custom…");
+    const custom = within(dialog).getByRole("group", { name: "Repeats every" });
+    await userEvent.selectOptions(within(custom).getByLabelText("Unit"), "weeks");
+    expect(within(dialog).getByLabelText("Repeats")).toHaveValue("custom");
+    await userEvent.clear(within(custom).getByLabelText("Number"));
+    await userEvent.type(within(custom).getByLabelText("Number"), "6");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add bill" }));
+
+    expect(writes()[0].body).toMatchObject({ frequency: "weeks", interval_count: 6 });
   });
 
   it("keeps the form open and shows the server's reason when saving fails", async () => {
@@ -214,6 +274,41 @@ describe("editing a bill", () => {
     expect(within(dialog).getByRole("status")).toHaveTextContent("removes saved payment statuses");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
     expect(writes()[0].body).toEqual({ anchor_date: "2026-10-12" });
+  });
+
+  it("shows a 28-day bill as Every 4 weeks, and saving it unchanged sends nothing", async () => {
+    const { writes } = setup();
+    const dialog = await openEdit("Medicine");
+
+    expect(within(dialog).getByLabelText("Repeats")).toHaveValue("every-4-weeks");
+    await userEvent.selectOptions(within(dialog).getByLabelText("Repeats"), "Every 4 weeks");
+    expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+    expect(writes()).toEqual([]);
+  });
+
+  it("opens an unusual schedule in Custom with its values", async () => {
+    setup({
+      bills: [bill(1, "Haircut", { frequency: "weeks", interval_count: 6, anchor_date: "2026-11-06" })],
+    });
+    const dialog = await openEdit("Haircut");
+
+    expect(within(dialog).getByLabelText("Repeats")).toHaveValue("custom");
+    const custom = within(dialog).getByRole("group", { name: "Repeats every" });
+    expect(within(custom).getByLabelText("Number")).toHaveValue(6);
+    expect(within(custom).getByLabelText("Unit")).toHaveValue("weeks");
+  });
+
+  it("changing the schedule through a preset warns and sends the new schedule", async () => {
+    const { writes } = setup();
+    const dialog = await openEdit("Rent");
+
+    await userEvent.selectOptions(within(dialog).getByLabelText("Repeats"), "Quarterly");
+
+    expect(within(dialog).getByRole("status")).toHaveTextContent("removes saved payment statuses");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(writes()[0].body).toEqual({ interval_count: 3 });
   });
 
   it("closes without a request when nothing changed", async () => {

@@ -1,34 +1,22 @@
 import { useId, useState } from "react";
-import { changedFields, changesSchedule, emptyForm, formFromBill, toPayload, validateBill } from "../../lib/bills.js";
+import {
+  SCHEDULE_PRESETS,
+  changedFields,
+  changesSchedule,
+  emptyForm,
+  formFromBill,
+  matchingPreset,
+  toPayload,
+  validateBill,
+} from "../../lib/bills.js";
+import Field from "../Field.jsx";
 
-const REPEAT_OPTIONS = [
-  { value: "months", label: "Monthly" },
-  { value: "weeks", label: "Weekly" },
-  { value: "days", label: "Every few days" },
-  { value: "once", label: "Doesn't repeat" },
+const CUSTOM = "custom";
+const CUSTOM_UNITS = [
+  { value: "days", label: "days" },
+  { value: "weeks", label: "weeks" },
+  { value: "months", label: "months" },
 ];
-const UNIT_LABELS = { months: "month(s)", weeks: "week(s)", days: "day(s)" };
-
-/** Labelled input with an optional hint and an error message wired up for screen readers. */
-function Field({ id, label, hint, error, children }) {
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
-  return (
-    <div className={error ? "field has-error" : "field"}>
-      <label htmlFor={id}>{label}</label>
-      {children({ id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
-      {hint && (
-        <p id={`${id}-hint`} className="field-hint">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={`${id}-error`} className="field-error">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /**
  * Add or edit a bill. For a new bill, onSubmit gets the full payload; for an edit, only the fields
@@ -37,6 +25,9 @@ function Field({ id, label, hint, error, children }) {
 export default function BillForm({ bill, saving, serverError, onSubmit, onCancel }) {
   const [form, setForm] = useState(() => (bill ? formFromBill(bill) : emptyForm()));
   const [submitted, setSubmitted] = useState(false);
+  const [custom, setCustom] = useState(
+    () => bill !== null && bill !== undefined && matchingPreset(bill.frequency, bill.interval_count) === null
+  );
   const prefix = useId();
   const id = (name) => `${prefix}-${name}`;
 
@@ -46,6 +37,20 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
   const scheduleWarning = bill && changesSchedule(changes);
 
   const update = (field) => (event) => setForm((previous) => ({ ...previous, [field]: event.target.value }));
+  const selectedRepeat = custom ? CUSTOM : (matchingPreset(form.frequency, form.interval_count)?.id ?? CUSTOM);
+
+  const chooseRepeat = (event) => {
+    const choice = event.target.value;
+    if (choice === CUSTOM) {
+      setCustom(true);
+      if (form.frequency === "once") setForm((previous) => ({ ...previous, frequency: "months", interval_count: "1" }));
+      return;
+    }
+    setCustom(false);
+    const preset = SCHEDULE_PRESETS.find((option) => option.id === choice);
+    if (matchingPreset(form.frequency, form.interval_count)?.id === preset.id) return;
+    setForm((previous) => ({ ...previous, frequency: preset.frequency, interval_count: String(preset.interval) }));
+  };
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -75,38 +80,50 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
         )}
       </Field>
 
-      <div className="field-row">
-        <Field id={id("frequency")} label="Repeats">
-          {(props) => (
-            <select {...props} value={form.frequency} onChange={update("frequency")}>
-              {REPEAT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        {!once && (
-          <Field
-            id={id("interval")}
-            label={`Every how many ${UNIT_LABELS[form.frequency]}?`}
-            error={errors.interval_count}
-          >
-            {(props) => (
-              <input
-                {...props}
-                type="number"
-                min="1"
-                max="366"
-                step="1"
-                value={form.interval_count}
-                onChange={update("interval_count")}
-              />
-            )}
-          </Field>
+      <Field id={id("repeats")} label="Repeats">
+        {(props) => (
+          <select {...props} value={selectedRepeat} onChange={chooseRepeat}>
+            {SCHEDULE_PRESETS.map((preset) => (
+              <option key={preset.id} value={preset.id}>
+                {preset.label}
+              </option>
+            ))}
+            <option value={CUSTOM}>Custom…</option>
+          </select>
         )}
-      </div>
+      </Field>
+
+      {selectedRepeat === CUSTOM && (
+        <fieldset className="custom-repeat">
+          <legend>Repeats every</legend>
+          <div className="field-row">
+            <Field id={id("interval")} label="Number" error={errors.interval_count}>
+              {(props) => (
+                <input
+                  {...props}
+                  type="number"
+                  min="1"
+                  max="366"
+                  step="1"
+                  value={form.interval_count}
+                  onChange={update("interval_count")}
+                />
+              )}
+            </Field>
+            <Field id={id("unit")} label="Unit">
+              {(props) => (
+                <select {...props} value={form.frequency} onChange={update("frequency")}>
+                  {CUSTOM_UNITS.map((unit) => (
+                    <option key={unit.value} value={unit.value}>
+                      {unit.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          </div>
+        </fieldset>
+      )}
 
       <div className="field-row">
         <Field id={id("anchor")} label={once ? "Due date" : "First due date"} error={errors.anchor_date}>

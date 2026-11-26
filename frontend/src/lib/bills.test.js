@@ -5,6 +5,7 @@ import {
   describeSchedule,
   emptyForm,
   formFromBill,
+  matchingPreset,
   ordinal,
   toPayload,
   validateBill,
@@ -44,10 +45,14 @@ describe("describeSchedule", () => {
   it.each([
     [{}, "Monthly on the 1st"],
     [{ anchor_date: "2026-08-31" }, "Monthly on the 31st (or last day)"],
-    [{ interval_count: 3, anchor_date: "2026-08-20" }, "Every 3 months on the 20th"],
+    [{ interval_count: 3, anchor_date: "2026-08-20" }, "Quarterly on the 20th"],
+    [{ interval_count: 6 }, "Every 6 months on the 1st"],
+    [{ interval_count: 12, anchor_date: "2026-12-08" }, "Yearly on Dec 8"],
     [{ frequency: "weeks", anchor_date: "2026-11-06" }, "Weekly on Fridays"],
     [{ frequency: "weeks", interval_count: 2, anchor_date: "2026-11-06" }, "Every 2 weeks on Fridays"],
-    [{ frequency: "days", interval_count: 28 }, "Every 28 days"],
+    [{ frequency: "days", interval_count: 28 }, "Every 4 weeks on Saturdays"],
+    [{ frequency: "days", interval_count: 30 }, "Every 30 days"],
+    [{ frequency: "days", interval_count: 7 }, "Weekly on Saturdays"],
     [{ frequency: "days", interval_count: 1 }, "Daily"],
     [{ frequency: "once", anchor_date: "2026-12-08" }, "One time on Dec 8, 2026"],
     [{ until_date: "2027-06-01" }, "Monthly on the 1st until Jun 1, 2027"],
@@ -80,8 +85,14 @@ describe("validateBill", () => {
     expect(Object.keys(validateBill({ ...valid, ...overrides }))).toEqual([field]);
   });
 
-  it("accepts a leading dollar sign", () => {
+  it("accepts a leading dollar sign and thousands commas", () => {
     expect(validateBill({ ...valid, amount: "$85.50" })).toEqual({});
+    expect(validateBill({ ...valid, amount: "1,450.00" })).toEqual({});
+    expect(toPayload({ ...valid, amount: "$1,450" }).amount).toBe("1450");
+  });
+
+  it("rejects a misplaced comma", () => {
+    expect(Object.keys(validateBill({ ...valid, amount: "14,50" }))).toEqual(["amount"]);
   });
 
   it("ignores interval and end date for one-time bills", () => {
@@ -140,5 +151,33 @@ describe("changedFields", () => {
     expect(changedFields(bill({ until_date: "2027-01-01" }), { ...formFromBill(bill()), until_date: "" })).toEqual({
       until_date: null,
     });
+  });
+});
+
+describe("matchingPreset", () => {
+  it.each([
+    ["months", 1, "monthly"],
+    ["weeks", 2, "every-2-weeks"],
+    ["weeks", 4, "every-4-weeks"],
+    ["days", 28, "every-4-weeks"],
+    ["days", 14, "every-2-weeks"],
+    ["days", 7, "weekly"],
+    ["days", 30, "every-30-days"],
+    ["months", 3, "quarterly"],
+    ["months", 12, "yearly"],
+    ["once", 1, "once"],
+    ["once", 5, "once"],
+    ["months", "12", "yearly"],
+  ])("%s every %s is %s", (frequency, interval, expected) => {
+    expect(matchingPreset(frequency, interval).id).toBe(expected);
+  });
+
+  it.each([
+    ["months", 6],
+    ["weeks", 6],
+    ["days", 45],
+    ["days", 1],
+  ])("%s every %i is custom", (frequency, interval) => {
+    expect(matchingPreset(frequency, interval)).toBeNull();
   });
 });
