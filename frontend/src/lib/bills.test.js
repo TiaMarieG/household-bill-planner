@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import {
+  changedFields,
+  changesSchedule,
+  describeSchedule,
+  emptyForm,
+  formFromBill,
+  ordinal,
+  toPayload,
+  validateBill,
+} from "./bills.js";
+
+const bill = (overrides = {}) => ({
+  id: 1,
+  name: "Rent",
+  amount: "1450.00",
+  frequency: "months",
+  interval_count: 1,
+  anchor_date: "2026-08-01",
+  until_date: null,
+  is_active: true,
+  next_due_date: "2026-12-01",
+  ...overrides,
+});
+
+describe("ordinal", () => {
+  it.each([
+    [1, "1st"],
+    [2, "2nd"],
+    [3, "3rd"],
+    [4, "4th"],
+    [11, "11th"],
+    [12, "12th"],
+    [13, "13th"],
+    [21, "21st"],
+    [22, "22nd"],
+    [31, "31st"],
+  ])("%i is %s", (n, expected) => {
+    expect(ordinal(n)).toBe(expected);
+  });
+});
+
+describe("describeSchedule", () => {
+  it.each([
+    [{}, "Monthly on the 1st"],
+    [{ anchor_date: "2026-08-31" }, "Monthly on the 31st (or last day)"],
+    [{ interval_count: 3, anchor_date: "2026-08-20" }, "Every 3 months on the 20th"],
+    [{ frequency: "weeks", anchor_date: "2026-11-06" }, "Weekly on Fridays"],
+    [{ frequency: "weeks", interval_count: 2, anchor_date: "2026-11-06" }, "Every 2 weeks on Fridays"],
+    [{ frequency: "days", interval_count: 28 }, "Every 28 days"],
+    [{ frequency: "days", interval_count: 1 }, "Daily"],
+    [{ frequency: "once", anchor_date: "2026-12-08" }, "One time on Dec 8, 2026"],
+    [{ until_date: "2027-06-01" }, "Monthly on the 1st until Jun 1, 2027"],
+  ])("describes %j as %s", (overrides, expected) => {
+    expect(describeSchedule(bill(overrides))).toBe(expected);
+  });
+});
+
+describe("validateBill", () => {
+  const valid = { ...emptyForm(), name: "Rent", amount: "1450", anchor_date: "2026-11-01" };
+
+  it("accepts a valid bill", () => {
+    expect(validateBill(valid)).toEqual({});
+  });
+
+  it.each([
+    [{ name: "   " }, "name"],
+    [{ name: "x".repeat(101) }, "name"],
+    [{ amount: "" }, "amount"],
+    [{ amount: "0" }, "amount"],
+    [{ amount: "12.345" }, "amount"],
+    [{ amount: "-5" }, "amount"],
+    [{ amount: "abc" }, "amount"],
+    [{ interval_count: "0" }, "interval_count"],
+    [{ interval_count: "1.5" }, "interval_count"],
+    [{ interval_count: "367" }, "interval_count"],
+    [{ anchor_date: "" }, "anchor_date"],
+    [{ until_date: "2026-10-01" }, "until_date"],
+  ])("rejects %j", (overrides, field) => {
+    expect(Object.keys(validateBill({ ...valid, ...overrides }))).toEqual([field]);
+  });
+
+  it("accepts a leading dollar sign", () => {
+    expect(validateBill({ ...valid, amount: "$85.50" })).toEqual({});
+  });
+
+  it("ignores interval and end date for one-time bills", () => {
+    expect(validateBill({ ...valid, frequency: "once", interval_count: "0", until_date: "2020-01-01" })).toEqual({});
+  });
+});
+
+describe("toPayload", () => {
+  it("trims, strips $, and converts the interval", () => {
+    const form = {
+      name: " Rent ",
+      amount: "$1450",
+      frequency: "months",
+      interval_count: "1",
+      anchor_date: "2026-11-01",
+      until_date: "",
+    };
+
+    expect(toPayload(form)).toEqual({
+      name: "Rent",
+      amount: "1450",
+      frequency: "months",
+      interval_count: 1,
+      anchor_date: "2026-11-01",
+      until_date: null,
+    });
+  });
+
+  it("drops interval and end date for one-time bills", () => {
+    const form = { ...formFromBill(bill({ until_date: "2027-01-01" })), frequency: "once", interval_count: "5" };
+
+    expect(toPayload(form)).toMatchObject({ interval_count: 1, until_date: null });
+  });
+});
+
+describe("changedFields", () => {
+  it("is empty when nothing changed, even if the amount is retyped as 1450", () => {
+    expect(changedFields(bill(), { ...formFromBill(bill()), amount: "1450" })).toEqual({});
+  });
+
+  it("lists only the fields that changed", () => {
+    const changes = changedFields(bill(), { ...formFromBill(bill()), name: "Rent (new lease)", amount: "1500" });
+
+    expect(changes).toEqual({ name: "Rent (new lease)", amount: "1500" });
+    expect(changesSchedule(changes)).toBe(false);
+  });
+
+  it("flags schedule changes", () => {
+    const changes = changedFields(bill(), { ...formFromBill(bill()), anchor_date: "2026-08-05" });
+
+    expect(changes).toEqual({ anchor_date: "2026-08-05" });
+    expect(changesSchedule(changes)).toBe(true);
+  });
+
+  it("sends null to clear an end date", () => {
+    expect(changedFields(bill({ until_date: "2027-01-01" }), { ...formFromBill(bill()), until_date: "" })).toEqual({
+      until_date: null,
+    });
+  });
+});

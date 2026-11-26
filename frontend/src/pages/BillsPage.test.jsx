@@ -1,0 +1,277 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { mockApi, renderApp } from "../test/render.jsx";
+
+const bill = (id, name, overrides = {}) => ({
+  id,
+  name,
+  amount: "100.00",
+  frequency: "months",
+  interval_count: 1,
+  anchor_date: "2026-08-01",
+  until_date: null,
+  is_active: true,
+  next_due_date: "2026-12-01",
+  ...overrides,
+});
+
+function setup({ bills = defaultBills(), failWrites = false } = {}) {
+  const state = { bills, nextId: 100 };
+  const routes = {
+    "/health": { body: { status: "ok" } },
+    "GET /bills": ({ query }) => ({
+      body: state.bills.filter((b) => query.include_inactive === "true" || b.is_active),
+    }),
+    "POST /bills": ({ body }) => {
+      if (failWrites) return { status: 422, body: { detail: "Database said no" } };
+      const created = bill(state.nextId++, body.name, { ...body, next_due_date: body.anchor_date });
+      state.bills.push(created);
+      return { status: 201, body: created };
+    },
+  };
+  for (const id of [1, 2, 3]) {
+    routes[`PATCH /bills/${id}`] = ({ body }) => {
+      if (failWrites) return { status: 422, body: { detail: "Database said no" } };
+      state.bills = state.bills.map((b) => (b.id === id ? { ...b, ...body } : b));
+      return { body: state.bills.find((b) => b.id === id) };
+    };
+    routes[`DELETE /bills/${id}`] = () => {
+      state.bills = state.bills.filter((b) => b.id !== id);
+      return { status: 204 };
+    };
+  }
+  const calls = mockApi(routes);
+  renderApp("/bills");
+  return { calls, state, writes: () => calls.filter((call) => call.method !== "GET") };
+}
+
+function defaultBills() {
+  return [
+    bill(1, "Rent", { amount: "1450.00" }),
+    bill(2, "Medicine", {
+      amount: "25.00",
+      frequency: "days",
+      interval_count: 28,
+      anchor_date: "2026-10-09",
+      next_due_date: "2026-12-04",
+    }),
+    bill(3, "Old gym", { amount: "34.99", is_active: false, next_due_date: null }),
+  ];
+}
+
+const setDate = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe("bill list", () => {
+  it("shows each active bill with its schedule and next due date", async () => {
+    setup();
+
+    const rent = (await screen.findByRole("rowheader", { name: "Rent" })).closest("tr");
+
+    expect(within(rent).getByText("$1,450.00")).toBeInTheDocument();
+    expect(within(rent).getByText("Monthly on the 1st")).toBeInTheDocument();
+    expect(within(rent).getByText("Tue, Dec 1")).toBeInTheDocument();
+    expect(screen.getByText("Every 28 days")).toBeInTheDocument();
+    expect(screen.queryByText("Old gym")).not.toBeInTheDocument();
+  });
+
+  it("shows archived bills on request, with a Restore button", async () => {
+    const { calls } = setup();
+    await screen.findByText("Rent");
+
+    await userEvent.click(screen.getByLabelText("Show archived bills"));
+
+    const gym = (await screen.findByRole("rowheader", { name: /Old gym/ })).closest("tr");
+    expect(within(gym).getByText("Archived")).toBeInTheDocument();
+    expect(within(gym).getByRole("button", { name: "Restore Old gym" })).toBeInTheDocument();
+    expect(calls.at(-1).query).toEqual({ include_inactive: "true" });
+  });
+
+  it("explains what to do when there are no bills", async () => {
+    setup({ bills: [] });
+
+    expect(await screen.findByText(/No bills yet/)).toBeInTheDocument();
+  });
+});
+
+describe("adding a bill", () => {
+  it("sends the new bill and shows it in the list", async () => {
+    const { writes } = setup();
+    await screen.findByText("Rent");
+
+    await userEvent.click(screen.getByRole("button", { name: "Add bill" }));
+    const dialog = screen.getByRole("dialog", { name: "Add bill" });
+    expect(within(dialog).getByLabelText("Name")).toHaveFocus();
+    await userEvent.type(within(dialog).getByLabelText("Name"), "  Internet ");
+    await userEvent.type(within(dialog).getByLabelText("Amount"), "79.99");
+    setDate("First due date", "2026-11-15");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add bill" }));
+
+    expect(writes()).toEqual([
+      expect.objectContaining({
+        method: "POST",
+        body: {
+          name: "Internet",
+          amount: "79.99",
+          frequency: "months",
+          interval_count: 1,
+          anchor_date: "2026-11-15",
+          until_date: null,
+        },
+      }),
+    ]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(await screen.findByRole("rowheader", { name: "Internet" })).toBeInTheDocument();
+  });
+
+  it("shows every problem at once and sends nothing until they are fixed", async () => {
+    const { writes } = setup();
+    await screen.findByText("Rent");
+    await userEvent.click(screen.getByRole("button", { name: "Add bill" }));
+    const dialog = screen.getByRole("dialog", { name: "Add bill" });
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add bill" }));
+
+    expect(within(dialog).getByText("Enter a name.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Enter an amount like 85 or 85.50.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Choose a date.")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Name")).toHaveAttribute("aria-invalid", "true");
+    expect(within(dialog).getByLabelText("Name")).toHaveAccessibleDescription("Enter a name.");
+    expect(writes()).toEqual([]);
+
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Water");
+
+    expect(within(dialog).queryByText("Enter a name.")).not.toBeInTheDocument();
+  });
+
+  it("hides repeat settings for a one-time bill", async () => {
+    setup();
+    await screen.findByText("Rent");
+    await userEvent.click(screen.getByRole("button", { name: "Add bill" }));
+    const dialog = screen.getByRole("dialog", { name: "Add bill" });
+
+    await userEvent.selectOptions(within(dialog).getByLabelText("Repeats"), "once");
+
+    expect(within(dialog).getByLabelText("Due date")).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/Every how many/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Last due date (optional)")).not.toBeInTheDocument();
+  });
+
+  it("keeps the form open and shows the server's reason when saving fails", async () => {
+    setup({ failWrites: true });
+    await screen.findByText("Rent");
+    await userEvent.click(screen.getByRole("button", { name: "Add bill" }));
+    const dialog = screen.getByRole("dialog", { name: "Add bill" });
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Water");
+    await userEvent.type(within(dialog).getByLabelText("Amount"), "45");
+    setDate("First due date", "2026-11-20");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add bill" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Couldn't save: Database said no");
+    expect(screen.getByRole("dialog", { name: "Add bill" })).toBeInTheDocument();
+  });
+
+  it("closes with Escape", async () => {
+    setup();
+    await screen.findByText("Rent");
+    await userEvent.click(screen.getByRole("button", { name: "Add bill" }));
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("editing a bill", () => {
+  async function openEdit(name) {
+    await screen.findByText(name);
+    await userEvent.click(screen.getByRole("button", { name: `Edit ${name}` }));
+    return screen.getByRole("dialog", { name: `Edit ${name}` });
+  }
+
+  it("starts from the saved values and sends only what changed", async () => {
+    const { writes } = setup();
+    const dialog = await openEdit("Rent");
+    expect(within(dialog).getByLabelText("Amount")).toHaveValue("1450.00");
+
+    await userEvent.clear(within(dialog).getByLabelText("Amount"));
+    await userEvent.type(within(dialog).getByLabelText("Amount"), "1500");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+    expect(writes()).toEqual([
+      expect.objectContaining({ method: "PATCH", path: "/bills/1", body: { amount: "1500" } }),
+    ]);
+    expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("warns before a schedule change removes saved statuses", async () => {
+    const { writes } = setup();
+    const dialog = await openEdit("Medicine");
+
+    setDate("First due date", "2026-10-12");
+
+    expect(within(dialog).getByRole("status")).toHaveTextContent("removes saved payment statuses");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(writes()[0].body).toEqual({ anchor_date: "2026-10-12" });
+  });
+
+  it("closes without a request when nothing changed", async () => {
+    const { writes } = setup();
+    const dialog = await openEdit("Rent");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(writes()).toEqual([]);
+  });
+});
+
+describe("archiving and deleting", () => {
+  it("archives a bill", async () => {
+    const { writes } = setup();
+    await screen.findByText("Rent");
+
+    await userEvent.click(screen.getByRole("button", { name: "Archive Rent" }));
+
+    expect(writes()[0]).toMatchObject({ method: "PATCH", path: "/bills/1", body: { is_active: false } });
+    await waitFor(() => expect(screen.queryByText("Rent")).not.toBeInTheDocument());
+  });
+
+  it("asks before deleting, with Cancel focused, and does nothing on Cancel", async () => {
+    const { writes } = setup();
+    await screen.findByText("Rent");
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete Rent" }));
+    const dialog = screen.getByRole("dialog", { name: "Delete Rent?" });
+
+    expect(within(dialog).getByText(/entire payment history/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(writes()).toEqual([]);
+  });
+
+  it("deletes only after confirming", async () => {
+    const { writes } = setup();
+    await screen.findByText("Rent");
+    await userEvent.click(screen.getByRole("button", { name: "Delete Rent" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
+
+    expect(writes()).toEqual([expect.objectContaining({ method: "DELETE", path: "/bills/1" })]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("Rent")).not.toBeInTheDocument());
+  });
+
+  it("offers archiving as the safer alternative", async () => {
+    const { writes } = setup();
+    await screen.findByText("Rent");
+    await userEvent.click(screen.getByRole("button", { name: "Delete Rent" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Archive instead" }));
+
+    expect(writes()).toEqual([expect.objectContaining({ method: "PATCH", body: { is_active: false } })]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});

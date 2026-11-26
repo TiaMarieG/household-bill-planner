@@ -36,3 +36,45 @@ export function useSetBillStatus() {
     },
   });
 }
+
+/** Invalidate everything a bill change can affect: the bill list, calendar and weekly summary. */
+function refreshAfterBillChange(queryClient) {
+  for (const key of ["bills", "occurrences", "summary"]) {
+    queryClient.invalidateQueries({ queryKey: [key] });
+  }
+}
+
+/** Bills, optionally including archived ones. */
+export function useBills(includeInactive) {
+  return useQuery({
+    queryKey: ["bills", { includeInactive }],
+    queryFn: ({ signal }) => apiFetch(`/bills?include_inactive=${includeInactive}`, { signal }),
+  });
+}
+
+/** Add a bill. */
+export function useCreateBill() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => apiFetch("/bills", { method: "POST", body }),
+    onSuccess: () => refreshAfterBillChange(queryClient),
+  });
+}
+
+/** Change some fields of a bill (including archiving and restoring). */
+export function useUpdateBill() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, changes }) => apiFetch(`/bills/${id}`, { method: "PATCH", body: changes }),
+    onSuccess: () => refreshAfterBillChange(queryClient),
+  });
+}
+
+/** Permanently delete a bill and its payment history. */
+export function useDeleteBill() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => apiFetch(`/bills/${id}`, { method: "DELETE" }),
+    onSuccess: () => refreshAfterBillChange(queryClient),
+  });
+}

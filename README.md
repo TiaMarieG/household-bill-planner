@@ -28,6 +28,9 @@ answers the question that matters on payday: **after this week's bills, what's l
   money still in the account), and Paid – cleared.
 - **Month calendar:** paydays, overdue flags, the most urgent bills first on busy days,
   a "+N more" panel listing everything due that day, and a phone layout.
+- **Bill management:** add, edit, archive and restore bills, with the next due date and
+  the schedule in plain English. Deleting asks for confirmation and offers archiving
+  instead, since deletion also erases payment history.
 - **Dark mode:** follows the system setting or a saved choice, with no flash on load.
 - **Pay estimates:** hourly (with overtime calculated per workweek) or salary, a flat
   withholding rate calibrated from a paystub, weekly or bi-weekly schedules, and the lag
@@ -38,7 +41,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 **Planned**
 
-- Week view, bill management and settings screens (the API for these already exists)
+- Week view and settings screens (the API for these already exists)
 - Alerts for unpaid bills due within 3 days and payments not yet withdrawn
 - Detailed debt tracking
 - Login and deployment, with a public demo using sample data
