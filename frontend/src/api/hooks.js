@@ -139,3 +139,35 @@ export function useDeleteEarner() {
     onSuccess: () => refreshAfterEarnerChange(queryClient),
   });
 }
+
+/** Payday-to-payday windows projected forward from the latest bank balance. */
+export function useSummary(windowCount) {
+  return useQuery({
+    queryKey: ["summary", windowCount],
+    queryFn: ({ signal }) => apiFetch(`/summary?windows=${windowCount}`, { signal }),
+  });
+}
+
+/** Save a new bank balance reading. */
+export function useRecordBalance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => apiFetch("/balances", { method: "POST", body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["summary"] });
+      queryClient.invalidateQueries({ queryKey: ["balances"] });
+    },
+  });
+}
+
+/** Record hours worked in one workweek, or clear them (hours null) to fall back to the usual hours. */
+export function useSetHours() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ earnerId, weekStart, hours }) =>
+      hours === null
+        ? apiFetch(`/earners/${earnerId}/hours/${weekStart}`, { method: "DELETE" })
+        : apiFetch(`/earners/${earnerId}/hours/${weekStart}`, { method: "PUT", body: { hours } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["summary"] }),
+  });
+}

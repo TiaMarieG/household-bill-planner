@@ -1,0 +1,21 @@
+.status-icon {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.status-cleared {
+  color: var(--success);
+}
+
+.status-pending {
+  color: var(--warning);
+}
+
+.status-due {
+  color: var(--text-muted);
+}
+
+.status-overdue {
+  color: var(--danger);
+}

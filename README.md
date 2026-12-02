@@ -10,12 +10,14 @@ answers the question that matters on payday: **after this week's bills, what's l
 > meant to be deployed as-is. The repository contains **no real financial data**; the
 > screenshots use generated sample data.
 
-![Month calendar with the day panel open](docs/screenshots/calendar-light.png)
+![This week: bank balance, expected pay and bills, with what's left after bills](docs/screenshots/week-light.png)
 
 <p>
-  <img src="docs/screenshots/calendar-dark.png" alt="Month calendar in dark mode" width="68%">
-  <img src="docs/screenshots/calendar-mobile.png" alt="Month calendar at phone width" width="27%">
+  <img src="docs/screenshots/calendar-dark.png" alt="Month calendar in dark mode with paydays and an overdue bill" width="68%">
+  <img src="docs/screenshots/week-mobile.png" alt="This week at phone width" width="27%">
 </p>
+
+![Bill list with plain-English schedules and next due dates](docs/screenshots/bills-light.png)
 
 ## Features
 
@@ -25,6 +27,10 @@ answers the question that matters on payday: **after this week's bills, what's l
   4 weeks, every 30 days for a prescription, quarterly, yearly, one-time) and anything else
   is "Custom" (every N days, weeks or months). A bill due on the 31st lands on Feb 28, then
   back on Mar 31.
+- **This week, as an equation:** bank balance + expected pay − bills = what's left, shown
+  as "Short by" when it goes negative. Update the balance (on a payday it asks whether that
+  day's pay is already included), enter hours worked per person and week (usual hours count
+  as an estimate until then), mark bills paid, and see the next six weeks at a glance.
 - **Three payment states per due date:** Unpaid, *Paid – not withdrawn* (payment sent,
   money still in the account), and Paid – cleared.
 - **Month calendar:** paydays, overdue flags, the most urgent bills first on busy days,
@@ -40,14 +46,10 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **Pay estimates:** hourly (with overtime calculated per workweek) or salary, a flat
   withholding rate, weekly or bi-weekly schedules, and the lag between the end of a pay
   period and payday.
-- **Payday-to-payday summary (API):** starting balance + expected pay − bills = what's
-  left, projected week by week, with balance history.
 - **Shared data:** one database for both people, so neither view goes stale.
 
 **Planned**
 
-- Week view: enter the bank balance and hours, see what's left after bills (the API
-  already exists)
 - Alerts for unpaid bills due within 3 days and payments not yet withdrawn
 - Detailed debt tracking
 - Login and deployment, with a public demo using sample data
@@ -78,7 +80,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ## Testing
 
-350+ automated tests run in CI on every push.
+450+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in

@@ -1,0 +1,62 @@
+import { addDays, dayNumber, paydaysBetween } from "./calendar.js";
+import { formatDate, parseISODate } from "./format.js";
+import { normalizeMoneyInput } from "./money.js";
+
+const SIGNED_MONEY = /^-?\d{1,10}(\.\d{1,2})?$/;
+
+/** Index of the window that contains today, the last window if today is past them all, or 0 if before. */
+export function currentWindowIndex(windows, todayIso) {
+  if (windows.length === 0) return -1;
+  const found = windows.findIndex((window) => window.start <= todayIso && todayIso <= window.end);
+  if (found !== -1) return found;
+  return todayIso < windows[0].start ? 0 : -1;
+}
+
+/** "Fri, Nov 27 – Thu, Dec 3". */
+export function formatRange(startIso, endIso) {
+  return `${formatDate(startIso)} – ${formatDate(endIso)}`;
+}
+
+/** Compact range for tables: "Nov 27 – Dec 3". */
+export function formatShortRange(startIso, endIso) {
+  const short = (iso) => parseISODate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `${short(startIso)} – ${short(endIso)}`;
+}
+
+/** How long ago a date was, in words: "today", "yesterday", "3 days ago", or the date itself after a week. */
+export function relativeDay(iso, todayIso) {
+  const days = dayNumber(todayIso) - dayNumber(iso);
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days > 1 && days < 7) return `${days} days ago`;
+  return `on ${formatDate(iso)}`;
+}
+
+/** Names of active people paid on a given date. */
+export function peoplePaidOn(earners, iso) {
+  const isPayday = (earner) => paydaysBetween(earner.anchor_payday, earner.weeks_per_period, iso, iso).length > 0;
+  return earners.filter((earner) => earner.is_active && isPayday(earner)).map((earner) => earner.name);
+}
+
+/** Field-by-field validation messages for a balance entry; empty means valid. Overdrawn (negative) is allowed. */
+export function validateBalance({ amount, asOfDate, includesPay, paidPeople }, todayIso) {
+  const errors = {};
+  if (!SIGNED_MONEY.test(normalizeMoneyInput(amount).replace(/^-\s*\$/, "-"))) {
+    errors.amount = "Enter the balance like 1840.27, or -42.17 if overdrawn.";
+  }
+  if (!asOfDate) errors.asOfDate = "Choose a date.";
+  else if (asOfDate > addDays(todayIso, 1)) errors.asOfDate = "The date can't be in the future.";
+  if (paidPeople.length > 0 && includesPay === null) {
+    errors.includesPay = "Choose whether that pay is already in this balance.";
+  }
+  return errors;
+}
+
+/** API body for a balance entry; the payday answer is only sent when the date is a payday. */
+export function balancePayload({ amount, asOfDate, includesPay, paidPeople }) {
+  return {
+    amount: normalizeMoneyInput(amount).replace(/^-\s*\$/, "-"),
+    as_of_date: asOfDate,
+    includes_same_day_pay: paidPeople.length > 0 ? includesPay : null,
+  };
+}

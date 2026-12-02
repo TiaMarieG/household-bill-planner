@@ -1,3 +1,5 @@
+import "./StatusIcon.css";
+
 const PATHS = {
   cleared: <path d="M3.5 8.5l3 3 6-7" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
   pending: (

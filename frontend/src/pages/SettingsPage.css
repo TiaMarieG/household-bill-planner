@@ -83,32 +83,6 @@
   min-width: 0;
 }
 
-.choice-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 0 0 0.875rem;
-  padding: 0;
-  border: 0;
-}
-
-.choice-group legend {
-  margin-bottom: 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.choice-group label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  cursor: pointer;
-}
-
-.choice-group input {
-  accent-color: var(--accent);
-}
-
 .paystub-calculator,
 .advanced {
   margin: -0.25rem 0 0.875rem;
