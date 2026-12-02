@@ -3,6 +3,17 @@ name = "household-bill-planner"
 version = "0.1.0"
 requires-python = ">=3.11"
 license = "MIT"
+dependencies = [
+    "fastapi>=0.160,<1.0",
+    "uvicorn[standard]>=0.30,<1.0",
+    "pydantic-settings>=2.4,<3.0",
+    "python-dateutil>=2.9,<5.0",
+    "sqlalchemy>=2.0,<3.0",
+    "alembic>=1.13,<2.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "argon2-cffi>=23.1,<26.0",
+    "tzdata>=2024.1",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

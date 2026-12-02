@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import field_validator, model_validator
+from pydantic import ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT_ENV = Path(__file__).resolve().parents[2] / ".env"
@@ -64,7 +64,23 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
+class ConfigurationError(RuntimeError):
+    """A missing or invalid setting, described without echoing any values (which may include passwords)."""
+
+
+def load_settings(**values) -> Settings:
+    """Read settings, turning validation errors into one message per variable that never repeats the input."""
+    try:
+        return Settings(**values)
+    except ValidationError as error:
+        problems = []
+        for item in error.errors():
+            name = "_".join(str(part) for part in item["loc"]).upper() or "Settings"
+            problems.append(f"  {name}: {item['msg'].removeprefix('Value error, ')}")
+        raise ConfigurationError("Fix these environment variables:\n" + "\n".join(problems)) from None
+
+
 @lru_cache
 def get_settings() -> Settings:
     """Return a single cached Settings instance for the whole app."""
-    return Settings()
+    return load_settings()
