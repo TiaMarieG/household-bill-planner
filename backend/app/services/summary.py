@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.domain.budget import BillDue, IncomeDue, budget_window_containing, project_windows
 from app.domain.pay import PayType, gross_pay, net_pay
-from app.models import BalanceSnapshot, Earner, WorkWeek
+from app.models import BalanceSnapshot, Earner, PaycheckAmount, WorkWeek
 from app.schemas import BalanceRead, PaycheckRead, SummaryRead, WeekHoursRead, WindowRead
 from app.services.balances import latest_balance
 from app.services.bills import list_occurrences
@@ -63,7 +63,7 @@ def build_summary(session: Session, window_count: int) -> SummaryRead:
 def _paychecks_for(
     session: Session, earner: Earner, start: date, end: date, balance: BalanceSnapshot
 ) -> list[PaycheckRead]:
-    """Every paycheck one person receives within start..end, using saved or default hours."""
+    """Every paycheck one person receives within start..end, from saved or default hours, or a set amount."""
     domain = earner.to_domain()
     paydays = domain.schedule.paydays_between(start, end)
     if not paydays:
@@ -75,6 +75,15 @@ def _paychecks_for(
         for week in session.scalars(
             select(WorkWeek).where(
                 WorkWeek.earner_id == earner.id, WorkWeek.week_start.between(first_week, end)
+            )
+        )
+    }
+
+    expected = {
+        row.payday: row.net
+        for row in session.scalars(
+            select(PaycheckAmount).where(
+                PaycheckAmount.earner_id == earner.id, PaycheckAmount.payday.between(paydays[0], paydays[-1])
             )
         )
     }
@@ -92,6 +101,7 @@ def _paychecks_for(
                 for week_start in domain.schedule.workweek_starts(payday)
             ]
         gross = gross_pay(domain, [week.hours for week in weeks])
+        calculated = net_pay(domain, gross)
         paychecks.append(
             PaycheckRead(
                 earner_id=earner.id,
@@ -99,7 +109,9 @@ def _paychecks_for(
                 payday=payday,
                 weeks=weeks,
                 gross=gross,
-                net=net_pay(domain, gross),
+                net=expected.get(payday, calculated),
+                calculated_net=calculated,
+                net_overridden=payday in expected,
                 uses_default_hours=any(week.is_default for week in weeks),
                 deposited=_is_deposited(payday, balance),
             )

@@ -7,6 +7,7 @@ export default function WeeksAhead({ windows, selectedStart, onSelect }) {
   return (
     <section className="week-card" aria-labelledby="ahead-title">
       <h2 id="ahead-title">Weeks ahead</h2>
+      <p className="muted small">Choose a week to see its bills and adjust its paychecks: hours worked or take-home.</p>
       <div className="weeks-ahead-scroll">
       <table className="weeks-ahead">
         <thead>

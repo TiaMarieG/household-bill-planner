@@ -30,7 +30,8 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **This week, as an equation:** bank balance + expected pay − bills = what's left, shown
   as "Short by" when it goes negative. Update the balance (on a payday it asks whether that
   day's pay is already included), enter hours worked per person and week (usual hours count
-  as an estimate until then), mark bills paid, and see the next six weeks at a glance.
+  as an estimate until then) or the exact take-home amount for any paycheck (a bonus, holiday
+  pay, a short week), mark bills paid, and see the next six weeks at a glance.
 - **Three payment states per due date:** Unpaid, *Paid – not withdrawn* (payment sent,
   money still in the account), and Paid – cleared.
 - **Alerts on every page:** a red bar for overdue bills and bills due within 3 days, and
@@ -97,7 +98,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ## Testing
 
-620+ automated tests run in CI on every push.
+640+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in

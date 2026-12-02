@@ -170,6 +170,9 @@ class Earner(Base):
     work_weeks: Mapped[list["WorkWeek"]] = relationship(
         back_populates="earner", cascade="all, delete-orphan", passive_deletes=True
     )
+    paycheck_amounts: Mapped[list["PaycheckAmount"]] = relationship(
+        back_populates="earner", cascade="all, delete-orphan", passive_deletes=True
+    )
 
     def schedule(self) -> pay.PaySchedule:
         """This person's pay cycle."""
@@ -211,6 +214,26 @@ class WorkWeek(Base):
     )
 
     earner: Mapped[Earner] = relationship(back_populates="work_weeks")
+
+
+class PaycheckAmount(Base):
+    """A take-home amount someone expects for one paycheck, replacing the one calculated from hours and pay."""
+
+    __tablename__ = "paycheck_amounts"
+    __table_args__ = (
+        UniqueConstraint("earner_id", "payday", name="uq_paycheck_amounts_earner_id_payday"),
+        CheckConstraint("net >= 0", name="net_not_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    earner_id: Mapped[int] = mapped_column(ForeignKey("earners.id", ondelete="CASCADE"))
+    payday: Mapped[date]
+    net: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    earner: Mapped[Earner] = relationship(back_populates="paycheck_amounts")
 
 
 class BalanceSnapshot(Base):

@@ -40,7 +40,7 @@ export default function HoursEditor({ earnerId, weekStart, hours, isDefault }) {
           aria-describedby={error ? `${id}-error` : undefined}
         />
         <button type="submit" className="button button-small" disabled={!valid || !changed || setHours.isPending}>
-          {setHours.isPending ? "Saving…" : "Save"}
+          {setHours.isPending ? "Saving…" : "Save hours"}
         </button>
         {!isDefault && (
           <button

@@ -15,6 +15,8 @@ const paycheck = (earner_id, earner_name, payday, net, overrides = {}) => ({
   weeks: [{ week_start: "2026-11-15", hours: "40.00", is_default: true }],
   gross: "940.00",
   net,
+  calculated_net: net,
+  net_overridden: false,
   uses_default_hours: true,
   deposited: false,
   ...overrides,
@@ -208,8 +210,8 @@ describe("hours", () => {
     const sam = within(pay).getByText("Sam").closest("li");
 
     expect(within(sam).getByText("Estimate")).toBeInTheDocument();
-    expect(within(sam).getByRole("textbox")).toHaveAttribute("placeholder", "36 (usual)");
-    expect(within(sam).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(sam).getByLabelText(/Hours, week of/)).toHaveAttribute("placeholder", "36 (usual)");
+    expect(within(sam).getByRole("button", { name: "Save hours" })).toBeDisabled();
   });
 
   it("saves hours for a week", async () => {
@@ -217,7 +219,7 @@ describe("hours", () => {
     const sam = within(await openNextWeek()).getByText("Sam").closest("li");
 
     await userEvent.type(within(sam).getByLabelText(/Hours, week of/), "40");
-    await userEvent.click(within(sam).getByRole("button", { name: "Save" }));
+    await userEvent.click(within(sam).getByRole("button", { name: "Save hours" }));
 
     expect(writes()).toEqual([
       expect.objectContaining({ method: "PUT", path: "/earners/2/hours/2026-11-15", body: { hours: "40" } }),
@@ -231,7 +233,7 @@ describe("hours", () => {
     await userEvent.type(within(sam).getByLabelText(/Hours, week of/), "170");
 
     expect(within(sam).getByText("Enter hours from 0 to 168.")).toBeInTheDocument();
-    expect(within(sam).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(sam).getByRole("button", { name: "Save hours" })).toBeDisabled();
     expect(writes()).toEqual([]);
   });
 
@@ -243,6 +245,82 @@ describe("hours", () => {
     await userEvent.click(within(alex).getByRole("button", { name: "Use usual hours" }));
 
     expect(writes()).toEqual([expect.objectContaining({ method: "DELETE", path: "/earners/1/hours/2026-11-15" })]);
+  });
+});
+
+describe("choosing a week", () => {
+  it("says what choosing a week is for, and moves focus to the week shown", async () => {
+    setup();
+    const ahead = await screen.findByRole("region", { name: "Weeks ahead" });
+    expect(ahead).toHaveTextContent("Choose a week to see its bills and adjust its paychecks");
+
+    await userEvent.click(within(ahead).getByRole("button", { name: "Fri, Nov 27 – Thu, Dec 3" }));
+
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Week ahead" })).toHaveFocus());
+  });
+});
+
+describe("take-home amount", () => {
+  async function samsPaycheck(routes) {
+    const result = setup({ routes });
+    await userEvent.click(await screen.findByRole("button", { name: "Fri, Nov 27 – Thu, Dec 3" }));
+    return { ...result, sam: within(screen.getByRole("region", { name: "Paychecks" })).getByText("Sam").closest("li") };
+  }
+
+  it("starts blank, showing the calculated estimate", async () => {
+    const { sam } = await samsPaycheck();
+
+    const input = within(sam).getByLabelText("Take-home this check");
+    expect(input).toHaveValue("");
+    expect(input).toHaveAttribute("placeholder", "$584.89");
+    expect(input).toHaveAccessibleDescription(/Estimated from hours and pay/);
+    expect(within(sam).getByRole("button", { name: "Save amount" })).toBeDisabled();
+  });
+
+  it("saves a typed amount, accepting $ and commas", async () => {
+    const { sam, writes } = await samsPaycheck({
+      "PUT /earners/2/paychecks/2026-11-27": ({ body }) => ({ body: { earner_id: 2, payday: "2026-11-27", ...body } }),
+    });
+
+    await userEvent.type(within(sam).getByLabelText("Take-home this check"), "$1,200.50");
+    await userEvent.click(within(sam).getByRole("button", { name: "Save amount" }));
+
+    expect(writes()).toEqual([
+      expect.objectContaining({ method: "PUT", path: "/earners/2/paychecks/2026-11-27", body: { net: "1200.50" } }),
+    ]);
+  });
+
+  it("rejects amounts it can't read", async () => {
+    const { sam, writes } = await samsPaycheck();
+
+    await userEvent.type(within(sam).getByLabelText("Take-home this check"), "12.345");
+
+    expect(within(sam).getByText("Enter an amount like 640 or 642.18.")).toBeInTheDocument();
+    expect(within(sam).getByRole("button", { name: "Save amount" })).toBeDisabled();
+    expect(writes()).toEqual([]);
+  });
+
+  it("shows a set amount, what the calculation would say, and a way back to it", async () => {
+    const data = summary();
+    data.windows[1].paychecks[1] = paycheck(2, "Sam", "2026-11-27", "700.00", {
+      calculated_net: "584.89",
+      net_overridden: true,
+    });
+    const { sam, writes } = await samsPaycheck({
+      "GET /summary": { body: data },
+      "DELETE /earners/2/paychecks/2026-11-27": { status: 204 },
+    });
+
+    expect(within(sam).getByText("$700.00")).toBeInTheDocument();
+    expect(within(sam).getByText("Amount set by you")).toBeInTheDocument();
+    expect(within(sam).getByLabelText("Take-home this check")).toHaveValue("700.00");
+    expect(within(sam).getByText("Calculated from hours and pay: $584.89.")).toBeInTheDocument();
+
+    await userEvent.click(within(sam).getByRole("button", { name: "Use calculated" }));
+
+    expect(writes()).toEqual([
+      expect.objectContaining({ method: "DELETE", path: "/earners/2/paychecks/2026-11-27" }),
+    ]);
   });
 });
 

@@ -183,6 +183,18 @@ export function useSetHours() {
   });
 }
 
+/** Set the take-home amount expected for one paycheck, or pass net: null to go back to the calculation. */
+export function useSetPaycheckAmount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ earnerId, payday, net }) =>
+      net === null
+        ? apiFetch(`/earners/${earnerId}/paychecks/${payday}`, { method: "DELETE" })
+        : apiFetch(`/earners/${earnerId}/paychecks/${payday}`, { method: "PUT", body: { net } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["summary"] }),
+  });
+}
+
 /** The signed-in user, or null when nobody is signed in. */
 export function useMe() {
   return useQuery({

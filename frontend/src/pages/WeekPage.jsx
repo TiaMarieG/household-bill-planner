@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../api/client.js";
 import { useEarners, useSummary } from "../api/hooks.js";
@@ -27,7 +27,13 @@ export default function WeekPage() {
   const summary = useSummary(WINDOWS_FETCHED);
   const earners = useEarners();
   const [selectedStart, setSelectedStart] = useState(null);
+  const headingRef = useRef(null);
   const earnerList = earners.data ?? [];
+
+  const choose = (start) => {
+    setSelectedStart(start);
+    requestAnimationFrame(() => headingRef.current?.focus());
+  };
 
   if (summary.isPending) {
     return (
@@ -88,11 +94,13 @@ export default function WeekPage() {
     <section className="week-page">
       <header className="week-header">
         <div>
-          <h1>{containsToday ? "This week" : "Week ahead"}</h1>
+          <h1 ref={headingRef} tabIndex={-1}>
+            {containsToday ? "This week" : "Week ahead"}
+          </h1>
           <p className="muted">{formatRange(selected.start, selected.end)}</p>
         </div>
         {!isCurrent && (
-          <button type="button" className="button" onClick={() => setSelectedStart(null)}>
+          <button type="button" className="button" onClick={() => choose(null)}>
             Back to this week
           </button>
         )}
@@ -130,7 +138,7 @@ export default function WeekPage() {
       <WeeksAhead
         windows={upcoming}
         selectedStart={selected.start}
-        onSelect={(start) => setSelectedStart(start === current.start ? null : start)}
+        onSelect={(start) => choose(start === current.start ? null : start)}
       />
     </section>
   );

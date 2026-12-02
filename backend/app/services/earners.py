@@ -5,7 +5,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import Earner, WorkWeek
+from app.models import Earner, PaycheckAmount, WorkWeek
 from app.schemas import EarnerCreate, EarnerUpdate
 
 SCHEDULE_FIELDS = {"anchor_payday", "weeks_per_period", "days_from_period_end_to_payday"}
@@ -46,7 +46,7 @@ def create_earner(session: Session, data: EarnerCreate) -> Earner:
 
 
 def update_earner(session: Session, earner_id: int, data: EarnerUpdate) -> Earner:
-    """Apply the provided fields, dropping stored hours that no longer line up with the new schedule."""
+    """Apply the provided fields, dropping stored hours and paycheck amounts the new schedule no longer has."""
     earner = get_earner(session, earner_id)
     changes = data.model_dump(exclude_unset=True)
     for field, value in changes.items():
@@ -65,6 +65,9 @@ def update_earner(session: Session, earner_id: int, data: EarnerUpdate) -> Earne
         for week in list(earner.work_weeks):
             if not schedule.is_workweek_start(week.week_start):
                 earner.work_weeks.remove(week)
+        for amount in list(earner.paycheck_amounts):
+            if schedule.paydays_between(amount.payday, amount.payday) != [amount.payday]:
+                earner.paycheck_amounts.remove(amount)
 
     session.commit()
     session.refresh(earner)
@@ -113,5 +116,31 @@ def clear_hours(session: Session, earner_id: int, week_start: date) -> None:
     get_earner(session, earner_id)
     session.execute(
         delete(WorkWeek).where(WorkWeek.earner_id == earner_id, WorkWeek.week_start == week_start)
+    )
+    session.commit()
+
+
+def set_paycheck_amount(session: Session, earner_id: int, payday: date, net: Decimal) -> PaycheckAmount:
+    """Record the take-home amount expected for one paycheck, replacing the calculated one."""
+    earner = get_earner(session, earner_id)
+    if earner.schedule().paydays_between(payday, payday) != [payday]:
+        raise InvalidEarnerChange(f"{payday} is not a payday for {earner.name}")
+
+    upsert = (
+        insert(PaycheckAmount)
+        .values(earner_id=earner_id, payday=payday, net=net)
+        .on_conflict_do_update(constraint="uq_paycheck_amounts_earner_id_payday", set_={"net": net})
+        .returning(PaycheckAmount)
+    )
+    row = session.scalars(upsert, execution_options={"populate_existing": True}).one()
+    session.commit()
+    return row
+
+
+def clear_paycheck_amount(session: Session, earner_id: int, payday: date) -> None:
+    """Remove an expected amount so the paycheck is calculated from hours and pay again."""
+    get_earner(session, earner_id)
+    session.execute(
+        delete(PaycheckAmount).where(PaycheckAmount.earner_id == earner_id, PaycheckAmount.payday == payday)
     )
     session.commit()

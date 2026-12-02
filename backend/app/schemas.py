@@ -176,6 +176,22 @@ class WorkWeekWrite(BaseModel):
     hours: Hours
 
 
+class PaycheckAmountWrite(BaseModel):
+    """The take-home amount expected for one paycheck."""
+
+    net: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+
+
+class PaycheckAmountRead(BaseModel):
+    """A stored take-home amount for one person's paycheck."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    earner_id: int
+    payday: date
+    net: Decimal
+
+
 class WorkWeekRead(BaseModel):
     """Stored hours for one person and workweek."""
 
@@ -226,6 +242,8 @@ class PaycheckRead(BaseModel):
     weeks: list[WeekHoursRead]
     gross: Decimal
     net: Decimal
+    calculated_net: Decimal
+    net_overridden: bool
     uses_default_hours: bool
     deposited: bool
 

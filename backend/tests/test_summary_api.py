@@ -81,6 +81,8 @@ def test_paycheck_detail_shows_entered_and_default_hours(client):
         "weeks": [{"week_start": "2026-11-01", "hours": "45.00", "is_default": False}],
         "gross": "950.00",
         "net": "760.00",
+        "calculated_net": "760.00",
+        "net_overridden": False,
         "uses_default_hours": False,
         "deposited": False,
     }

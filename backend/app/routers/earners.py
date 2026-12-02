@@ -5,7 +5,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.schemas import EarnerCreate, EarnerRead, EarnerUpdate, WorkWeekRead, WorkWeekWrite
+from app.schemas import (
+    EarnerCreate,
+    EarnerRead,
+    EarnerUpdate,
+    PaycheckAmountRead,
+    PaycheckAmountWrite,
+    WorkWeekRead,
+    WorkWeekWrite,
+)
 from app.services import earners as service
 
 router = APIRouter(prefix="/api/earners", tags=["earners"])
@@ -91,6 +99,27 @@ def clear_hours(earner_id: int, week_start: date, session: SessionDep):
     """Remove recorded hours so the week uses the person's default hours again."""
     try:
         service.clear_hours(session, earner_id, week_start)
+    except service.EarnerNotFound:
+        raise _not_found(earner_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/{earner_id}/paychecks/{payday}", response_model=PaycheckAmountRead)
+def set_paycheck_amount(earner_id: int, payday: date, data: PaycheckAmountWrite, session: SessionDep):
+    """Set the take-home amount expected for one paycheck, replacing the calculated estimate."""
+    try:
+        return service.set_paycheck_amount(session, earner_id, payday, data.net)
+    except service.EarnerNotFound:
+        raise _not_found(earner_id)
+    except service.InvalidEarnerChange as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error))
+
+
+@router.delete("/{earner_id}/paychecks/{payday}", status_code=status.HTTP_204_NO_CONTENT)
+def clear_paycheck_amount(earner_id: int, payday: date, session: SessionDep):
+    """Go back to calculating this paycheck from hours and pay settings."""
+    try:
+        service.clear_paycheck_amount(session, earner_id, payday)
     except service.EarnerNotFound:
         raise _not_found(earner_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
