@@ -2,8 +2,9 @@ from collections.abc import Iterator
 
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -20,7 +21,18 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+def engine_options(settings: Settings) -> dict:
+    """Connection settings: a small reusable pool locally, or none on serverless hosting behind Neon's pooler.
+
+    Serverless instances come and go, so each keeping its own pool would pile up idle connections; the
+    external pooler (PgBouncer) shares connections instead, and it can't keep server-side prepared statements.
+    """
+    if settings.serverless:
+        return {"poolclass": NullPool, "connect_args": {"prepare_threshold": None}}
+    return {"pool_pre_ping": True}
+
+
+engine = create_engine(get_settings().database_url, **engine_options(get_settings()))
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

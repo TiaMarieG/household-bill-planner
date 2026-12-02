@@ -1,0 +1,53 @@
+name: Reset demo data
+
+on:
+  schedule:
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-hosted-databases
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    name: Replace demo data with fresh sample data
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      APP_ENV: demo
+      HOUSEHOLD_TIMEZONE: America/Los_Angeles
+      DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL_UNPOOLED }}
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check the demo database is configured
+        id: configured
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "DEMO_DATABASE_URL_UNPOOLED is not set; skipping."; else echo "yes=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-python@v6
+        if: steps.configured.outputs.yes
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install packages
+        if: steps.configured.outputs.yes
+        run: python -m pip install -r requirements.txt
+
+      - name: Apply migrations, then reseed
+        if: steps.configured.outputs.yes
+        run: |
+          python -m alembic upgrade head
+          python -m app.seed --reset

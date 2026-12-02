@@ -29,14 +29,14 @@ async function fillIn(email, password) {
 }
 
 describe("LoginPage", () => {
-  it("replaces every page and loads no data while signed out", async () => {
+  it("replaces every page and loads no household data while signed out", async () => {
     const { calls } = signedOut();
 
     renderApp("/bills");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
-    expect(calls.map((call) => call.path)).toEqual(["/auth/me"]);
+    expect(calls.map((call) => call.path).sort()).toEqual(["/auth/me", "/health"]);
   });
 
   it("uses the browser's saved-password hints", async () => {
@@ -112,5 +112,67 @@ describe("LoginPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach the server: Service unavailable");
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+});
+
+describe("demo site", () => {
+  function demoSite(routes = {}) {
+    const state = { user: null };
+    const calls = mockApi({
+      "/health": { body: { status: "ok", env: "demo", demo: true } },
+      "GET /auth/me": () => (state.user ? { body: state.user } : SIGNED_OUT),
+      "POST /auth/demo": () => {
+        state.user = { id: 9, email: "demo@example.com", name: "Demo" };
+        return { body: state.user };
+      },
+      "GET /settings": { body: { budget_anchor_payday: "2026-11-06", budget_weeks_per_period: 1 } },
+      "GET /earners": { body: [] },
+      ...routes,
+    });
+    return { calls, state };
+  }
+
+  it("offers one click into the demo instead of a password form", async () => {
+    demoSite();
+    renderApp();
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Try the demo" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Source code on GitHub" })).toHaveAttribute(
+      "href",
+      "https://github.com/TiaMarieG/household-bill-planner"
+    );
+  });
+
+  it("opens the demo, says it's sample data, and hides password changes", async () => {
+    const { calls } = demoSite();
+    renderApp("/settings");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Explore the demo" }));
+
+    expect(await screen.findByText(/Demo with sample data/)).toBeInTheDocument();
+    expect(calls.some((call) => call.method === "POST" && call.path === "/auth/demo")).toBe(true);
+    const account = await screen.findByRole("region", { name: "Your account" });
+    expect(account).toHaveTextContent("Password changes are turned off in the demo.");
+    expect(screen.queryByLabelText("Current password")).not.toBeInTheDocument();
+  });
+
+  it("shows why the demo couldn't open", async () => {
+    demoSite({ "POST /auth/demo": { status: 503, body: { detail: "Database is waking up" } } });
+    renderApp();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Explore the demo" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't open the demo: Database is waking up");
+  });
+});
+
+describe("private site", () => {
+  it("has no demo notice", async () => {
+    mockApi({ "/health": { body: { status: "ok", env: "production", demo: false } } });
+    renderApp("/nope");
+
+    await screen.findByRole("heading", { name: "Page not found" });
+    expect(screen.queryByText(/Demo with sample data/)).not.toBeInTheDocument();
   });
 });

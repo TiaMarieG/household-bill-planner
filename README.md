@@ -56,7 +56,6 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 **Planned**
 
-- Deployment, with a public demo using sample data
 - Detailed debt tracking
 - A payoff planner comparing strategies (highest interest first vs smallest balance
   first), with payoff dates, total interest, and the effect of paying extra
@@ -93,7 +92,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ## Testing
 
-570+ automated tests run in CI on every push.
+590+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in
@@ -110,7 +109,8 @@ answers the question that matters on payday: **after this week's bills, what's l
 | Layer    | Tech                                                 |
 | -------- | ---------------------------------------------------- |
 | Backend  | Python 3.11+, FastAPI, SQLAlchemy 2, Pydantic        |
-| Database | PostgreSQL 17 (Docker), Alembic migrations           |
+| Database | PostgreSQL 17 (Docker locally, Neon hosted), Alembic |
+| Hosting  | Vercel (static site + Python function), Neon         |
 | Frontend | React 19, Vite, React Router, TanStack Query         |
 | Tests    | pytest, Vitest, Testing Library, GitHub Actions      |
 
@@ -126,6 +126,8 @@ frontend/src/
   pages/      one component per screen
   test/       test setup and helpers
 scripts/      cross-platform setup, dev, test, seed and account runners
+docs/         deployment guide and screenshots
+vercel.json   routes /api/* to the backend and everything else to the web app
 ```
 
 ## Running locally
@@ -199,6 +201,20 @@ python -m alembic revision --autogenerate -m "describe the change"   # review th
 python -m alembic upgrade head
 python -m alembic check                                              # models and migrations agree
 ```
+
+## Deploying
+
+The app is built to run free on Vercel's Hobby plan with Neon Postgres: a private site for
+the household and a public demo with sample data and a one-click sign-in.
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) walks through it. Details that matter in a
+serverless setup:
+
+- The backend uses Neon's connection pooler instead of its own pool, since short-lived
+  function instances would each hold idle connections.
+- CI applies migrations to both databases after the tests pass, using secrets that forks
+  never see.
+- The demo database is reseeded nightly by a scheduled workflow.
+- The private site refuses to start if the demo's password-free sign-in is switched on.
 
 ## About this project
 

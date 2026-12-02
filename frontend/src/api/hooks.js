@@ -222,3 +222,21 @@ export function useChangePassword() {
     mutationFn: (body) => apiFetch("/auth/password", { method: "PUT", body }),
   });
 }
+
+/** Server status: whether the API is reachable, and whether this deployment is the public demo. */
+export function useHealth({ refetchInterval } = {}) {
+  return useQuery({
+    queryKey: ["health"],
+    queryFn: ({ signal }) => apiFetch("/health", { signal }),
+    refetchInterval,
+  });
+}
+
+/** On the demo site, sign in as the sample-data account without a password. */
+export function useDemoSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch("/auth/demo", { method: "POST" }),
+    onSuccess: (user) => queryClient.setQueryData(ME_KEY, user),
+  });
+}

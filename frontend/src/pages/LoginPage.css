@@ -35,3 +35,9 @@
   width: 100%;
   margin-top: 0.25rem;
 }
+
+.login-footnote {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  text-align: center;
+}

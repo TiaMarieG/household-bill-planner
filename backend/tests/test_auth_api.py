@@ -10,7 +10,12 @@ from app.models import LoginFailure, User, UserSession
 from app.services import auth
 
 PASSWORD = "correct horse battery"
-PUBLIC_ROUTES = {("GET", "/api/health"), ("POST", "/api/auth/login"), ("POST", "/api/auth/logout")}
+PUBLIC_ROUTES = {
+    ("GET", "/api/health"),
+    ("POST", "/api/auth/login"),
+    ("POST", "/api/auth/logout"),
+    ("POST", "/api/auth/demo"),
+}
 SAMPLE_PATH_VALUES = {"due_date": "2026-11-30", "week_start": "2026-11-29"}
 
 

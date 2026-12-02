@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { useChangePassword, useLogout, useMe } from "../../api/hooks.js";
+import { useChangePassword, useHealth, useLogout, useMe } from "../../api/hooks.js";
 import Field from "../Field.jsx";
 
 const MIN_PASSWORD_LENGTH = 12;
@@ -17,6 +17,7 @@ export function validatePasswordChange({ current, next, confirm }) {
 /** Who is signed in, a sign-out button, and a form to change your own password. */
 export default function AccountCard() {
   const me = useMe();
+  const health = useHealth();
   const logout = useLogout();
   const change = useChangePassword();
   const [values, setValues] = useState({ current: "", next: "", confirm: "" });
@@ -62,67 +63,71 @@ export default function AccountCard() {
         </p>
       )}
 
-      <form onSubmit={handleSubmit} noValidate aria-labelledby={`${prefix}-password-title`}>
-        <h3 id={`${prefix}-password-title`} className="account-subtitle">
-          Change password
-        </h3>
-        <input type="email" autoComplete="username" value={me.data.email} readOnly hidden />
-        <Field id={`${prefix}-current`} label="Current password" error={errors.current}>
-          {(props) => (
-            <input
-                {...props}
-                type="password"
-                autoComplete="current-password"
-                value={values.current}
-                onChange={update("current")}
-              />
-          )}
-        </Field>
-        <div className="field-row">
-          <Field
-            id={`${prefix}-next`}
-            label="New password"
-            hint={`At least ${MIN_PASSWORD_LENGTH} characters. A few unrelated words are easy to remember.`}
-            error={errors.next}
-          >
+      {health.data?.demo ? (
+        <p className="muted">Password changes are turned off in the demo.</p>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate aria-labelledby={`${prefix}-password-title`}>
+          <h3 id={`${prefix}-password-title`} className="account-subtitle">
+            Change password
+          </h3>
+          <input type="email" autoComplete="username" value={me.data.email} readOnly hidden />
+          <Field id={`${prefix}-current`} label="Current password" error={errors.current}>
             {(props) => (
               <input
-                {...props}
-                type="password"
-                autoComplete="new-password"
-                value={values.next}
-                onChange={update("next")}
-              />
+                  {...props}
+                  type="password"
+                  autoComplete="current-password"
+                  value={values.current}
+                  onChange={update("current")}
+                />
             )}
           </Field>
-          <Field id={`${prefix}-confirm`} label="New password again" error={errors.confirm}>
-            {(props) => (
-              <input
-                {...props}
-                type="password"
-                autoComplete="new-password"
-                value={values.confirm}
-                onChange={update("confirm")}
-              />
-            )}
-          </Field>
-        </div>
-        {change.isError && (
-          <p className="form-error" role="alert">
-            {change.error.message}
-          </p>
-        )}
-        <div className="form-actions">
-          {change.isSuccess && (
-            <span className="save-confirmation" role="status">
-              Password changed. Other browsers were signed out.
-            </span>
+          <div className="field-row">
+            <Field
+              id={`${prefix}-next`}
+              label="New password"
+              hint={`At least ${MIN_PASSWORD_LENGTH} characters. A few unrelated words are easy to remember.`}
+              error={errors.next}
+            >
+              {(props) => (
+                <input
+                  {...props}
+                  type="password"
+                  autoComplete="new-password"
+                  value={values.next}
+                  onChange={update("next")}
+                />
+              )}
+            </Field>
+            <Field id={`${prefix}-confirm`} label="New password again" error={errors.confirm}>
+              {(props) => (
+                <input
+                  {...props}
+                  type="password"
+                  autoComplete="new-password"
+                  value={values.confirm}
+                  onChange={update("confirm")}
+                />
+              )}
+            </Field>
+          </div>
+          {change.isError && (
+            <p className="form-error" role="alert">
+              {change.error.message}
+            </p>
           )}
-          <button type="submit" className="button button-primary" disabled={change.isPending}>
-            {change.isPending ? "Saving…" : "Change password"}
-          </button>
-        </div>
-      </form>
+          <div className="form-actions">
+            {change.isSuccess && (
+              <span className="save-confirmation" role="status">
+                Password changed. Other browsers were signed out.
+              </span>
+            )}
+            <button type="submit" className="button button-primary" disabled={change.isPending}>
+              {change.isPending ? "Saving…" : "Change password"}
+            </button>
+          </div>
+        </form>
+      )}
     </section>
   );
 }

@@ -1,7 +1,9 @@
+from typing import Annotated
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.routers import auth, bills, earners, household, summary
 from app.security import require_user
 
@@ -19,9 +21,9 @@ def create_app() -> FastAPI:
     )
 
     @app.get("/api/health")
-    def health() -> dict[str, str]:
-        """Report that the API is running and which environment it is in."""
-        return {"status": "ok", "env": settings.app_env}
+    def health(current: Annotated[Settings, Depends(get_settings)]) -> dict[str, str | bool]:
+        """Report that the API is running, which environment it is, and whether it is the public demo."""
+        return {"status": "ok", "env": current.app_env, "demo": current.demo_mode}
 
     app.include_router(auth.router)
     for private in (bills.router, earners.router, household.router, summary.router):

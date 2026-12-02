@@ -529,3 +529,12 @@ button {
   text-align: center;
   color: var(--text-muted);
 }
+
+.demo-banner {
+  margin: 0;
+  padding: 0.5rem 1.25rem;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 0.875rem;
+  text-align: center;
+}
