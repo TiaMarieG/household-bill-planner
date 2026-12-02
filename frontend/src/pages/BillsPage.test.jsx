@@ -12,6 +12,7 @@ const bill = (id, name, overrides = {}) => ({
   anchor_date: "2026-08-01",
   until_date: null,
   is_active: true,
+  autopay: false,
   next_due_date: "2026-12-01",
   ...overrides,
 });
@@ -30,7 +31,7 @@ function setup({ bills = defaultBills(), failWrites = false } = {}) {
       return { status: 201, body: created };
     },
   };
-  for (const id of [1, 2, 3]) {
+  for (const id of [1, 2, 3, 4]) {
     routes[`PATCH /bills/${id}`] = ({ body }) => {
       if (failWrites) return { status: 422, body: { detail: "Database said no" } };
       state.bills = state.bills.map((b) => (b.id === id ? { ...b, ...body } : b));
@@ -49,6 +50,7 @@ function setup({ bills = defaultBills(), failWrites = false } = {}) {
 function defaultBills() {
   return [
     bill(1, "Rent", { amount: "1450.00" }),
+    bill(4, "Internet", { amount: "79.99", autopay: true }),
     bill(2, "Medicine", {
       amount: "25.00",
       frequency: "days",
@@ -117,6 +119,7 @@ describe("adding a bill", () => {
           interval_count: 1,
           anchor_date: "2026-11-15",
           until_date: null,
+          autopay: false,
         },
       }),
     ]);
@@ -319,6 +322,46 @@ describe("editing a bill", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(writes()).toEqual([]);
+  });
+});
+
+describe("autopay", () => {
+  it("marks autopay bills in the list", async () => {
+    setup();
+
+    const row = (await screen.findByText("Internet")).closest("tr");
+    expect(within(row).getByText("Autopay")).toBeInTheDocument();
+    expect(within(screen.getByText("Rent").closest("tr")).queryByText("Autopay")).not.toBeInTheDocument();
+  });
+
+  it("adds a bill on autopay", async () => {
+    const { writes } = setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Add bill" }));
+    const dialog = screen.getByRole("dialog", { name: "Add bill" });
+
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Streaming");
+    await userEvent.type(within(dialog).getByLabelText("Amount"), "22.99");
+    fireEvent.change(within(dialog).getByLabelText("First due date"), { target: { value: "2026-12-05" } });
+    const autopay = within(dialog).getByRole("checkbox", { name: "Autopay" });
+    expect(autopay).toHaveAccessibleDescription(/never shows as overdue/);
+    await userEvent.click(autopay);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add bill" }));
+
+    expect(writes()[0].body).toMatchObject({ name: "Streaming", autopay: true });
+  });
+
+  it("turns autopay off with just that change and no schedule warning", async () => {
+    const { writes } = setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Internet" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit Internet" });
+
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Autopay" }));
+
+    expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(writes()).toEqual([
+      expect.objectContaining({ method: "PATCH", path: "/bills/4", body: { autopay: false } }),
+    ]);
   });
 });
 

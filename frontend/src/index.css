@@ -335,6 +335,19 @@ button {
   accent-color: var(--accent);
 }
 
+.checkbox-field {
+  margin-bottom: 1rem;
+}
+
+.checkbox-field .checkbox {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.checkbox-field .field-hint {
+  margin: 0 0 0 1.5rem;
+}
+
 .empty-state {
   padding: 2rem 1rem;
   border: 1px dashed var(--border);

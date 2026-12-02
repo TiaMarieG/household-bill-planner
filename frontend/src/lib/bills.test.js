@@ -20,6 +20,7 @@ const bill = (overrides = {}) => ({
   anchor_date: "2026-08-01",
   until_date: null,
   is_active: true,
+  autopay: false,
   next_due_date: "2026-12-01",
   ...overrides,
 });
@@ -125,6 +126,20 @@ describe("toPayload", () => {
     const form = { ...formFromBill(bill({ until_date: "2027-01-01" })), frequency: "once", interval_count: "5" };
 
     expect(toPayload(form)).toMatchObject({ interval_count: 1, until_date: null });
+  });
+});
+
+describe("autopay in the form", () => {
+  it("starts off for a new bill and is sent as-is", () => {
+    expect(emptyForm().autopay).toBe(false);
+    expect(toPayload({ ...formFromBill(bill()), autopay: true }).autopay).toBe(true);
+  });
+
+  it("is a change, but not a schedule change", () => {
+    const changes = changedFields(bill(), { ...formFromBill(bill()), autopay: true });
+
+    expect(changes).toEqual({ autopay: true });
+    expect(changesSchedule(changes)).toBe(false);
   });
 });
 

@@ -3,13 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockApi, renderApp } from "../test/render.jsx";
 
-const occurrence = (bill_id, name, due_date, amount, status = "unpaid", amount_overridden = false) => ({
+const occurrence = (bill_id, name, due_date, amount, status = "unpaid", amount_overridden = false, autopay = false) => ({
   bill_id,
   name,
   due_date,
   amount,
   status,
   amount_overridden,
+  autopay,
 });
 
 function novemberBills() {
@@ -150,6 +151,21 @@ describe("day panel", () => {
     await userEvent.click(dayButton("Sunday, November 1"));
     return screen.getByRole("dialog", { name: "Sunday, November 1" });
   }
+
+  it("marks autopay bills in the day and in the panel", async () => {
+    const gym = occurrence(8, "Gym", "2026-11-15", "34.99", "paid_pending", false, true);
+    const water = occurrence(9, "Water", "2026-11-15", "40.00");
+    setup({ bills: [gym, water] });
+    await screen.findByText("Water");
+    await userEvent.click(dayButton("Sunday, November 15"));
+
+    const panel = screen.getByRole("dialog", { name: "Sunday, November 15" });
+    const names = [...panel.querySelectorAll(".panel-bill-name")].map((el) => el.textContent);
+    expect(names).toEqual(["Water", "GymAutopay"]);
+    const marks = dayButton("Sunday, November 15").querySelectorAll(".autopay-mark");
+    expect(marks).toHaveLength(1);
+    expect(marks[0].closest(".day-bill")).toHaveTextContent("Gym");
+  });
 
   it("lists every bill for the day with the day's total", async () => {
     setup();

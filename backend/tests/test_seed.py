@@ -7,6 +7,7 @@ from app.domain.budget import BillStatus
 from app.models import Bill, BillOccurrence, User
 from app.seed import DEMO_EMAIL, DEMO_PASSWORD, SeedRefused, most_recent_friday, seed
 from app.services import auth
+from app.services.alerts import build_alerts
 from app.services.bills import list_occurrences
 from app.services.summary import build_summary
 
@@ -98,3 +99,16 @@ def test_seed_adds_a_demo_sign_in_once_and_leaves_real_accounts_alone(db_session
     assert emails == ["alex@example.com", DEMO_EMAIL]
     assert auth.authenticate(db_session, DEMO_EMAIL, DEMO_PASSWORD, auth.utc_now()).name == "Demo"
     assert db_session.get(User, real.id) is real
+
+
+@pytest.mark.parametrize("offset", range(7))
+def test_sample_data_always_shows_one_overdue_manual_bill_and_some_autopay(db_session, offset):
+    today = MONDAY + timedelta(days=offset)
+    seed(db_session, today)
+
+    alerts = build_alerts(db_session, today)
+
+    assert len(alerts.overdue) == 1
+    assert alerts.overdue[0].autopay is False
+    autopay = db_session.scalars(select(Bill.name).where(Bill.autopay.is_(True)).order_by(Bill.name)).all()
+    assert autopay == ["Gym", "Internet", "Phone plan", "Streaming bundle"]

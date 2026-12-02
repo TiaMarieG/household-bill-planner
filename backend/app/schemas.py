@@ -21,6 +21,7 @@ class BillCreate(BaseModel):
     interval_count: int = Field(default=1, ge=1, le=366)
     anchor_date: date
     until_date: date | None = None
+    autopay: bool = False
 
     @model_validator(mode="after")
     def _until_not_before_anchor(self) -> "BillCreate":
@@ -40,6 +41,7 @@ class BillUpdate(BaseModel):
     anchor_date: date | None = None
     until_date: date | None = None
     is_active: bool | None = None
+    autopay: bool | None = None
 
 
 class BillRead(BaseModel):
@@ -55,6 +57,7 @@ class BillRead(BaseModel):
     anchor_date: date
     until_date: date | None
     is_active: bool
+    autopay: bool
     next_due_date: date | None = None
 
 
@@ -67,6 +70,7 @@ class OccurrenceRead(BaseModel):
     amount: Decimal
     status: BillStatus
     amount_overridden: bool
+    autopay: bool
 
 
 class AlertsRead(BaseModel):

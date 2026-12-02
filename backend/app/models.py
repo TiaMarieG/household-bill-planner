@@ -9,6 +9,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    false,
     func,
     true,
 )
@@ -49,6 +50,7 @@ class Bill(Base):
     anchor_date: Mapped[date]
     until_date: Mapped[date | None]
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
+    autopay: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -61,6 +63,10 @@ class Bill(Base):
     def rule(self) -> RecurrenceRule:
         """Build the domain recurrence rule from this bill's stored schedule."""
         return RecurrenceRule(self.frequency, self.anchor_date, self.interval_count, self.until_date)
+
+    def default_status(self) -> BillStatus:
+        """Status of a due date nobody has marked: autopay bills are paid by the bank, so they start as pending."""
+        return BillStatus.PAID_PENDING if self.autopay else BillStatus.UNPAID
 
 
 class BillOccurrence(Base):

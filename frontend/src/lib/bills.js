@@ -73,7 +73,15 @@ export function describeSchedule(bill) {
 
 /** Empty form for a new bill. */
 export function emptyForm() {
-  return { name: "", amount: "", frequency: "months", interval_count: "1", anchor_date: "", until_date: "" };
+  return {
+    name: "",
+    amount: "",
+    frequency: "months",
+    interval_count: "1",
+    anchor_date: "",
+    until_date: "",
+    autopay: false,
+  };
 }
 
 /** Form values for editing an existing bill. */
@@ -85,6 +93,7 @@ export function formFromBill(bill) {
     interval_count: String(bill.interval_count),
     anchor_date: bill.anchor_date,
     until_date: bill.until_date ?? "",
+    autopay: Boolean(bill.autopay),
   };
 }
 
@@ -123,6 +132,7 @@ export function toPayload(form) {
     interval_count: once ? 1 : Number(form.interval_count),
     anchor_date: form.anchor_date,
     until_date: once || !form.until_date ? null : form.until_date,
+    autopay: form.autopay,
   };
 }
 

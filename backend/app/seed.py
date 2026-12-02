@@ -21,17 +21,17 @@ FRIDAY = 4
 HISTORY_MONTHS = 3
 
 MONTHLY_BILLS = [
-    ("Rent", "1450.00", 1),
-    ("Car payment", "389.12", 1),
-    ("Internet", "79.99", 1),
-    ("Phone plan", "85.00", 1),
-    ("Streaming bundle", "22.99", 1),
-    ("Renter's insurance", "18.50", 1),
-    ("Electric", "96.40", 12),
-    ("Car insurance", "142.00", 15),
-    ("Gym", "34.99", 15),
-    ("Credit card minimum", "65.00", 22),
-    ("Student loan", "210.00", 28),
+    ("Rent", "1450.00", 1, False),
+    ("Car payment", "389.12", 1, False),
+    ("Internet", "79.99", 1, True),
+    ("Phone plan", "85.00", 1, True),
+    ("Streaming bundle", "22.99", 1, True),
+    ("Renter's insurance", "18.50", 1, False),
+    ("Electric", "96.40", 12, False),
+    ("Car insurance", "142.00", 15, False),
+    ("Gym", "34.99", 15, True),
+    ("Credit card minimum", "65.00", 22, False),
+    ("Student loan", "210.00", 28, False),
 ]
 
 
@@ -62,8 +62,9 @@ def _bills(month_start: date) -> list[Bill]:
             amount=Decimal(amount),
             frequency=Frequency.MONTHS,
             anchor_date=history_start.replace(day=day),
+            autopay=autopay,
         )
-        for name, amount, day in MONTHLY_BILLS
+        for name, amount, day, autopay in MONTHLY_BILLS
     ]
     bills += [
         Bill(
@@ -98,7 +99,7 @@ def _bills(month_start: date) -> list[Bill]:
 
 
 def _mark_history(bills: list[Bill], today: date) -> None:
-    """Clear every past due date, then leave the latest one pending and the one before it unpaid (overdue)."""
+    """Clear every past due date except two: the latest stays pending, and the latest manual bill before it unpaid."""
     past = sorted(
         (
             (due, bill)
@@ -108,11 +109,15 @@ def _mark_history(bills: list[Bill], today: date) -> None:
         ),
         key=lambda pair: (pair[0], pair[1].name),
     )
-    for due, bill in past[:-2]:
-        bill.occurrences.append(BillOccurrence(due_date=due, status=BillStatus.PAID_CLEARED))
-    if len(past) >= 2:
-        due, bill = past[-1]
-        bill.occurrences.append(BillOccurrence(due_date=due, status=BillStatus.PAID_PENDING))
+    if len(past) < 2:
+        return
+    pending = past[-1]
+    overdue = next((pair for pair in reversed(past[:-1]) if not pair[1].autopay), None)
+    for due, bill in past:
+        if (due, bill) == pending:
+            bill.occurrences.append(BillOccurrence(due_date=due, status=BillStatus.PAID_PENDING))
+        elif (due, bill) != overdue:
+            bill.occurrences.append(BillOccurrence(due_date=due, status=BillStatus.PAID_CLEARED))
 
 
 def ensure_demo_user(session: Session) -> None:

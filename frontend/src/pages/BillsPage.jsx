@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useBills, useCreateBill, useDeleteBill, useUpdateBill } from "../api/hooks.js";
+import AutopayMark from "../components/AutopayMark.jsx";
 import BillForm from "../components/bills/BillForm.jsx";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import Modal from "../components/Modal.jsx";
@@ -103,6 +104,7 @@ export default function BillsPage() {
               <tr key={bill.id} className={bill.is_active ? undefined : "is-archived"}>
                 <th scope="row">
                   {bill.name}
+                  {bill.autopay && <AutopayMark />}
                   {!bill.is_active && <span className="tag">Archived</span>}
                 </th>
                 <td className="numeric" data-label="Amount">

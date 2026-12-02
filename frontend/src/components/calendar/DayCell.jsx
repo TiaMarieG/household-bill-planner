@@ -1,6 +1,7 @@
 import { billState } from "../../lib/calendar.js";
 import { formatCompactMoney, formatLongDate, formatMoney } from "../../lib/format.js";
 import { sumMoney } from "../../lib/money.js";
+import AutopayMark from "../AutopayMark.jsx";
 import StatusIcon from "./StatusIcon.jsx";
 
 export const MAX_VISIBLE_BILLS = 3;
@@ -51,6 +52,7 @@ export default function DayCell({ iso, inMonth, bills, paidPeople, today, onOpen
             <span key={bill.bill_id} className={`day-bill bill-${state}`}>
               <StatusIcon state={state} />
               <span className="day-bill-name">{bill.name}</span>
+              {bill.autopay && <AutopayMark decorative />}
               <span className="day-bill-amount">{formatCompactMoney(bill.amount)}</span>
             </span>
           );

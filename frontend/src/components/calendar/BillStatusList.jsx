@@ -1,6 +1,7 @@
 import { useSetBillStatus } from "../../api/hooks.js";
 import { billState, STATE_LABELS } from "../../lib/calendar.js";
 import { formatDate, formatMoney } from "../../lib/format.js";
+import AutopayMark from "../AutopayMark.jsx";
 import StatusControl from "./StatusControl.jsx";
 import StatusIcon from "./StatusIcon.jsx";
 import "./BillStatusList.css";
@@ -26,7 +27,10 @@ export default function BillStatusList({ bills, today, showDueDate = false }) {
           return (
             <li key={`${bill.bill_id}-${bill.due_date}`} className={`panel-bill bill-${state}`}>
               <div className="panel-bill-row">
-                <span className="panel-bill-name">{bill.name}</span>
+                <span className="panel-bill-name">
+                  {bill.name}
+                  {bill.autopay && <AutopayMark />}
+                </span>
                 <span className="panel-bill-amount">{formatMoney(bill.amount)}</span>
               </div>
               <div className="panel-bill-row">

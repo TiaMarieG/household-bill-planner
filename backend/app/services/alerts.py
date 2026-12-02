@@ -11,12 +11,13 @@ DUE_SOON_DAYS = 3
 
 
 def build_alerts(session: Session, today: date) -> AlertsRead:
-    """Unpaid bills that are overdue or due within DUE_SOON_DAYS, and every payment still waiting to clear."""
-    window = list_occurrences(
-        session,
-        today - timedelta(days=OVERDUE_LOOKBACK_DAYS),
-        today + timedelta(days=DUE_SOON_DAYS),
-    )
+    """Unpaid bills that are overdue or due within DUE_SOON_DAYS, and payments still waiting to clear.
+
+    Autopay due dates start as paid-not-withdrawn, so they never count as overdue or due soon; once their
+    date has passed they wait with the other pending payments until someone marks them cleared.
+    """
+    since = today - timedelta(days=OVERDUE_LOOKBACK_DAYS)
+    window = list_occurrences(session, since, today + timedelta(days=DUE_SOON_DAYS))
     unpaid = [item for item in window if item.status is BillStatus.UNPAID]
 
     return AlertsRead(
@@ -24,5 +25,5 @@ def build_alerts(session: Session, today: date) -> AlertsRead:
         due_soon_days=DUE_SOON_DAYS,
         overdue=[item for item in unpaid if item.due_date < today],
         due_soon=[item for item in unpaid if item.due_date >= today],
-        pending=list_pending_withdrawals(session),
+        pending=list_pending_withdrawals(session, since, today),
     )

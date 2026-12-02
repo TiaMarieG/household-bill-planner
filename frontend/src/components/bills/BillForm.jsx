@@ -141,6 +141,22 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
         )}
       </div>
 
+      <div className="checkbox-field">
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={form.autopay}
+            onChange={(event) => setForm((previous) => ({ ...previous, autopay: event.target.checked }))}
+            aria-describedby={id("autopay-hint")}
+          />
+          Autopay
+        </label>
+        <p id={id("autopay-hint")} className="field-hint">
+          Paid automatically from your bank. Each due date starts as “Paid – not withdrawn” and never shows as
+          overdue; mark it cleared once the money has left your account.
+        </p>
+      </div>
+
       {scheduleWarning && (
         <p className="form-warning" role="status">
           Changing when this bill is due removes saved payment statuses for dates that are no longer on its

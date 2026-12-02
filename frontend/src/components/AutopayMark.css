@@ -1,0 +1,17 @@
+.autopay-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: 0.3em;
+  vertical-align: -0.1em;
+  color: var(--accent);
+}
+
+.day-bill .autopay-mark {
+  margin-inline-start: 0;
+}
+
+.autopay-mark svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
