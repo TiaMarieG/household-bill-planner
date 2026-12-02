@@ -51,10 +51,10 @@ answers the question that matters on payday: **after this week's bills, what's l
 **Planned**
 
 - Alerts for unpaid bills due within 3 days and payments not yet withdrawn
-- Detailed debt tracking
 - Login and deployment, with a public demo using sample data
-- AI features: natural-language bill entry and a debt payoff advisor (the math stays in
-  tested code; the model explains it)
+- Detailed debt tracking
+- A payoff planner comparing strategies (highest interest first vs smallest balance
+  first), with payoff dates, total interest, and the effect of paying extra
 
 ## Engineering highlights
 
