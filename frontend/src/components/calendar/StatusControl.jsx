@@ -1,12 +1,14 @@
+import { useId } from "react";
+
 const OPTIONS = [
   { value: "unpaid", label: "Unpaid" },
   { value: "paid_pending", label: "Paid – not withdrawn" },
   { value: "paid_cleared", label: "Paid – cleared" },
 ];
 
-/** Three-way status picker for one bill due date, built on native radio buttons. */
+/** Three-way status picker for one bill due date, built on native radio buttons; each instance is its own radio group. */
 export default function StatusControl({ occurrence, disabled, onChange }) {
-  const name = `status-${occurrence.bill_id}-${occurrence.due_date}`;
+  const name = useId();
 
   return (
     <fieldset className="status-control" disabled={disabled}>

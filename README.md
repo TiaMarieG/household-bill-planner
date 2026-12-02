@@ -33,6 +33,9 @@ answers the question that matters on payday: **after this week's bills, what's l
   as an estimate until then), mark bills paid, and see the next six weeks at a glance.
 - **Three payment states per due date:** Unpaid, *Paid – not withdrawn* (payment sent,
   money still in the account), and Paid – cleared.
+- **Alerts on every page:** a red bar for overdue bills and bills due within 3 days, and
+  a yellow one for payments not yet withdrawn, each with a count and total. It expands to
+  mark bills paid right there, and the browser tab shows how many bills still need paying.
 - **Month calendar:** paydays, overdue flags, the most urgent bills first on busy days,
   a "+N more" panel listing everything due that day, and a phone layout.
 - **Bill management:** add, edit, archive and restore bills, with the next due date and
@@ -50,7 +53,6 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 **Planned**
 
-- Alerts for unpaid bills due within 3 days and payments not yet withdrawn
 - Login and deployment, with a public demo using sample data
 - Detailed debt tracking
 - A payoff planner comparing strategies (highest interest first vs smallest balance
@@ -80,7 +82,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ## Testing
 
-450+ automated tests run in CI on every push.
+490+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in

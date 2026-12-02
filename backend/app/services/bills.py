@@ -97,6 +97,17 @@ def list_occurrences(session: Session, start: date, end: date) -> list[Occurrenc
     return sorted(results, key=lambda item: (item.due_date, item.name.lower(), item.bill_id))
 
 
+def list_pending_withdrawals(session: Session) -> list[OccurrenceRead]:
+    """Every due date of an active bill marked paid but not yet withdrawn, whatever its date."""
+    rows = session.execute(
+        select(Bill, BillOccurrence)
+        .join(BillOccurrence.bill)
+        .where(Bill.is_active.is_(True), BillOccurrence.status == BillStatus.PAID_PENDING)
+    )
+    results = [_to_read(bill, row.due_date, row) for bill, row in rows]
+    return sorted(results, key=lambda item: (item.due_date, item.name.lower(), item.bill_id))
+
+
 def set_occurrence(
     session: Session,
     bill_id: int,

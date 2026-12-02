@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router";
+import AlertBanner from "./AlertBanner.jsx";
 import ApiStatus from "./ApiStatus.jsx";
 import SetupBanner from "./SetupBanner.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
@@ -10,7 +11,7 @@ export const NAV_ITEMS = [
   { to: "/settings", label: "Settings" },
 ];
 
-/** App shell: header with navigation and theme control, connection warning, and the current page. */
+/** App shell: header with navigation and theme control, connection warning, bill alerts, and the current page. */
 export default function Layout() {
   return (
     <div className="app-shell">
@@ -33,6 +34,7 @@ export default function Layout() {
         <ThemeToggle />
       </header>
       <ApiStatus />
+      <AlertBanner />
       <SetupBanner />
       <main id="main" className="app-main" tabIndex={-1}>
         <Outlet />

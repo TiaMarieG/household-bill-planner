@@ -8,7 +8,8 @@ from app.clock import get_today
 from app.db import get_session
 from app.domain.recurrence import next_occurrence
 from app.models import Bill
-from app.schemas import BillCreate, BillRead, BillUpdate, OccurrenceRead, OccurrenceUpdate
+from app.schemas import AlertsRead, BillCreate, BillRead, BillUpdate, OccurrenceRead, OccurrenceUpdate
+from app.services import alerts
 from app.services import bills as service
 
 MAX_RANGE_DAYS = 400
@@ -86,6 +87,12 @@ def list_occurrences(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"range cannot exceed {MAX_RANGE_DAYS} days"
         )
     return service.list_occurrences(session, start, end)
+
+
+@router.get("/alerts", response_model=AlertsRead)
+def list_alerts(session: SessionDep, today: TodayDep):
+    """Unpaid bills that are overdue or due within the next few days, and payments not yet withdrawn."""
+    return alerts.build_alerts(session, today)
 
 
 @router.put("/bills/{bill_id}/occurrences/{due_date}", response_model=OccurrenceRead)

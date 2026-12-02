@@ -31,15 +31,25 @@ export function useSetBillStatus() {
         },
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["occurrences"] });
-      queryClient.invalidateQueries({ queryKey: ["summary"] });
+      for (const key of ["occurrences", "summary", "alerts"]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
     },
   });
 }
 
-/** Invalidate everything a bill change can affect: the bill list, calendar and weekly summary. */
+/** Overdue bills, bills due soon, and payments not yet withdrawn; rechecked every few minutes so a new day shows up. */
+export function useAlerts() {
+  return useQuery({
+    queryKey: ["alerts"],
+    queryFn: ({ signal }) => apiFetch("/alerts", { signal }),
+    refetchInterval: 5 * 60_000,
+  });
+}
+
+/** Invalidate everything a bill change can affect: the bill list, calendar, weekly summary and alerts. */
 function refreshAfterBillChange(queryClient) {
-  for (const key of ["bills", "occurrences", "summary"]) {
+  for (const key of ["bills", "occurrences", "summary", "alerts"]) {
     queryClient.invalidateQueries({ queryKey: [key] });
   }
 }

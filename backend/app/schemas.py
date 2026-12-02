@@ -69,6 +69,16 @@ class OccurrenceRead(BaseModel):
     amount_overridden: bool
 
 
+class AlertsRead(BaseModel):
+    """Bills that need attention as of today: overdue, due soon, and paid but not yet withdrawn."""
+
+    today: date
+    due_soon_days: int
+    overdue: list[OccurrenceRead]
+    due_soon: list[OccurrenceRead]
+    pending: list[OccurrenceRead]
+
+
 class OccurrenceUpdate(BaseModel):
     """New status for one due date, plus an optional one-off amount (null uses the bill's amount)."""
 
