@@ -13,7 +13,7 @@
 }
 
 .status-due {
-  color: var(--text-muted);
+  color: var(--danger);
 }
 
 .status-overdue {

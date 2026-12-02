@@ -173,12 +173,31 @@
 }
 
 .day-bill-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.bill-cleared .day-bill-name {
+.day-bill-amount {
+  flex: none;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-cell {
+  container-type: inline-size;
+}
+
+@container (max-width: 129px) {
+  .day-bill-amount {
+    display: none;
+  }
+}
+
+.bill-cleared .day-bill-name,
+.bill-cleared .day-bill-amount {
   color: var(--text-muted);
   text-decoration: line-through;
 }

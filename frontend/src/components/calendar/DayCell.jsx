@@ -1,5 +1,5 @@
 import { billState } from "../../lib/calendar.js";
-import { formatLongDate, formatMoney } from "../../lib/format.js";
+import { formatCompactMoney, formatLongDate, formatMoney } from "../../lib/format.js";
 import { sumMoney } from "../../lib/money.js";
 import StatusIcon from "./StatusIcon.jsx";
 
@@ -20,7 +20,7 @@ function describeDay(iso, bills, paidPeople, today) {
   return details.length > 0 ? `${date}: ${details.join(", ")}` : date;
 }
 
-/** One day in the month grid: date, payday marker, up to three bills, and a "+N more" count. */
+/** One day in the month grid: date, payday marker, up to three bills with amounts, and a "+N more" count. */
 export default function DayCell({ iso, inMonth, bills, paidPeople, today, onOpen, ref }) {
   const visible = bills.slice(0, MAX_VISIBLE_BILLS);
   const hidden = bills.length - visible.length;
@@ -51,6 +51,7 @@ export default function DayCell({ iso, inMonth, bills, paidPeople, today, onOpen
             <span key={bill.bill_id} className={`day-bill bill-${state}`}>
               <StatusIcon state={state} />
               <span className="day-bill-name">{bill.name}</span>
+              <span className="day-bill-amount">{formatCompactMoney(bill.amount)}</span>
             </span>
           );
         })}

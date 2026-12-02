@@ -36,8 +36,10 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **Alerts on every page:** a red bar for overdue bills and bills due within 3 days, and
   a yellow one for payments not yet withdrawn, each with a count and total. It expands to
   mark bills paid right there, and the browser tab shows how many bills still need paying.
-- **Month calendar:** paydays, overdue flags, the most urgent bills first on busy days,
-  a "+N more" panel listing everything due that day, and a phone layout.
+- **Month calendar:** paydays, each bill's status at a glance (red dot unpaid, red "!"
+  overdue, yellow clock paid but not withdrawn, green check cleared) and its amount when
+  the day has room, the most urgent bills first on busy days, a "+N more" panel listing
+  everything due that day, and a phone layout.
 - **Bill management:** add, edit, archive and restore bills, with the next due date and
   the schedule in plain English. Deleting asks for confirmation and offers archiving
   instead, since deletion also erases payment history.

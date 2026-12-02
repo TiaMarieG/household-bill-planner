@@ -7,6 +7,14 @@ export function formatMoney(amount) {
   return Number.isFinite(value) ? currency.format(value) : "";
 }
 
+const wholeDollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+/** Shorter money for tight spaces: "$1,450" when there are no cents, otherwise "$79.99". */
+export function formatCompactMoney(amount) {
+  const full = formatMoney(amount);
+  return full.endsWith(".00") ? wholeDollars.format(Number(amount)) : full;
+}
+
 /** Read a "YYYY-MM-DD" string as a local calendar date, never shifted by time zone. */
 export function parseISODate(isoDate) {
   const [year, month, day] = isoDate.split("-").map(Number);

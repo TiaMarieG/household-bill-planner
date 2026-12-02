@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatMoney, parseISODate, toISODate } from "./format.js";
+import { formatCompactMoney, formatDate, formatMoney, parseISODate, toISODate } from "./format.js";
 
 describe("formatMoney", () => {
   it.each([
@@ -29,5 +29,22 @@ describe("dates", () => {
 
   it("formats a short readable date", () => {
     expect(formatDate("2026-11-06")).toBe("Fri, Nov 6");
+  });
+});
+
+describe("formatCompactMoney", () => {
+  it.each([
+    ["1450.00", "$1,450"],
+    ["1450", "$1,450"],
+    ["79.99", "$79.99"],
+    ["0.50", "$0.50"],
+    ["0", "$0"],
+    ["12345.10", "$12,345.10"],
+  ])("formats %s as %s", (input, expected) => {
+    expect(formatCompactMoney(input)).toBe(expected);
+  });
+
+  it("is empty for missing amounts", () => {
+    expect(formatCompactMoney(null)).toBe("");
   });
 });

@@ -80,6 +80,19 @@ describe("month grid", () => {
     expect(within(cell).getByText("+3 more")).toBeInTheDocument();
   });
 
+  it("shows each visible bill's amount next to its name, without cents when there are none", async () => {
+    setup();
+
+    await screen.findByText("Electric");
+    const amounts = (label) =>
+      within(dayButton(label))
+        .getAllByText(/./, { selector: ".day-bill-amount" })
+        .map((el) => el.textContent);
+
+    expect(amounts("Sunday, November 1")).toEqual(["$85", "$79.99", "$389.12"]);
+    expect(amounts("Thursday, November 12")).toEqual(["$96.40"]);
+  });
+
   it("describes each day for screen readers", async () => {
     setup();
 
