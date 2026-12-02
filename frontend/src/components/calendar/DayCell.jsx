@@ -21,11 +21,10 @@ function describeDay(iso, bills, paidPeople, today) {
   return details.length > 0 ? `${date}: ${details.join(", ")}` : date;
 }
 
-/** One day in the month grid: date, payday marker, up to three bills with amounts, and a "+N more" count. */
+/** One day in the month grid: date band, payday marker, up to three bills as status-colored bars, and "+N more". */
 export default function DayCell({ iso, inMonth, bills, paidPeople, today, onOpen, ref }) {
   const visible = bills.slice(0, MAX_VISIBLE_BILLS);
   const hidden = bills.length - visible.length;
-  const hasOverdue = bills.some((bill) => billState(bill.status, bill.due_date, today) === "overdue");
   const classes = ["day-cell", !inMonth && "is-outside", iso === today && "is-today"].filter(Boolean).join(" ");
 
   return (
@@ -40,17 +39,12 @@ export default function DayCell({ iso, inMonth, bills, paidPeople, today, onOpen
         <span className="day-number">{Number(iso.slice(8))}</span>
         {paidPeople.length > 0 && <span className="payday-tag">Payday</span>}
       </span>
-      {bills.length > 0 && (
-        <span className={hasOverdue ? "day-count has-overdue" : "day-count"} aria-hidden="true">
-          {bills.length}
-        </span>
-      )}
       <span className="day-bills" aria-hidden="true">
         {visible.map((bill) => {
           const state = billState(bill.status, bill.due_date, today);
           return (
             <span key={bill.bill_id} className={`day-bill bill-${state}`}>
-              <StatusIcon state={state} />
+              {state !== "due" && <StatusIcon state={state} />}
               <span className="day-bill-name">{bill.name}</span>
               {bill.autopay && <AutopayMark decorative />}
               <span className="day-bill-amount">{formatCompactMoney(bill.amount)}</span>

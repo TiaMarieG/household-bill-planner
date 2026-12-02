@@ -37,10 +37,11 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **Alerts on every page:** a red bar for overdue bills and bills due within 3 days, and
   a yellow one for payments not yet withdrawn, each with a count and total. It expands to
   mark bills paid right there, and the browser tab shows how many bills still need paying.
-- **Month calendar:** paydays, each bill's status at a glance (red dot unpaid, red "!"
-  overdue, yellow clock paid but not withdrawn, green check cleared) and its amount when
-  the day has room, the most urgent bills first on busy days, a "+N more" panel listing
-  everything due that day, and a phone layout.
+- **Month calendar:** each bill is a bar colored by status (red unpaid, dark red with "!"
+  overdue, amber with a clock paid but not withdrawn, grey and struck through with a check
+  once cleared), with its amount when the day has room. Paydays, the most urgent bills
+  first on busy days, a "+N more" panel listing everything due that day, and a phone
+  layout with one colored stripe per bill.
 - **Autopay bills:** marked with a circular-arrows symbol everywhere they appear. Each due
   date starts as "Paid – not withdrawn", so it never raises an overdue or due-soon alert;
   once the date passes it waits under "not yet withdrawn" until you confirm the money left.

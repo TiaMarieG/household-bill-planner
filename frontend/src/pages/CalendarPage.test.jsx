@@ -81,6 +81,27 @@ describe("month grid", () => {
     expect(within(cell).getByText("+3 more")).toBeInTheDocument();
   });
 
+  it("draws each bill as a bar in its status, with an icon for every state except plain unpaid", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 5, 9, 0));
+    setup();
+
+    await screen.findByText("Electric");
+    const bars = (label) =>
+      [...dayButton(label).querySelectorAll(".day-bill")].map((bar) => [
+        bar.className.replace("day-bill ", ""),
+        bar.querySelector(".status-icon")?.getAttribute("class").replace("status-icon ", "") ?? null,
+      ]);
+
+    expect(bars("Sunday, November 1")).toEqual([
+      ["bill-overdue", "status-overdue"],
+      ["bill-pending", "status-pending"],
+      ["bill-cleared", "status-cleared"],
+    ]);
+    expect(bars("Thursday, November 12")).toEqual([["bill-due", null]]);
+    vi.useRealTimers();
+  });
+
   it("shows each visible bill's amount next to its name, without cents when there are none", async () => {
     setup();
 

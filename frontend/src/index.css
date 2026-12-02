@@ -12,6 +12,13 @@
   --warning: #8a5300;
   --warning-surface: #fff4e0;
   --success: #1e7a3c;
+  --bar-unpaid: #c42b1c;
+  --bar-unpaid-text: #ffffff;
+  --bar-overdue: #7a1712;
+  --bar-overdue-text: #ffffff;
+  --bar-pending: #f6c453;
+  --bar-pending-text: #4a2f00;
+  --day-band: #e3e7ed;
   --focus: #2f5fd0;
   --radius: 8px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.06);
@@ -37,6 +44,13 @@
   --warning: #ffc266;
   --warning-surface: #3a2c14;
   --success: #6fd394;
+  --bar-unpaid: #b3261e;
+  --bar-unpaid-text: #ffffff;
+  --bar-overdue: #ff6b5f;
+  --bar-overdue-text: #2a0503;
+  --bar-pending: #e0a530;
+  --bar-pending-text: #2a1a00;
+  --day-band: #2d323b;
   --focus: #7ea2ff;
   --shadow: none;
 

@@ -127,6 +127,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.25rem;
+  margin: -0.375rem -0.375rem 0.125rem;
+  padding: 0.25rem 0.375rem;
+  background: var(--day-band);
+}
+
+.is-outside .day-header {
+  background: transparent;
 }
 
 .day-number {
@@ -147,14 +154,10 @@
 .payday-tag {
   padding: 0 0.375rem;
   border-radius: 999px;
-  background: var(--surface-muted);
+  background: var(--surface);
   color: var(--success);
   font-size: 0.6875rem;
   font-weight: 600;
-}
-
-.day-count {
-  display: none;
 }
 
 .day-bills {
@@ -169,7 +172,47 @@
   align-items: center;
   gap: 0.25rem;
   min-width: 0;
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 0.25rem;
   font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.day-bill .status-icon {
+  color: currentColor;
+}
+
+.bill-due {
+  background: var(--bar-unpaid);
+  color: var(--bar-unpaid-text);
+}
+
+.bill-overdue {
+  background: var(--bar-overdue);
+  color: var(--bar-overdue-text);
+  font-weight: 700;
+}
+
+.bill-pending {
+  background: var(--bar-pending);
+  color: var(--bar-pending-text);
+}
+
+.bill-cleared {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.day-bill.bill-cleared .status-icon {
+  color: var(--success);
+}
+
+.day-bill.bill-overdue .status-icon path {
+  stroke: var(--bar-overdue);
+}
+
+.day-bill .autopay-mark {
+  color: currentColor;
 }
 
 .day-bill-name {
@@ -182,7 +225,6 @@
 
 .day-bill-amount {
   flex: none;
-  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -198,13 +240,7 @@
 
 .bill-cleared .day-bill-name,
 .bill-cleared .day-bill-amount {
-  color: var(--text-muted);
   text-decoration: line-through;
-}
-
-.bill-overdue .day-bill-name {
-  color: var(--danger);
-  font-weight: 600;
 }
 
 .day-more {
@@ -277,21 +313,31 @@
   }
 
   .day-cell {
-    align-items: center;
+    align-items: stretch;
     padding: 0.25rem 0.125rem;
   }
 
   .day-header {
+    flex-direction: column;
     justify-content: center;
+    gap: 0.125rem;
+    margin: -0.25rem -0.125rem 0.125rem;
+    padding: 0.125rem;
   }
 
   .day-bills {
-    display: none;
+    gap: 0.125rem;
   }
 
-  .day-header {
-    flex-direction: column;
-    gap: 0.125rem;
+  .day-bill {
+    height: 0.25rem;
+    padding: 0;
+    border-radius: 999px;
+  }
+
+  .day-bill > *,
+  .day-more {
+    display: none;
   }
 
   .payday-tag {
@@ -304,19 +350,8 @@
     font-size: 0;
   }
 
-  .day-count {
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    border-radius: 999px;
-    background: var(--surface-muted);
-    font-size: 0.6875rem;
-    font-weight: 700;
-  }
-
-  .day-count.has-overdue {
-    background: var(--danger);
-    color: var(--surface);
+  .bill-cleared {
+    background: var(--text-muted);
+    opacity: 0.35;
   }
 }
