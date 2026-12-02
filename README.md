@@ -92,7 +92,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ## Testing
 
-590+ automated tests run in CI on every push.
+600+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in

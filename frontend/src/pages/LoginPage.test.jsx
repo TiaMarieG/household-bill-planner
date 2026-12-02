@@ -106,12 +106,23 @@ describe("LoginPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
   });
 
-  it("offers a retry when the server can't be reached", async () => {
-    mockApi({ "GET /auth/me": { status: 503, body: { detail: "Service unavailable" } } });
+  it("says the server ran into a problem and offers a retry", async () => {
+    mockApi({ "GET /auth/me": { status: 500, body: "FUNCTION_INVOCATION_FAILED" } });
     renderApp();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach the server: Service unavailable");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The server ran into a problem (error 500). Try again in a minute."
+    );
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("says it can't reach the server when the network is down", async () => {
+    globalThis.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
+    renderApp();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Can't reach the server. Check your internet connection."
+    );
   });
 });
 

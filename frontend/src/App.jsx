@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router";
+import { ApiError } from "./api/client.js";
 import { useMe } from "./api/hooks.js";
 import Layout from "./components/Layout.jsx";
 import BillsPage from "./pages/BillsPage.jsx";
@@ -16,7 +17,11 @@ export default function App() {
   if (me.isError) {
     return (
       <div className="app-loading" role="alert">
-        <p>Can't reach the server: {me.error.message}</p>
+        <p>
+          {me.error instanceof ApiError
+            ? `The server ran into a problem (error ${me.error.status}). Try again in a minute.`
+            : "Can't reach the server. Check your internet connection."}
+        </p>
         <button type="button" className="button" onClick={() => me.refetch()}>
           Try again
         </button>

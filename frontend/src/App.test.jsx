@@ -85,12 +85,23 @@ describe("theme", () => {
 });
 
 describe("server status", () => {
-  it("warns when the API cannot be reached", async () => {
+  it("says the server is having trouble when the health check fails", async () => {
     mockApi({ "/health": { status: 503, body: { detail: "down" } } });
 
     renderApp();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach the server");
+    expect(await screen.findByRole("alert")).toHaveTextContent("The server is having trouble right now.");
+  });
+
+  it("says it can't reach the server when the network request itself fails", async () => {
+    mockApi({});
+    const fakeApi = globalThis.fetch;
+    globalThis.fetch = (url, options) =>
+      String(url).endsWith("/health") ? Promise.reject(new TypeError("Failed to fetch")) : fakeApi(url, options);
+
+    renderApp();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach the server.");
   });
 
   it("stays quiet when the API is healthy", async () => {

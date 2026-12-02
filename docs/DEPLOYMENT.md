@@ -49,20 +49,24 @@ secrets, both jobs skip themselves, so forks of this repo still pass CI.
 ## 3. Create your accounts on the private database
 
 There is no sign-up page, so create each person's account from your computer, pointing the
-command at the private database's **direct** string. From the `backend` folder:
+command at the private database's **direct** string. Run these from the `backend` folder
+(the Python environment is `backend/.venv`, and Python needs to find the `app` folder):
 
 **PowerShell** (hides the password as you type):
 
 ```powershell
+cd backend
 $env:DATABASE_URL = "<direct string for bill-planner>"
 .venv\Scripts\python -m app.users create you@example.com "Your name"
 .venv\Scripts\python -m app.users create partner@example.com "Their name"
 Remove-Item Env:DATABASE_URL
 ```
 
-**Git Bash** (works, but the password is visible while you type):
+**Git Bash** (works, but the password is visible while you type). Keep the single quotes:
+Neon's strings contain `&`, which Bash would otherwise treat as a command separator.
 
 ```bash
+cd backend
 DATABASE_URL='<direct string for bill-planner>' .venv/Scripts/python -m app.users create you@example.com "Your name"
 ```
 
@@ -123,6 +127,20 @@ Because steps 2 and 3 run side by side, new code can be live a minute or two bef
 migration lands. Keep migrations additive (add columns and tables first, remove old ones in
 a later push) so the old code and the new schema, or the new code and the old schema, still
 work together for those minutes.
+
+## If a site shows an error
+
+- **"The server ran into a problem (error 500)"**, or `/api/health` shows
+  `FUNCTION_INVOCATION_FAILED`: the backend crashed while starting. Open the Vercel project's
+  **Logs**, filter to errors, and read the last lines of the red traceback.
+  - `Fix these environment variables:` names each missing or invalid setting (values are
+    never printed). Fix them under **Settings → Environment Variables**, then **Redeploy**.
+  - Environment variable changes only apply to deployments built after the change, so
+    always redeploy after editing them (**Deployments → ⋯ → Redeploy**).
+  - `ModuleNotFoundError`: the build didn't install the backend's packages. Vercel installs
+    them from `backend/pyproject.toml`; a test keeps its list in step with `requirements.txt`.
+- **Sign-in works but pages fail** with a database error in the logs: check that the
+  **Migrate hosted databases** job ran for that database (step 2).
 
 ## Things to know
 
