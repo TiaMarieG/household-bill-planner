@@ -71,7 +71,9 @@ answers the question that matters on payday: **after this week's bills, what's l
   generated from the schedule, so editing a bill's schedule doesn't strand old data.
 - **Date bugs designed out:** `new Date("2026-11-06")` is UTC midnight, which is Nov 5
   in Pacific time (every bill would show a day early). The calendar uses whole-day
-  arithmetic, so the daylight-saving change on Nov 1 can't skip or repeat a day.
+  arithmetic, so the daylight-saving change on Nov 1 can't skip or repeat a day. On the
+  server, "today" comes from the household's time zone rather than the server clock, which
+  is UTC when hosted and would otherwise flip to tomorrow every evening at 4 pm Pacific.
 - **The database is the last line of defense.** CHECK constraints reject invalid data
   even if the API is bypassed, including a NULL edge case that a test caught (`NULL > 0`
   is NULL, which Postgres treats as passing).
@@ -82,7 +84,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ## Testing
 
-490+ automated tests run in CI on every push.
+500+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in
@@ -145,6 +147,9 @@ background; stop it with `npm run db:stop`.
 | `npm run db:stop` | Stops the Postgres container. Data is kept.                                  |
 
 There is one `.env` in the repo root, read by both Docker Compose and the backend.
+`HOUSEHOLD_TIMEZONE` (for example `America/Los_Angeles`) sets which time zone "today"
+means for due dates and alerts; left blank, it uses your computer's time zone, which is
+right for local use. A hosted server runs on UTC, so set it there.
 You never need to activate the virtual environment; the scripts call its Python directly.
 
 ### Resetting the database

@@ -1,6 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT_ENV = Path(__file__).resolve().parents[2] / ".env"
@@ -15,6 +17,21 @@ class Settings(BaseSettings):
     database_url: str
     test_database_url: str | None = None
     cors_origins: str = "http://localhost:5173"
+    household_timezone: str | None = None
+
+    @field_validator("household_timezone")
+    @classmethod
+    def _known_timezone(cls, value: str | None) -> str | None:
+        """Treat a blank value as unset and reject names the time zone database doesn't know."""
+        if value is None or not value.strip():
+            return None
+        try:
+            ZoneInfo(value.strip())
+        except (ZoneInfoNotFoundError, ValueError) as error:
+            raise ValueError(
+                f"HOUSEHOLD_TIMEZONE {value!r} is not a known time zone; use a name like America/Los_Angeles"
+            ) from error
+        return value.strip()
 
     @property
     def cors_origin_list(self) -> list[str]:

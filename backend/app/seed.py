@@ -7,6 +7,7 @@ from dateutil.relativedelta import relativedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.clock import get_today
 from app.config import get_settings
 from app.db import SessionLocal
 from app.domain.budget import BillStatus
@@ -174,7 +175,7 @@ def main() -> int:
 
     with SessionLocal() as session:
         try:
-            counts = seed(session, date.today(), reset=args.reset)
+            counts = seed(session, get_today(), reset=args.reset)
         except SeedRefused as error:
             print(error, file=sys.stderr)
             return 1
