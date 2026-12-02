@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "./client.js";
+import { ME_KEY, signOutLocally } from "./queryClient.js";
 
 /** Every bill due date between two ISO dates, with its status and amount. */
 export function useOccurrences(start, end) {
@@ -179,5 +180,45 @@ export function useSetHours() {
         ? apiFetch(`/earners/${earnerId}/hours/${weekStart}`, { method: "DELETE" })
         : apiFetch(`/earners/${earnerId}/hours/${weekStart}`, { method: "PUT", body: { hours } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["summary"] }),
+  });
+}
+
+/** The signed-in user, or null when nobody is signed in. */
+export function useMe() {
+  return useQuery({
+    queryKey: ME_KEY,
+    queryFn: async ({ signal }) => {
+      try {
+        return await apiFetch("/auth/me", { signal });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) return null;
+        throw error;
+      }
+    },
+  });
+}
+
+/** Sign in with email and password; on success the app replaces the sign-in page. */
+export function useLogin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => apiFetch("/auth/login", { method: "POST", body }),
+    onSuccess: (user) => queryClient.setQueryData(ME_KEY, user),
+  });
+}
+
+/** Sign this browser out and drop every cached record so nothing is left on screen. */
+export function useLogout() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch("/auth/logout", { method: "POST" }),
+    onSuccess: () => signOutLocally(queryClient),
+  });
+}
+
+/** Change your own password; other browsers signed in to your account are signed out. */
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (body) => apiFetch("/auth/password", { method: "PUT", body }),
   });
 }

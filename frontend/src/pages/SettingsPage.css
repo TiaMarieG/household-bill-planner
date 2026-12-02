@@ -120,3 +120,8 @@
 .modal-wide {
   width: min(40rem, calc(100vw - 2rem));
 }
+
+.account-subtitle {
+  margin: 1rem 0 0.75rem;
+  font-size: 1rem;
+}

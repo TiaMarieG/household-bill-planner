@@ -13,7 +13,8 @@ from app.db import SessionLocal
 from app.domain.budget import BillStatus
 from app.domain.pay import PayType
 from app.domain.recurrence import Frequency, occurrences_between
-from app.models import BalanceSnapshot, Bill, BillOccurrence, Earner, HouseholdSettings, WorkWeek
+from app.services.auth import hash_password
+from app.models import BalanceSnapshot, Bill, BillOccurrence, Earner, HouseholdSettings, User, WorkWeek
 
 SEEDED_MODELS = (BillOccurrence, Bill, WorkWeek, Earner, BalanceSnapshot, HouseholdSettings)
 FRIDAY = 4
@@ -32,6 +33,10 @@ MONTHLY_BILLS = [
     ("Credit card minimum", "65.00", 22),
     ("Student loan", "210.00", 28),
 ]
+
+
+DEMO_EMAIL = "demo@example.com"
+DEMO_PASSWORD = "sample-data-only"
 
 
 class SeedRefused(Exception):
@@ -110,6 +115,13 @@ def _mark_history(bills: list[Bill], today: date) -> None:
         bill.occurrences.append(BillOccurrence(due_date=due, status=BillStatus.PAID_PENDING))
 
 
+def ensure_demo_user(session: Session) -> None:
+    """Add the sample sign-in account if it doesn't exist yet; real accounts are never touched."""
+    exists = session.scalar(select(User.id).where(User.email == DEMO_EMAIL))
+    if exists is None:
+        session.add(User(email=DEMO_EMAIL, name="Demo", password_hash=hash_password(DEMO_PASSWORD)))
+
+
 def seed(session: Session, today: date, reset: bool = False) -> dict[str, int]:
     """Fill the database with a fake two-person household whose dates are relative to today."""
     if has_data(session):
@@ -148,6 +160,7 @@ def seed(session: Session, today: date, reset: bool = False) -> dict[str, int]:
     people[1].work_weeks.append(WorkWeek(week_start=last_full_week, hours=Decimal("32")))
     _mark_history(bills, today)
 
+    ensure_demo_user(session)
     session.add(
         BalanceSnapshot(
             amount=Decimal("1840.27"),
@@ -184,6 +197,7 @@ def main() -> int:
         f"Seeded {counts['people']} people, {counts['bills']} bills and "
         f"{counts['payment_records']} payment records."
     )
+    print(f"Sign in as {DEMO_EMAIL} with the password {DEMO_PASSWORD}.")
     return 0
 
 

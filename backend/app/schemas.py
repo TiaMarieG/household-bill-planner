@@ -246,3 +246,27 @@ class SummaryRead(BaseModel):
 
     balance: BalanceRead
     windows: list[WindowRead]
+
+
+class UserRead(BaseModel):
+    """The signed-in person."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    name: str
+
+
+class LoginRequest(BaseModel):
+    """Email and password from the sign-in form."""
+
+    email: str = Field(min_length=1, max_length=254)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class PasswordChange(BaseModel):
+    """Current password (to confirm it's you) and the new one."""
+
+    current_password: str = Field(min_length=1, max_length=1024)
+    new_password: str = Field(min_length=1, max_length=1024)

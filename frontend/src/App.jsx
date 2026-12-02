@@ -1,13 +1,30 @@
 import { Route, Routes } from "react-router";
+import { useMe } from "./api/hooks.js";
 import Layout from "./components/Layout.jsx";
 import BillsPage from "./pages/BillsPage.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
 import WeekPage from "./pages/WeekPage.jsx";
 
-/** Page routes, all rendered inside the shared layout. */
+/** The sign-in page until someone is signed in, then the page routes inside the shared layout. */
 export default function App() {
+  const me = useMe();
+
+  if (me.isPending) return <p className="app-loading">Loading…</p>;
+  if (me.isError) {
+    return (
+      <div className="app-loading" role="alert">
+        <p>Can't reach the server: {me.error.message}</p>
+        <button type="button" className="button" onClick={() => me.refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (me.data === null) return <LoginPage />;
+
   return (
     <Routes>
       <Route element={<Layout />}>

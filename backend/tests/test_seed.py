@@ -4,8 +4,9 @@ import pytest
 from sqlalchemy import func, select
 
 from app.domain.budget import BillStatus
-from app.models import Bill, BillOccurrence
-from app.seed import SeedRefused, most_recent_friday, seed
+from app.models import Bill, BillOccurrence, User
+from app.seed import DEMO_EMAIL, DEMO_PASSWORD, SeedRefused, most_recent_friday, seed
+from app.services import auth
 from app.services.bills import list_occurrences
 from app.services.summary import build_summary
 
@@ -86,3 +87,14 @@ def test_seed_works_on_awkward_dates(db_session, today):
 
     assert build_summary(db_session, window_count=3).windows
     assert db_session.scalar(select(func.count()).select_from(BillOccurrence)) > 0
+
+
+def test_seed_adds_a_demo_sign_in_once_and_leaves_real_accounts_alone(db_session):
+    real = auth.create_user(db_session, "alex@example.com", "Alex", "a real household password")
+    seed(db_session, MONDAY)
+    seed(db_session, MONDAY, reset=True)
+
+    emails = db_session.scalars(select(User.email).order_by(User.email)).all()
+    assert emails == ["alex@example.com", DEMO_EMAIL]
+    assert auth.authenticate(db_session, DEMO_EMAIL, DEMO_PASSWORD, auth.utc_now()).name == "Demo"
+    assert db_session.get(User, real.id) is real

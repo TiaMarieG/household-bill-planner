@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     test_database_url: str | None = None
     cors_origins: str = "http://localhost:5173"
     household_timezone: str | None = None
+    session_days: int = 30
+
+    @property
+    def cookie_secure(self) -> bool:
+        """Send the sign-in cookie over HTTPS only, except in local development (plain http://localhost)."""
+        return self.app_env != "development"
 
     @field_validator("household_timezone")
     @classmethod

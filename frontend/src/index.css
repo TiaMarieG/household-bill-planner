@@ -523,3 +523,9 @@ button {
 .choice-group input {
   accent-color: var(--accent);
 }
+
+.app-loading {
+  padding: 3rem 1.25rem;
+  text-align: center;
+  color: var(--text-muted);
+}

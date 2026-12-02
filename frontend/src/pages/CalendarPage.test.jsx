@@ -110,10 +110,10 @@ describe("month grid", () => {
     expect(screen.getByRole("button", { name: "Today" })).toBeEnabled();
   });
 
-  it("falls back to the current month for an invalid month in the address", () => {
+  it("falls back to the current month for an invalid month in the address", async () => {
     setup({ path: "/?month=2026-13" });
 
-    expect(screen.getByRole("heading", { level: 1, name: "November 2026" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "November 2026" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Today" })).toBeDisabled();
   });
 

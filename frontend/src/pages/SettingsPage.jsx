@@ -8,12 +8,13 @@ import {
 } from "../api/hooks.js";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import Modal from "../components/Modal.jsx";
+import AccountCard from "../components/settings/AccountCard.jsx";
 import EarnerForm from "../components/settings/EarnerForm.jsx";
 import HouseholdForm from "../components/settings/HouseholdForm.jsx";
 import { describePay, describePayPeriod, describePayday } from "../lib/earners.js";
 import "./SettingsPage.css";
 
-/** Household budget week, plus each person's pay settings with add, edit, archive and delete. */
+/** Household budget week, each person's pay settings with add, edit, archive and delete, and your own account. */
 export default function SettingsPage() {
   const settings = useHouseholdSettings();
   const [showArchived, setShowArchived] = useState(false);
@@ -145,6 +146,8 @@ export default function SettingsPage() {
           </ul>
         )}
       </section>
+
+      <AccountCard />
 
       {editing && (
         <Modal

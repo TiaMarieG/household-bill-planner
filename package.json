@@ -11,6 +11,7 @@
     "dev": "node scripts/dev.mjs",
     "test": "node scripts/test.mjs",
     "seed": "node scripts/seed.mjs",
+    "user": "node scripts/user.mjs",
     "db:stop": "docker compose stop db"
   },
   "devDependencies": {

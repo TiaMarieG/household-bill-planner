@@ -1,8 +1,9 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import bills, earners, household, summary
+from app.routers import auth, bills, earners, household, summary
+from app.security import require_user
 
 
 def create_app() -> FastAPI:
@@ -22,10 +23,9 @@ def create_app() -> FastAPI:
         """Report that the API is running and which environment it is in."""
         return {"status": "ok", "env": settings.app_env}
 
-    app.include_router(bills.router)
-    app.include_router(earners.router)
-    app.include_router(household.router)
-    app.include_router(summary.router)
+    app.include_router(auth.router)
+    for private in (bills.router, earners.router, household.router, summary.router):
+        app.include_router(private, dependencies=[Depends(require_user)])
     return app
 
 

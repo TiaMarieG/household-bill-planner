@@ -50,10 +50,13 @@ answers the question that matters on payday: **after this week's bills, what's l
   withholding rate, weekly or bi-weekly schedules, and the lag between the end of a pay
   period and payday.
 - **Shared data:** one database for both people, so neither view goes stale.
+- **Private sign-in:** each person has their own account (created from the command line;
+  there is no public sign-up), stays signed in for 30 days, and can change their password
+  or sign out from Settings.
 
 **Planned**
 
-- Login and deployment, with a public demo using sample data
+- Deployment, with a public demo using sample data
 - Detailed debt tracking
 - A payoff planner comparing strategies (highest interest first vs smallest balance
   first), with payoff dates, total interest, and the effect of paying extra
@@ -79,12 +82,18 @@ answers the question that matters on payday: **after this week's bills, what's l
   is NULL, which Postgres treats as passing).
 - **Simultaneous edits are safe:** status writes use `INSERT ... ON CONFLICT`, so two
   people marking the same bill at once can't cause an error.
+- **Sign-in is built to resist the usual attacks.** Passwords are hashed with Argon2id;
+  the session cookie is HttpOnly (page scripts can't read it) and SameSite (other sites
+  can't use it); the database stores only a hash of each session token; five wrong
+  passwords lock that email for 15 minutes; and unknown emails get the same answer and
+  timing as wrong passwords. A test walks the API's route list and fails if any private
+  route answers without a sign-in, so a new route can't be left open by accident.
 - **Accessible by default:** WCAG AA contrast in both themes, status shown by icon shape
   and text rather than color alone, and keyboard and screen-reader support throughout.
 
 ## Testing
 
-500+ automated tests run in CI on every push.
+570+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in
@@ -116,7 +125,7 @@ frontend/src/
   lib/        date, money, bill and pay helpers
   pages/      one component per screen
   test/       test setup and helpers
-scripts/      cross-platform setup, dev, test and seed runners
+scripts/      cross-platform setup, dev, test, seed and account runners
 ```
 
 ## Running locally
@@ -126,8 +135,14 @@ Python 3.11+, Node.js 20+. Works in Git Bash, PowerShell and macOS/Linux termina
 
 ```bash
 npm run setup      # once, and again after pulling changes that add packages or migrations
-npm run seed       # optional: fill the database with fake sample data
+npm run seed       # optional: fake sample data, plus a demo sign-in it prints
 npm run dev        # every time: database + API + web app, with live reload
+```
+
+To sign in with your own account instead of the demo one, create it once:
+
+```bash
+npm run user -- create you@example.com "Your name"    # asks for a password (12+ characters)
 ```
 
 - App: http://localhost:5173
@@ -144,6 +159,7 @@ background; stop it with `npm run db:stop`.
 | `npm run dev`     | Starts Postgres, applies any new migrations, then runs the API and web app together. |
 | `npm test`        | Runs backend (pytest) and frontend (Vitest) tests and reports both.          |
 | `npm run seed`    | Fills an empty local database with fake sample data (dates relative to today). Add `-- --reset` to replace existing data. Refuses to run when `APP_ENV=production`. |
+| `npm run user`    | Manages sign-in accounts: `-- create EMAIL NAME`, `-- list`, `-- set-password EMAIL` (forgotten password; signs them out everywhere), `-- deactivate EMAIL`, `-- activate EMAIL`. |
 | `npm run db:stop` | Stops the Postgres container. Data is kept.                                  |
 
 There is one `.env` in the repo root, read by both Docker Compose and the backend.

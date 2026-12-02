@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 from alembic import command
+from argon2 import PasswordHasher
 from alembic.config import Config
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.exc import OperationalError
@@ -15,8 +17,12 @@ from app.clock import get_today
 from app.config import get_settings
 from app.db import get_session
 from app.main import create_app
+from app.models import User
+from app.security import require_user
+from app.services import auth
 
 TEST_TODAY = date(2026, 11, 30)
+TEST_USER = User(id=0, email="test@example.com", name="Test", password_hash="unused")
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
 
@@ -72,11 +78,32 @@ def db_session(db_engine: Engine) -> Iterator[Session]:
             transaction.rollback()
 
 
-@pytest.fixture
-def client(db_session: Session) -> Iterator[TestClient]:
-    """API client whose requests all use the rolled-back test session."""
+def _test_app(db_session: Session) -> FastAPI:
+    """The app wired to the rolled-back test session and the pinned test date."""
     app = create_app()
     app.dependency_overrides[get_session] = lambda: db_session
     app.dependency_overrides[get_today] = lambda: TEST_TODAY
+    return app
+
+
+@pytest.fixture
+def client(db_session: Session) -> Iterator[TestClient]:
+    """API client that is already signed in, for testing everything behind the login."""
+    app = _test_app(db_session)
+    app.dependency_overrides[require_user] = lambda: TEST_USER
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def public_client(db_session: Session) -> Iterator[TestClient]:
+    """API client with no one signed in, for testing sign-in itself and that private routes are locked."""
+    with TestClient(_test_app(db_session)) as test_client:
+        yield test_client
+
+
+@pytest.fixture(autouse=True)
+def fast_password_hashing(monkeypatch):
+    """Same Argon2id algorithm with tiny cost settings, so tests aren't slowed by deliberately slow hashing."""
+    monkeypatch.setattr(auth, "_hasher", PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1))
+    auth._dummy_hash.cache_clear()

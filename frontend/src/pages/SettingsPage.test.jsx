@@ -20,7 +20,12 @@ const earner = (id, name, overrides = {}) => ({
   ...overrides,
 });
 
-function setup({ settings = { budget_anchor_payday: "2026-11-06", budget_weeks_per_period: 1 }, earners, path } = {}) {
+function setup({
+  settings = { budget_anchor_payday: "2026-11-06", budget_weeks_per_period: 1 },
+  earners,
+  path,
+  routes: extra = {},
+} = {}) {
   const state = {
     settings,
     earners: earners ?? [earner(1, "Alex"), earner(2, "Sam", { pay_type: "salary", annual_salary: "52000.00" })],
@@ -55,9 +60,9 @@ function setup({ settings = { budget_anchor_payday: "2026-11-06", budget_weeks_p
       return { status: 204 };
     };
   }
-  const calls = mockApi(routes);
+  const calls = mockApi({ ...routes, ...extra });
   renderApp(path ?? "/settings");
-  return { state, writes: () => calls.filter((call) => call.method !== "GET") };
+  return { state, calls, writes: () => calls.filter((call) => call.method !== "GET") };
 }
 
 const setDate = (field, value) => fireEvent.change(field, { target: { value } });
@@ -269,5 +274,75 @@ describe("setup banner", () => {
     await screen.findByRole("form", { name: "Budget week" });
 
     expect(screen.queryByText(/Finish setting up/)).not.toBeInTheDocument();
+  });
+});
+
+describe("account", () => {
+  const account = () => screen.findByRole("region", { name: "Your account" });
+
+  it("shows who is signed in", async () => {
+    setup();
+
+    expect(await account()).toHaveTextContent("Signed in as Alex (alex@example.com).");
+  });
+
+  it("signs out and shows the sign-in page", async () => {
+    const calls = mockApi({
+      "/health": { body: { status: "ok" } },
+      "GET /settings": { body: { budget_anchor_payday: "2026-11-06", budget_weeks_per_period: 1 } },
+      "GET /earners": { body: [] },
+      "POST /auth/logout": { status: 204 },
+    });
+    renderApp("/settings");
+
+    await userEvent.click(within(await account()).getByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
+    expect(calls.some((call) => call.method === "POST" && call.path === "/auth/logout")).toBe(true);
+  });
+
+  it("checks a new password before sending it", async () => {
+    const { calls } = setup();
+    const card = await account();
+
+    await userEvent.type(within(card).getByLabelText("New password"), "too short");
+    await userEvent.type(within(card).getByLabelText("New password again"), "different");
+    await userEvent.click(within(card).getByRole("button", { name: "Change password" }));
+
+    expect(within(card).getByText("Enter your current password.")).toBeInTheDocument();
+    expect(within(card).getByText("Use at least 12 characters.")).toBeInTheDocument();
+    expect(within(card).getByText("This doesn't match the new password.")).toBeInTheDocument();
+    expect(calls.some((call) => call.path === "/auth/password")).toBe(false);
+  });
+
+  it("changes the password and clears the form", async () => {
+    const { calls } = setup({ routes: { "PUT /auth/password": { status: 204 } } });
+    const card = await account();
+
+    await userEvent.type(within(card).getByLabelText("Current password"), "correct horse battery");
+    await userEvent.type(within(card).getByLabelText("New password"), "a brand new passphrase");
+    await userEvent.type(within(card).getByLabelText("New password again"), "a brand new passphrase");
+    await userEvent.click(within(card).getByRole("button", { name: "Change password" }));
+
+    expect(await within(card).findByRole("status")).toHaveTextContent("Other browsers were signed out.");
+    expect(calls.find((call) => call.path === "/auth/password").body).toEqual({
+      current_password: "correct horse battery",
+      new_password: "a brand new passphrase",
+    });
+    expect(within(card).getByLabelText("Current password")).toHaveValue("");
+  });
+
+  it("shows the server's reason when the current password is wrong", async () => {
+    setup({
+      routes: { "PUT /auth/password": { status: 422, body: { detail: "Current password is incorrect." } } },
+    });
+    const card = await account();
+
+    await userEvent.type(within(card).getByLabelText("Current password"), "not my password");
+    await userEvent.type(within(card).getByLabelText("New password"), "a brand new passphrase");
+    await userEvent.type(within(card).getByLabelText("New password again"), "a brand new passphrase");
+    await userEvent.click(within(card).getByRole("button", { name: "Change password" }));
+
+    expect(await within(card).findByRole("alert")).toHaveTextContent("Current password is incorrect.");
   });
 });

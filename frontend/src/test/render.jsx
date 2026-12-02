@@ -1,12 +1,15 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import App from "../App.jsx";
+import { createQueryClient } from "../api/queryClient.js";
 import { ThemeProvider } from "../theme/ThemeProvider.jsx";
+
+export const SIGNED_IN_USER = { id: 1, email: "alex@example.com", name: "Alex" };
 
 /** Render the whole app at a given address with a fresh cache and no retries. */
 export function renderApp(path = "/") {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = createQueryClient({ retry: false });
   return render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -21,8 +24,10 @@ export function renderApp(path = "/") {
 /**
  * Replace fetch with a fake API. Routes are keyed "METHOD /path" or just "/path" (any method);
  * a handler is a response object or a function receiving { query, body }. Returns the list of calls.
+ * Someone is signed in unless the routes override "GET /auth/me".
  */
 export function mockApi(routes) {
+  routes = { "GET /auth/me": { body: SIGNED_IN_USER }, ...routes };
   const calls = [];
   globalThis.fetch = async (url, options = {}) => {
     const parsed = new URL(String(url), "http://localhost");

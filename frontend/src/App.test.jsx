@@ -10,10 +10,10 @@ beforeEach(() => {
 });
 
 describe("navigation", () => {
-  it("shows every main page link and marks the current one", () => {
+  it("shows every main page link and marks the current one", async () => {
     renderApp("/week");
 
-    const nav = screen.getByRole("navigation", { name: "Main" });
+    const nav = await screen.findByRole("navigation", { name: "Main" });
     for (const label of ["Calendar", "Week", "Bills", "Settings"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
@@ -23,26 +23,26 @@ describe("navigation", () => {
   it("moves between pages", async () => {
     renderApp("/");
 
-    await userEvent.click(screen.getByRole("link", { name: "Bills" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Bills" }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Bills" })).toBeInTheDocument();
   });
 
-  it("shows a not-found page for unknown addresses", () => {
+  it("shows a not-found page for unknown addresses", async () => {
     renderApp("/nope");
 
-    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
   });
 });
 
 describe("theme", () => {
-  it("follows the system preference by default", () => {
+  it("follows the system preference by default", async () => {
     mockSystemTheme(true);
 
     renderApp();
 
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(screen.getByRole("radio", { name: "System" })).toBeChecked();
+    expect(await screen.findByRole("radio", { name: "System" })).toBeChecked();
   });
 
   it("updates when the system preference changes", () => {
@@ -58,29 +58,29 @@ describe("theme", () => {
     const system = mockSystemTheme(false);
     renderApp();
 
-    await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Dark" }));
     act(() => system.change(false));
 
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
   });
 
-  it("restores the saved choice on the next visit", () => {
+  it("restores the saved choice on the next visit", async () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, "light");
     mockSystemTheme(true);
 
     renderApp();
 
     expect(document.documentElement.dataset.theme).toBe("light");
-    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
+    expect(await screen.findByRole("radio", { name: "Light" })).toBeChecked();
   });
 
-  it("falls back to system when the saved value is invalid", () => {
+  it("falls back to system when the saved value is invalid", async () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, "purple");
 
     renderApp();
 
-    expect(screen.getByRole("radio", { name: "System" })).toBeChecked();
+    expect(await screen.findByRole("radio", { name: "System" })).toBeChecked();
   });
 });
 
