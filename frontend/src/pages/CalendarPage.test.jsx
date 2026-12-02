@@ -3,7 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockApi, renderApp } from "../test/render.jsx";
 
-const occurrence = (bill_id, name, due_date, amount, status = "unpaid", amount_overridden = false, autopay = false) => ({
+const occurrence = (
+  bill_id,
+  name,
+  due_date,
+  amount,
+  status = "unpaid",
+  amount_overridden = false,
+  autopay = false
+) => ({
   bill_id,
   name,
   due_date,
@@ -33,6 +41,7 @@ function setup({ path = "/?month=2026-11", bills = novemberBills(), occurrenceSt
     "/health": { body: { status: "ok" } },
     "/earners": { body: [ALEX] },
     "GET /occurrences": () => ({ status: occurrenceStatus, body: state.bills }),
+    "GET /summary": { status: 409, body: { detail: "Record a bank balance first" } },
     ...routes,
   });
   renderApp(path);
@@ -257,5 +266,151 @@ describe("day panel", () => {
     const panel = await screen.findByRole("dialog", { name: "Thursday, November 12" });
 
     expect(await within(panel).findByText("Electric")).toBeInTheDocument();
+  });
+});
+
+describe("weeks ahead beside the calendar", () => {
+  const budgetWeek = (start, end, remaining) => ({
+    start,
+    end,
+    starting_balance: "1000.00",
+    incoming: "800.00",
+    unpaid: "300.00",
+    pending_withdrawal: "0.00",
+    overdue: "0.00",
+    remaining,
+    paychecks: [],
+    bills: [],
+  });
+
+  const WINDOWS = [
+    budgetWeek("2026-10-30", "2026-11-05", "412.00"),
+    budgetWeek("2026-11-06", "2026-11-12", "250.00"),
+    budgetWeek("2026-11-13", "2026-11-19", "-96.40"),
+    budgetWeek("2026-11-20", "2026-11-26", "318.00"),
+    budgetWeek("2026-11-27", "2026-12-03", "540.00"),
+    budgetWeek("2026-12-04", "2026-12-10", "610.00"),
+    budgetWeek("2026-12-11", "2026-12-17", "700.00"),
+  ];
+
+  function weeksSetup({
+    path = "/?month=2026-11",
+    summaryResponse = { body: { balance: {}, windows: WINDOWS } },
+  } = {}) {
+    return setup({ path, routes: { "GET /summary": summaryResponse } });
+  }
+
+  const panel = () => screen.findByRole("region", { name: "Weeks ahead" });
+  const loadedPanel = async () => {
+    await screen.findByText("This week");
+    return screen.getByRole("region", { name: "Weeks ahead" });
+  };
+  const highlighted = () =>
+    screen
+      .getAllByRole("button", { name: /in the week you chose/ })
+      .map((button) => button.getAttribute("aria-label").split(":")[0]);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 3, 9, 0));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    globalThis.localStorage.clear();
+  });
+
+  it("shows six weeks from this one by default, compact, with short weeks flagged", async () => {
+    weeksSetup();
+
+    const weeks = await loadedPanel();
+    expect(within(weeks).queryByText("Starting")).not.toBeInTheDocument();
+    expect(within(weeks).getAllByRole("row")).toHaveLength(7);
+    expect(within(weeks).getByText("This week").closest("tr")).toHaveTextContent("Oct 30 – Nov 5");
+    expect(within(weeks).getByText("(short)").closest("tr")).toHaveTextContent("Nov 13 – Nov 19");
+    expect(screen.getByRole("button", { name: "Weeks ahead" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("highlights the seven days of the week you choose, Friday through Thursday", async () => {
+    weeksSetup();
+
+    await userEvent.click(within(await loadedPanel()).getByRole("button", { name: /Nov 13 – Thu, Nov 19/ }));
+
+    expect(highlighted()).toEqual([
+      "Friday, November 13",
+      "Saturday, November 14",
+      "Sunday, November 15",
+      "Monday, November 16",
+      "Tuesday, November 17",
+      "Wednesday, November 18",
+      "Thursday, November 19",
+    ]);
+    expect(within(await loadedPanel()).getByRole("button", { name: /Nov 13 – Thu, Nov 19/ })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  it("clears the highlight when the same week is chosen again", async () => {
+    weeksSetup();
+    const week = within(await loadedPanel()).getByRole("button", { name: /Nov 13 – Thu, Nov 19/ });
+
+    await userEvent.click(week);
+    await userEvent.click(within(await loadedPanel()).getByRole("button", { name: /Nov 13 – Thu, Nov 19/ }));
+
+    expect(screen.queryAllByRole("button", { name: /in the week you chose/ })).toEqual([]);
+  });
+
+  it("moves to the month a chosen week falls in when it isn't on screen", async () => {
+    weeksSetup({ path: "/?month=2026-10" });
+
+    await userEvent.click(within(await loadedPanel()).getByRole("button", { name: /Dec 4 – Thu, Dec 10/ }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "December 2026" })).toBeInTheDocument();
+    expect(highlighted()).toHaveLength(7);
+  });
+
+  it("keeps the highlight while a day's details are open", async () => {
+    weeksSetup();
+    await userEvent.click(within(await loadedPanel()).getByRole("button", { name: /Nov 13 – Thu, Nov 19/ }));
+
+    await userEvent.click(dayButton("Thursday, November 12"));
+
+    expect(screen.getByRole("dialog", { name: "Thursday, November 12" })).toBeInTheDocument();
+    expect(highlighted()).toHaveLength(7);
+  });
+
+  it("hides with the toggle and remembers that in this browser", async () => {
+    weeksSetup();
+    await userEvent.click(within(await loadedPanel()).getByRole("button", { name: /Nov 13 – Thu, Nov 19/ }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Weeks ahead" }));
+
+    expect(screen.queryByRole("region", { name: "Weeks ahead" })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("button", { name: /in the week you chose/ })).toEqual([]);
+    expect(globalThis.localStorage.getItem("calendar.weeksAhead")).toBe("hidden");
+  });
+
+  it("stays hidden on the next visit once hidden", async () => {
+    globalThis.localStorage.setItem("calendar.weeksAhead", "hidden");
+    weeksSetup();
+
+    await screen.findByText("Electric");
+    expect(screen.queryByRole("region", { name: "Weeks ahead" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Weeks ahead" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("says what to set up when there's no payday yet", async () => {
+    weeksSetup({ summaryResponse: { status: 409, body: { detail: "Set the household payday first" } } });
+
+    const weeks = await panel();
+    expect(await within(weeks).findByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+  });
+
+  it("says to enter a balance when there isn't one", async () => {
+    weeksSetup({ summaryResponse: { status: 409, body: { detail: "Record a bank balance first" } } });
+
+    const weeks = await panel();
+    expect(await within(weeks).findByRole("link", { name: "Week page" })).toHaveAttribute("href", "/week");
   });
 });

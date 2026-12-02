@@ -7,7 +7,7 @@ import StatusIcon from "./StatusIcon.jsx";
 export const MAX_VISIBLE_BILLS = 3;
 
 /** Screen-reader summary of a day, e.g. "Sunday, November 1: 6 bills, $2,045.60, 1 overdue, payday for Alex". */
-function describeDay(iso, bills, paidPeople, today) {
+function describeDay(iso, bills, paidPeople, today, inWeek) {
   const details = [];
   if (bills.length > 0) {
     details.push(`${bills.length} ${bills.length === 1 ? "bill" : "bills"}`);
@@ -17,12 +17,13 @@ function describeDay(iso, bills, paidPeople, today) {
   }
   if (paidPeople.length > 0) details.push(`payday for ${paidPeople.join(" and ")}`);
   if (iso === today) details.push("today");
+  if (inWeek) details.push("in the week you chose");
   const date = formatLongDate(iso);
   return details.length > 0 ? `${date}: ${details.join(", ")}` : date;
 }
 
 /** One day in the month grid: date band, payday marker, up to three bills as status-colored bars, and "+N more". */
-export default function DayCell({ iso, inMonth, bills, paidPeople, today, onOpen, ref }) {
+export default function DayCell({ iso, inMonth, bills, paidPeople, today, inWeek = false, onOpen, ref }) {
   const visible = bills.slice(0, MAX_VISIBLE_BILLS);
   const hidden = bills.length - visible.length;
   const classes = ["day-cell", !inMonth && "is-outside", iso === today && "is-today"].filter(Boolean).join(" ");
@@ -33,7 +34,7 @@ export default function DayCell({ iso, inMonth, bills, paidPeople, today, onOpen
       type="button"
       className={classes}
       onClick={() => onOpen(iso)}
-      aria-label={describeDay(iso, bills, paidPeople, today)}
+      aria-label={describeDay(iso, bills, paidPeople, today, inWeek)}
     >
       <span className="day-header" aria-hidden="true">
         <span className="day-number">{Number(iso.slice(8))}</span>

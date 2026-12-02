@@ -41,7 +41,9 @@ answers the question that matters on payday: **after this week's bills, what's l
   overdue, amber with a clock paid but not withdrawn, grey and struck through with a check
   once cleared), with its amount when the day has room. Paydays, the most urgent bills
   first on busy days, a "+N more" panel listing everything due that day, and a phone
-  layout with one colored stripe per bill.
+  layout with one colored stripe per bill. A "Weeks ahead" panel beside it (toggled, and
+  remembered per browser) shows what's left each payday-to-payday week; choosing a week
+  highlights its Friday-to-Thursday days on the grid.
 - **Autopay bills:** marked with a circular-arrows symbol everywhere they appear. Each due
   date starts as "Paid – not withdrawn", so it never raises an overdue or due-soon alert;
   once the date passes it waits under "not yet withdrawn" until you confirm the money left.
@@ -99,7 +101,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ## Testing
 
-640+ automated tests run in CI on every push.
+650+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in

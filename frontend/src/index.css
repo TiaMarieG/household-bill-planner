@@ -19,6 +19,8 @@
   --bar-pending: #f6c453;
   --bar-pending-text: #4a2f00;
   --day-band: #e3e7ed;
+  --week-highlight: #e8efff;
+  --week-highlight-band: #cddafd;
   --focus: #2f5fd0;
   --radius: 8px;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.06);
@@ -51,6 +53,8 @@
   --bar-pending: #e0a530;
   --bar-pending-text: #2a1a00;
   --day-band: #2d323b;
+  --week-highlight: #1d2742;
+  --week-highlight-band: #2a3a66;
   --focus: #7ea2ff;
   --shadow: none;
 

@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { useEarners, useOccurrences } from "../api/hooks.js";
+import { useEarners, useOccurrences, useSummary } from "../api/hooks.js";
+import CalendarWeeksAhead from "../components/calendar/CalendarWeeksAhead.jsx";
 import DayCell from "../components/calendar/DayCell.jsx";
 import DayPanel from "../components/calendar/DayPanel.jsx";
 import {
@@ -17,6 +18,7 @@ import {
 } from "../lib/calendar.js";
 import { formatMoney, toISODate } from "../lib/format.js";
 import { sumMoney } from "../lib/money.js";
+import { WINDOWS_FETCHED, windowOverlaps } from "../lib/week.js";
 import "./CalendarPage.css";
 
 /** Group bill occurrences by due date, most urgent first within each day. */
@@ -42,18 +44,44 @@ function paydaysByDate(earners, start, end) {
   return groups;
 }
 
-/** Month view of every bill due date, with paydays, overdue flags and a panel for each day's details. */
+const WEEKS_AHEAD_KEY = "calendar.weeksAhead";
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Whether this browser last left the weeks-ahead panel open; open unless it was closed before. */
+function readWeeksAheadPreference() {
+  try {
+    return window.localStorage.getItem(WEEKS_AHEAD_KEY) !== "hidden";
+  } catch {
+    return true;
+  }
+}
+
+/** Remember the weeks-ahead panel choice for this browser; storage can be unavailable, which is fine. */
+function saveWeeksAheadPreference(shown) {
+  try {
+    window.localStorage.setItem(WEEKS_AHEAD_KEY, shown ? "shown" : "hidden");
+  } catch {
+    return;
+  }
+}
+
+/** Month view of every bill due date, with paydays, a panel for each day, and the weeks ahead beside it. */
 export default function CalendarPage() {
   const [params, setParams] = useSearchParams();
   const today = toISODate(new Date());
   const month = isMonthKey(params.get("month")) ? params.get("month") : monthKeyOf(today);
-  const selected = /^\d{4}-\d{2}-\d{2}$/.test(params.get("day") ?? "") ? params.get("day") : null;
+  const selected = ISO_DATE.test(params.get("day") ?? "") ? params.get("day") : null;
+  const weekParam = ISO_DATE.test(params.get("week") ?? "") ? params.get("week") : null;
+  const [showWeeks, setShowWeeks] = useState(readWeeksAheadPreference);
+  const weeksPanelId = useId();
   const { start, end } = gridRange(month);
   const weeks = useMemo(() => monthGrid(month), [month]);
   const dayRefs = useRef(new Map());
 
   const occurrences = useOccurrences(start, end);
   const earners = useEarners();
+  const summary = useSummary(WINDOWS_FETCHED);
+  const chosenWeek = showWeeks ? (summary.data?.windows.find((window) => window.start === weekParam) ?? null) : null;
   const billsByDate = useMemo(() => byDate(occurrences.data ?? [], today), [occurrences.data, today]);
   const paydays = useMemo(() => paydaysByDate(earners.data ?? [], start, end), [earners.data, start, end]);
 
@@ -63,20 +91,53 @@ export default function CalendarPage() {
     (bill) => billState(bill.status, bill.due_date, today) === "overdue"
   ).length;
 
-  const goToMonth = (key) => setParams({ month: key });
-  const openDay = (iso) => setParams({ month, day: iso });
+  const go = useCallback(
+    ({ month: nextMonth = month, day = null, week = weekParam }) =>
+      setParams({ month: nextMonth, ...(day && { day }), ...(week && { week }) }),
+    [month, weekParam, setParams]
+  );
+  const goToMonth = (key) => go({ month: key });
+  const openDay = (iso) => go({ day: iso });
   const closeDay = useCallback(() => {
     const returnTo = selected;
-    setParams({ month });
+    go({});
     requestAnimationFrame(() => dayRefs.current.get(returnTo)?.focus());
-  }, [month, selected, setParams]);
+  }, [go, selected]);
+
+  const chooseWeek = (weekStart) => {
+    if (weekStart === weekParam) {
+      go({ day: selected, week: null });
+      return;
+    }
+    const window = summary.data.windows.find((candidate) => candidate.start === weekStart);
+    const visible = windowOverlaps(window, start, end);
+    go({ month: visible ? month : monthKeyOf(window.start), day: visible ? selected : null, week: weekStart });
+  };
+
+  const toggleWeeks = () => {
+    setShowWeeks((shown) => {
+      saveWeeksAheadPreference(!shown);
+      return !shown;
+    });
+  };
+
+  const hasAside = Boolean(selected) || showWeeks;
 
   return (
-    <section className={selected ? "calendar-page has-panel" : "calendar-page"}>
+    <section className={hasAside ? "calendar-page has-aside" : "calendar-page"}>
       <div className="calendar-main">
         <header className="calendar-toolbar">
           <h1>{monthLabel(month)}</h1>
           <div className="calendar-nav">
+            <button
+              type="button"
+              className="weeks-toggle"
+              aria-pressed={showWeeks}
+              aria-controls={showWeeks ? weeksPanelId : undefined}
+              onClick={toggleWeeks}
+            >
+              Weeks ahead
+            </button>
             <button type="button" onClick={() => goToMonth(shiftMonth(month, -1))} aria-label="Previous month">
               ‹
             </button>
@@ -136,33 +197,52 @@ export default function CalendarPage() {
           <tbody>
             {weeks.map((week) => (
               <tr key={week[0].iso}>
-                {week.map((cell) => (
-                  <td key={cell.iso} className={cell.iso === selected ? "is-selected" : undefined}>
-                    <DayCell
-                      ref={(node) => dayRefs.current.set(cell.iso, node)}
-                      iso={cell.iso}
-                      inMonth={cell.inMonth}
-                      bills={billsByDate.get(cell.iso) ?? []}
-                      paidPeople={paydays.get(cell.iso) ?? []}
-                      today={today}
-                      onOpen={openDay}
-                    />
-                  </td>
-                ))}
+                {week.map((cell) => {
+                  const inWeek = chosenWeek !== null && chosenWeek.start <= cell.iso && cell.iso <= chosenWeek.end;
+                  const classes = [cell.iso === selected && "is-selected", inWeek && "in-week"].filter(Boolean);
+                  return (
+                    <td key={cell.iso} className={classes.join(" ") || undefined}>
+                      <DayCell
+                        ref={(node) => dayRefs.current.set(cell.iso, node)}
+                        iso={cell.iso}
+                        inMonth={cell.inMonth}
+                        bills={billsByDate.get(cell.iso) ?? []}
+                        paidPeople={paydays.get(cell.iso) ?? []}
+                        today={today}
+                        inWeek={inWeek}
+                        onOpen={openDay}
+                      />
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {selected && (
-        <DayPanel
-          iso={selected}
-          bills={billsByDate.get(selected) ?? []}
-          paidPeople={paydays.get(selected) ?? []}
-          today={today}
-          onClose={closeDay}
-        />
+      {hasAside && (
+        <div className="calendar-aside">
+          {selected && (
+            <DayPanel
+              iso={selected}
+              bills={billsByDate.get(selected) ?? []}
+              paidPeople={paydays.get(selected) ?? []}
+              today={today}
+              onClose={closeDay}
+            />
+          )}
+          {showWeeks && (
+            <div id={weeksPanelId}>
+              <CalendarWeeksAhead
+                summary={summary}
+                today={today}
+                selectedStart={chosenWeek?.start ?? null}
+                onSelect={chooseWeek}
+              />
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

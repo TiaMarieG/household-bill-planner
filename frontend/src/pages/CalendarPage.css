@@ -5,8 +5,42 @@
   align-items: start;
 }
 
-.calendar-page.has-panel {
+.calendar-page.has-aside {
   grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.app-main:has(.calendar-page.has-aside) {
+  max-width: 1460px;
+}
+
+.calendar-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+.calendar-aside .day-panel {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+
+.calendar-nav .weeks-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.month-grid td.in-week .day-cell {
+  background: var(--week-highlight);
+}
+
+.month-grid td.in-week .day-header {
+  background: var(--week-highlight-band);
 }
 
 .calendar-toolbar {
@@ -293,14 +327,22 @@
 }
 
 @media (max-width: 900px) {
-  .calendar-page.has-panel {
+  .calendar-page.has-aside {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .calendar-aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .calendar-aside .day-panel,
   .day-panel {
     position: fixed;
     inset: auto 0 0 0;
     max-height: 70vh;
+    overflow-y: auto;
     border-radius: var(--radius) var(--radius) 0 0;
     box-shadow: 0 -4px 16px rgb(0 0 0 / 0.25);
     z-index: 20;

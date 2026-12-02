@@ -1,8 +1,12 @@
+import { ApiError } from "../api/client.js";
 import { addDays, dayNumber, paydaysBetween } from "./calendar.js";
 import { formatDate, parseISODate } from "./format.js";
 import { normalizeMoneyInput } from "./money.js";
 
 const SIGNED_MONEY = /^-?\d{1,10}(\.\d{1,2})?$/;
+
+export const WINDOWS_FETCHED = 13;
+export const WEEKS_AHEAD_SHOWN = 6;
 
 /** Index of the window that contains today, the last window if today is past them all, or 0 if before. */
 export function currentWindowIndex(windows, todayIso) {
@@ -59,4 +63,15 @@ export function balancePayload({ amount, asOfDate, includesPay, paidPeople }) {
     as_of_date: asOfDate,
     includes_same_day_pay: paidPeople.length > 0 ? includesPay : null,
   };
+}
+
+/** What the summary endpoint's 409 means: setup is missing settings, or no balance has been entered. */
+export function missingSetup(error) {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  return error.message.toLowerCase().includes("balance") ? "balance" : "settings";
+}
+
+/** Whether a payday-to-payday window shares any day with the visible calendar grid. */
+export function windowOverlaps(window, startIso, endIso) {
+  return window.start <= endIso && window.end >= startIso;
 }

@@ -1,0 +1,90 @@
+.weeks-ahead {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.weeks-ahead-scroll {
+  overflow-x: auto;
+}
+
+.weeks-ahead th,
+.weeks-ahead td {
+  padding: 0.5rem 0.5rem;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.weeks-ahead thead th {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.weeks-ahead tbody th {
+  font-weight: 400;
+}
+
+.weeks-ahead .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.weeks-ahead .is-short {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.weeks-ahead tr.is-selected {
+  background: var(--surface-muted);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link-button[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.weeks-ahead-hint {
+  margin: -0.5rem 0 0.5rem;
+}
+
+.weeks-ahead.is-compact {
+  font-size: 0.875rem;
+}
+
+.weeks-ahead.is-compact th,
+.weeks-ahead.is-compact td {
+  padding: 0.4375rem 0.375rem;
+}
+
+.weeks-ahead .this-week {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+}
+
+@media (max-width: 560px) {
+  .weeks-ahead .hide-narrow {
+    display: none;
+  }
+
+  .weeks-ahead {
+    font-size: 0.875rem;
+  }
+
+  .weeks-ahead th,
+  .weeks-ahead td {
+    padding: 0.5rem 0.25rem;
+  }
+}

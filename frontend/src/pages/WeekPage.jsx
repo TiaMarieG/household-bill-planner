@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
-import { ApiError } from "../api/client.js";
 import { useEarners, useSummary } from "../api/hooks.js";
 import BillStatusList from "../components/calendar/BillStatusList.jsx";
 import BalanceCard from "../components/week/BalanceCard.jsx";
@@ -9,17 +8,9 @@ import WeekSummary from "../components/week/WeekSummary.jsx";
 import WeeksAhead from "../components/week/WeeksAhead.jsx";
 import { sortByUrgency } from "../lib/calendar.js";
 import { toISODate } from "../lib/format.js";
-import { currentWindowIndex, formatRange } from "../lib/week.js";
+import { WEEKS_AHEAD_SHOWN, WINDOWS_FETCHED, currentWindowIndex, formatRange, missingSetup } from "../lib/week.js";
 import "./WeekPage.css";
 
-export const WINDOWS_FETCHED = 13;
-export const WEEKS_AHEAD_SHOWN = 6;
-
-/** What the summary endpoint's 409 means: setup is missing settings, or no balance has been entered. */
-function missingSetup(error) {
-  if (!(error instanceof ApiError) || error.status !== 409) return null;
-  return error.message.toLowerCase().includes("balance") ? "balance" : "settings";
-}
 
 /** This week's starting balance, expected pay, bills and what's left, plus the weeks ahead. */
 export default function WeekPage() {
@@ -138,7 +129,9 @@ export default function WeekPage() {
       <WeeksAhead
         windows={upcoming}
         selectedStart={selected.start}
+        currentStart={current.start}
         onSelect={(start) => choose(start === current.start ? null : start)}
+        hint="Choose a week to see its bills and adjust its paychecks: hours worked or take-home."
       />
     </section>
   );
