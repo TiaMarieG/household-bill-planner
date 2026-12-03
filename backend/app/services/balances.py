@@ -69,6 +69,17 @@ def list_balances(session: Session, limit: int) -> list[BalanceSnapshot]:
     )
 
 
+def confirm_balance(session: Session, balance_id: int) -> BalanceSnapshot:
+    """Record that this balance already includes every bill marked paid since it was entered."""
+    snapshot = session.get(BalanceSnapshot, balance_id)
+    if snapshot is None:
+        raise BalanceNotFound(balance_id)
+    snapshot.checked_at = func.clock_timestamp()
+    session.commit()
+    session.refresh(snapshot)
+    return snapshot
+
+
 def delete_balance(session: Session, balance_id: int) -> None:
     """Remove a mistaken reading; the previous one becomes current again."""
     snapshot = session.get(BalanceSnapshot, balance_id)

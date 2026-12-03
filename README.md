@@ -48,9 +48,11 @@ answers the question that matters on payday: **after this week's bills, what's l
   in the account), and Paid – cleared. On the calendar, Alt- or Ctrl-click (Option or ⌘ on
   a Mac) a bill to step it to the next state, with Shift to step back; the change shows
   instantly and is saved in order however fast you click.
-- **A bank balance that keeps itself current:** enter what the bank shows, and each bill
-  marked Paid – cleared afterwards comes off it automatically. Unpaid and Processing bills
-  never touch the balance; they're subtracted from what's left each week instead.
+- **The bank balance is what the bank shows:** the number you enter is used exactly as
+  entered. Paid – cleared bills are ignored, since the bank has already taken them out;
+  Unpaid and Processing bills come out of what's left each week. Bills marked paid after
+  you entered the balance are listed with a reminder to update it, or a button to say the
+  balance already includes them.
 - **Month calendar:** each bill is a bar colored by status (red unpaid, dark red with "!"
   overdue, purple processing, grey once cleared), with its amount when the day has room.
   Paydays, an overdue count covering every month (with the total; one click jumps to the

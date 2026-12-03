@@ -351,9 +351,7 @@ describe("weeks ahead beside the calendar", () => {
 
   const summaryBody = (overrides = {}) => ({
     balance: { id: 1, amount: "1000.00", as_of_date: "2026-11-03", includes_same_day_pay: null, recorded_at: "x" },
-    current_balance: "1000.00",
-    cleared_since_balance: "0.00",
-    cleared_since_count: 0,
+    paid_since_balance: [],
     windows: WINDOWS,
     ...overrides,
   });
@@ -361,8 +359,9 @@ describe("weeks ahead beside the calendar", () => {
   function weeksSetup({
     path = "/?month=2026-11",
     summaryResponse = { body: summaryBody() },
+    routes = {},
   } = {}) {
-    return setup({ path, routes: { "GET /summary": summaryResponse } });
+    return setup({ path, routes: { "GET /summary": summaryResponse, ...routes } });
   }
 
   const panel = () => screen.findByRole("region", { name: "Weeks ahead" });
@@ -427,21 +426,49 @@ describe("weeks ahead beside the calendar", () => {
     expect(within(weeks).getByRole("button", { name: "Update balance" })).not.toHaveClass("button-primary");
   });
 
-  it("says how much has come off the entered balance since", async () => {
+  const paid = (bill_id, name, amount) => ({ bill_id, name, due_date: "2026-11-02", amount });
+
+  it("shows the balance exactly as entered and lists bills marked paid since, without taking them off", async () => {
     weeksSetup({
       summaryResponse: {
-        body: summaryBody({
-          balance: { id: 1, amount: "1300.00", as_of_date: "2026-11-03", recorded_at: "x" },
-          current_balance: "1000.00",
-          cleared_since_balance: "300.00",
-          cleared_since_count: 2,
-        }),
+        body: summaryBody({ paid_since_balance: [paid(1, "Rent", "1450.00"), paid(2, "Water", "40.00")] }),
       },
     });
 
     const weeks = await loadedPanel();
     expect(weeks).toHaveTextContent("Bank balance $1,000.00");
-    expect(weeks).toHaveTextContent("$1,300.00 entered today, minus $300.00 marked Paid – cleared since.");
+    expect(weeks).toHaveTextContent(
+      "Marked paid since you entered this balance: Rent ($1,450.00) and Water ($40.00). If your bank balance doesn't include them yet, update it."
+    );
+  });
+
+  it("names three bills and counts the rest", async () => {
+    const many = ["Rent", "Water", "Phone", "Gym", "Internet"].map((name, i) => paid(i + 1, name, "10.00"));
+    weeksSetup({ summaryResponse: { body: summaryBody({ paid_since_balance: many }) } });
+
+    expect(await loadedPanel()).toHaveTextContent(
+      "Rent ($10.00), Water ($10.00), Phone ($10.00) and 2 more."
+    );
+  });
+
+  it("says the balance includes them when asked", async () => {
+    const { calls } = weeksSetup({
+      summaryResponse: { body: summaryBody({ paid_since_balance: [paid(1, "Rent", "1450.00")] }) },
+      routes: { "POST /balances/1/confirm": { body: {} } },
+    });
+
+    const weeks = await loadedPanel();
+    await userEvent.click(within(weeks).getByRole("button", { name: "It's included" }));
+
+    expect(calls.filter((call) => call.method !== "GET")).toEqual([
+      expect.objectContaining({ method: "POST", path: "/balances/1/confirm" }),
+    ]);
+  });
+
+  it("has no reminder when nothing was marked paid since", async () => {
+    weeksSetup();
+
+    expect(await loadedPanel()).not.toHaveTextContent("Marked paid since");
   });
 
   it("explains in plain words what's in this week's bills that the bank doesn't show yet", async () => {

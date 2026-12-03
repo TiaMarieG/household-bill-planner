@@ -251,7 +251,10 @@ class PaycheckAmount(Base):
 
 
 class BalanceSnapshot(Base):
-    """A bank balance as of a given date; the most recent one is the current balance."""
+    """A bank balance as of a given date; the most recent one is the current balance.
+
+    checked_at is when someone last said the balance already includes the bills marked paid since it was entered.
+    """
 
     __tablename__ = "balance_snapshots"
 
@@ -260,6 +263,12 @@ class BalanceSnapshot(Base):
     as_of_date: Mapped[date] = mapped_column(index=True)
     includes_same_day_pay: Mapped[bool | None]
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def checked_since(self) -> datetime:
+        """The moment after which bills marked paid aren't yet known to be in this balance."""
+        return max(self.recorded_at, self.checked_at) if self.checked_at else self.recorded_at
 
 
 class User(Base):

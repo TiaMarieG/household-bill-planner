@@ -231,6 +231,7 @@ class BalanceRead(BaseModel):
     as_of_date: date
     includes_same_day_pay: bool | None
     recorded_at: datetime
+    checked_at: datetime | None
 
 
 class WeekHoursRead(BaseModel):
@@ -272,13 +273,20 @@ class WindowRead(BaseModel):
     bills: list[OccurrenceRead]
 
 
+class PaidSinceRead(BaseModel):
+    """A bill marked Paid after the bank balance was entered, which the balance may not include yet."""
+
+    bill_id: int
+    name: str
+    due_date: date
+    amount: Decimal
+
+
 class SummaryRead(BaseModel):
-    """The entered balance, the balance now after bills cleared since, and the windows that follow it."""
+    """The entered balance, bills marked paid since it that it may not include, and the windows that follow it."""
 
     balance: BalanceRead
-    current_balance: Decimal
-    cleared_since_balance: Decimal
-    cleared_since_count: int
+    paid_since_balance: list[PaidSinceRead]
     windows: list[WindowRead]
 
 

@@ -17,6 +17,7 @@ from app.models import BalanceSnapshot, Earner, PaycheckAmount, WorkWeek
 from app.schemas import (
     BalanceRead,
     OccurrenceRead,
+    PaidSinceRead,
     PaycheckRead,
     SummaryRead,
     WeekHoursRead,
@@ -29,15 +30,14 @@ from app.services.household import get_settings
 
 
 def build_summary(session: Session, window_count: int, today: date) -> SummaryRead:
-    """Project payday-to-payday windows forward from the bank balance as it stands now.
+    """Project payday-to-payday windows forward from the latest bank balance, exactly as it was entered.
 
-    That is the latest entered balance minus bills marked cleared after it was entered; unpaid and
-    processing bills stay in the balance and come out of each week's "remaining" instead.
+    Paid bills are ignored: the bank has already taken them out. Unpaid and processing bills come out of
+    each week's "remaining". Bills marked paid after the balance was entered (or last confirmed) are listed
+    so the balance can be updated if it doesn't include them yet.
     """
     schedule = get_settings(session).schedule()
     balance = latest_balance(session)
-    cleared_total, cleared_count = cleared_since(session, balance.recorded_at)
-    current = balance.amount - cleared_total
 
     first = budget_window_containing(schedule, balance.as_of_date)
     end = first.start + timedelta(days=schedule.period_days * window_count - 1)
@@ -54,16 +54,17 @@ def build_summary(session: Session, window_count: int, today: date) -> SummaryRe
         schedule,
         balance.as_of_date,
         window_count,
-        current,
+        balance.amount,
         incomes=[IncomeDue(p.earner_name, p.payday, p.net, p.deposited) for p in paychecks],
         bills=[BillDue(o.name, o.due_date, o.amount, o.status) for o in occurrences],
     )
 
     return SummaryRead(
         balance=BalanceRead.model_validate(balance),
-        current_balance=current,
-        cleared_since_balance=cleared_total,
-        cleared_since_count=cleared_count,
+        paid_since_balance=[
+            PaidSinceRead(bill_id=bill_id, name=name, due_date=due_date, amount=amount)
+            for bill_id, name, due_date, amount in cleared_since(session, balance.checked_since)
+        ],
         windows=[
             WindowRead(
                 start=s.window.start,

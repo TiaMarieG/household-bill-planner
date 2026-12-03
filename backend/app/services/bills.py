@@ -113,15 +113,18 @@ def list_overdue(session: Session, today: date) -> list[OccurrenceRead]:
     return [item for item in window if item.status is BillStatus.UNPAID]
 
 
-def cleared_since(session: Session, since: datetime) -> tuple[Decimal, int]:
-    """Total and count of due dates marked cleared after a moment: money that has left the account since then."""
+def cleared_since(session: Session, since: datetime) -> list[tuple[int, str, date, Decimal]]:
+    """(bill id, name, due date, amount) for each due date marked Paid – cleared after a moment, oldest due first."""
     rows = session.execute(
-        select(Bill.amount, BillOccurrence.amount_override)
+        select(Bill.id, Bill.name, BillOccurrence.due_date, Bill.amount, BillOccurrence.amount_override)
         .join(BillOccurrence.bill)
         .where(BillOccurrence.status == BillStatus.PAID_CLEARED, BillOccurrence.cleared_at > since)
+        .order_by(BillOccurrence.due_date, Bill.name, Bill.id)
     ).all()
-    amounts = [override if override is not None else amount for amount, override in rows]
-    return sum(amounts, Decimal("0.00")), len(amounts)
+    return [
+        (bill_id, name, due_date, override if override is not None else amount)
+        for bill_id, name, due_date, amount, override in rows
+    ]
 
 
 def cleared_by_bill(session: Session, since_by_bill: dict[int, datetime]) -> dict[int, Decimal]:

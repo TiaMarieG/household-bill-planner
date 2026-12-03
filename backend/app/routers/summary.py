@@ -37,6 +37,12 @@ def latest_balance(session: SessionDep):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No balance has been entered yet") from None
 
 
+@router.post("/balances/{balance_id}/confirm", response_model=BalanceRead)
+def confirm_balance(balance_id: int, session: SessionDep):
+    """Say the balance already includes the bills marked paid since it was entered, so they stop being listed."""
+    return balances.confirm_balance(session, balance_id)
+
+
 @router.delete("/balances/{balance_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_balance(balance_id: int, session: SessionDep):
     """Delete a mistaken reading."""

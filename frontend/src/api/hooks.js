@@ -201,6 +201,15 @@ export function useRecordBalance() {
   });
 }
 
+/** Say the latest bank balance already includes the bills marked paid since it was entered. */
+export function useConfirmBalance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => apiFetch(`/balances/${id}/confirm`, { method: "POST" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["summary"] }),
+  });
+}
+
 /** Record hours worked in one workweek, or clear them (hours null) to fall back to the usual hours. */
 export function useSetHours() {
   const queryClient = useQueryClient();

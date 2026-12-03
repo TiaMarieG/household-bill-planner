@@ -94,6 +94,22 @@
   margin-top: 0.5rem;
 }
 
+.paid-since {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  font-size: 0.875rem;
+}
+
+.paid-since p {
+  flex: 1 1 14rem;
+}
+
 .weeks-ahead .this-week {
   display: block;
   color: var(--text-muted);
