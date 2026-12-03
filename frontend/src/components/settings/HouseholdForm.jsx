@@ -27,6 +27,7 @@ export default function HouseholdForm({ settings }) {
       <h2 id={`${prefix}-title`}>Budget week</h2>
       <p className="muted">
         Weekly totals run from one payday to the day before the next. Pick any payday; the app repeats from there.
+        Savings transfers move to the new paydays when you save.
       </p>
       <div className="field-row">
         <Field id={`${prefix}-payday`} label="A household payday" error={error}>

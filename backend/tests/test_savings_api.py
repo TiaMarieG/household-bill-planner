@@ -197,3 +197,64 @@ def test_balance_dates_cannot_be_in_the_future_and_unknown_goals_are_404(househo
     assert add_goal(household, as_of="2026-12-05").status_code == 422
     assert household.patch("/api/savings/999", json={"name": "x"}).status_code == 404
     assert household.post("/api/savings/999/balances", json={"amount": "1", "as_of_date": "2026-11-30"}).status_code == 404
+
+
+class TestFollowingPaydayChanges:
+    def bill(self, client, goal) -> dict:
+        return client.get(f"/api/bills/{goal['bill_id']}").json()
+
+    def test_moving_payday_to_another_weekday_moves_transfers_to_the_next_new_payday(self, household):
+        goal = created(add_goal(household))
+
+        household.put("/api/settings", json={"budget_anchor_payday": "2026-11-26", "budget_weeks_per_period": 1})
+
+        bill = self.bill(household, goal)
+        assert (bill["anchor_date"], bill["interval_count"], bill["next_due_date"]) == ("2026-12-03", 1, "2026-12-03")
+
+    def test_going_to_every_two_weeks_keeps_the_first_date_when_it_is_still_a_payday(self, household):
+        goal = created(add_goal(household))
+
+        household.put("/api/settings", json={"budget_anchor_payday": "2026-12-04", "budget_weeks_per_period": 2})
+
+        bill = self.bill(household, goal)
+        assert (bill["anchor_date"], bill["interval_count"]) == ("2026-12-04", 2)
+        assert goal_status(household, goal["id"])["per_month"] == "216.67"
+
+    def test_going_to_every_two_weeks_on_the_other_week_moves_to_the_next_payday(self, household):
+        goal = created(add_goal(household))
+
+        household.put("/api/settings", json={"budget_anchor_payday": "2026-11-27", "budget_weeks_per_period": 2})
+
+        assert (self.bill(household, goal)["anchor_date"], self.bill(household, goal)["interval_count"]) == ("2026-12-11", 2)
+
+    def test_saving_the_same_schedule_changes_nothing(self, household):
+        goal = created(add_goal(household))
+
+        household.put("/api/settings", json={"budget_anchor_payday": "2026-12-11", "budget_weeks_per_period": 1})
+
+        assert self.bill(household, goal)["anchor_date"] == "2026-12-04"
+
+    def test_transfers_already_moved_still_count_after_the_payday_changes(self, household):
+        goal = created(add_goal(household))
+        mark(household, goal["bill_id"], "2026-12-04")
+
+        household.put("/api/settings", json={"budget_anchor_payday": "2026-11-26", "budget_weeks_per_period": 1})
+
+        assert goal_status(household, goal["id"])["current_balance"] == "1100.00"
+
+    def test_archived_goals_follow_too_so_restoring_them_is_right(self, household):
+        goal = created(add_goal(household))
+        household.patch(f"/api/savings/{goal['id']}", json={"is_active": False})
+
+        household.put("/api/settings", json={"budget_anchor_payday": "2026-11-26", "budget_weeks_per_period": 1})
+
+        assert self.bill(household, goal)["anchor_date"] == "2026-12-03"
+
+    def test_ordinary_bills_are_left_alone(self, household):
+        rent = household.post(
+            "/api/bills", json={"name": "Rent", "amount": "1000.00", "frequency": "months", "anchor_date": "2026-12-01"}
+        ).json()
+
+        household.put("/api/settings", json={"budget_anchor_payday": "2026-11-26", "budget_weeks_per_period": 2})
+
+        assert household.get(f"/api/bills/{rent['id']}").json()["anchor_date"] == "2026-12-01"

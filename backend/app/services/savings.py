@@ -49,6 +49,36 @@ def _check_date(day: date, today: date) -> None:
         raise InvalidGoal("The date cannot be in the future")
 
 
+def _next_payday(schedule, today: date) -> date:
+    """The first household payday on or after today."""
+    return schedule.paydays_between(today, today + timedelta(days=schedule.period_days - 1))[0]
+
+
+def follow_payday(session: Session, today: date) -> int:
+    """Put every savings transfer back on the household payday schedule after it changes; returns how many moved.
+
+    A transfer whose first date is still a payday keeps it and only takes the new spacing, so its history
+    stays on the calendar. Any other moves to the next payday on or after today. Stored statuses are kept,
+    so transfers already moved still count toward their goal and the bank balance.
+    """
+    schedule = get_settings(session).schedule()
+    weeks = schedule.period_days // 7
+    moved = 0
+    for goal in session.scalars(select(SavingsGoal).where(SavingsGoal.bill_id.is_not(None))):
+        bill = goal.bill
+        aligned = schedule.is_payday(bill.anchor_date)
+        if aligned and bill.frequency is Frequency.WEEKS and bill.interval_count == weeks and bill.until_date is None:
+            continue
+        bill.frequency = Frequency.WEEKS
+        bill.interval_count = weeks
+        bill.until_date = None
+        if not aligned:
+            bill.anchor_date = _next_payday(schedule, today)
+        moved += 1
+    session.commit()
+    return moved
+
+
 def create_goal(session: Session, data: SavingsGoalCreate, today: date) -> SavingsGoal:
     """Add a goal with today's balance, and the bill that moves money into it every household payday.
 
@@ -57,7 +87,7 @@ def create_goal(session: Session, data: SavingsGoalCreate, today: date) -> Savin
     """
     _check_date(data.balance_as_of, today)
     schedule = get_settings(session).schedule()
-    first = schedule.paydays_between(today, today + timedelta(days=schedule.period_days - 1))[0]
+    first = _next_payday(schedule, today)
     goal = SavingsGoal(
         name=data.name,
         target_amount=data.target_amount,

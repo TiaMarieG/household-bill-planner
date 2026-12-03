@@ -124,14 +124,14 @@ export function useHouseholdSettings() {
   });
 }
 
-/** Create or replace the household settings. */
+/** Create or replace the household settings; savings transfers move to the new paydays, so bills refresh too. */
 export function useSaveHouseholdSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body) => apiFetch("/settings", { method: "PUT", body }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings"] });
-      queryClient.invalidateQueries({ queryKey: ["summary"] });
+      refreshAfterBillChange(queryClient);
     },
   });
 }
