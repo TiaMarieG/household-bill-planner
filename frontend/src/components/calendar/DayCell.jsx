@@ -1,4 +1,4 @@
-import { billState } from "../../lib/calendar.js";
+import { occurrenceState } from "../../lib/calendar.js";
 import { formatCompactMoney, formatLongDate, formatMoney } from "../../lib/format.js";
 import { sumMoney } from "../../lib/money.js";
 import AutopayMark from "../AutopayMark.jsx";
@@ -12,7 +12,7 @@ function describeDay(iso, bills, paidPeople, today, inWeek) {
   if (bills.length > 0) {
     details.push(`${bills.length} ${bills.length === 1 ? "bill" : "bills"}`);
     details.push(formatMoney(sumMoney(bills.map((bill) => bill.amount))));
-    const overdue = bills.filter((bill) => billState(bill.status, bill.due_date, today) === "overdue").length;
+    const overdue = bills.filter((bill) => occurrenceState(bill, today) === "overdue").length;
     if (overdue > 0) details.push(`${overdue} overdue`);
   }
   if (paidPeople.length > 0) details.push(`payday for ${paidPeople.join(" and ")}`);
@@ -42,7 +42,7 @@ export default function DayCell({ iso, inMonth, bills, paidPeople, today, inWeek
       </span>
       <span className="day-bills" aria-hidden="true">
         {visible.map((bill) => {
-          const state = billState(bill.status, bill.due_date, today);
+          const state = occurrenceState(bill, today);
           return (
             <span key={bill.bill_id} className={`day-bill bill-${state}`}>
               {state === "overdue" && <StatusIcon state={state} />}

@@ -76,6 +76,14 @@
   cursor: default;
 }
 
+.calendar-main > .week-summary {
+  margin-bottom: 1rem;
+}
+
+.calendar-funds-note {
+  margin: 0 0 0.75rem;
+}
+
 .month-stats {
   display: flex;
   flex-wrap: wrap;
@@ -232,6 +240,13 @@
   color: var(--bar-processing-text);
 }
 
+.day-bill.bill-scheduled {
+  outline: 1px dashed var(--bar-processing);
+  outline-offset: -1px;
+  background: var(--processing-surface);
+  color: var(--processing);
+}
+
 .day-bill.bill-cleared {
   background: var(--day-band);
   color: var(--text-muted);
@@ -384,7 +399,14 @@
     font-size: 0;
   }
 
-  .day-bill.bill-cleared {
+  .day-bill.bill-scheduled {
+  outline: 1px dashed var(--bar-processing);
+  outline-offset: -1px;
+  background: var(--processing-surface);
+  color: var(--processing);
+}
+
+.day-bill.bill-cleared {
     background: var(--text-muted);
     opacity: 0.35;
   }

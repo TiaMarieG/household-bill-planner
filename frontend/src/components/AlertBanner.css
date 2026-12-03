@@ -8,6 +8,11 @@
   color: var(--danger);
 }
 
+.alert-banner.is-upcoming {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
 .alert-banner.is-pending {
   background: var(--processing-surface);
   color: var(--processing);

@@ -82,27 +82,34 @@ export function paydaysBetween(anchorIso, weeksPerPeriod, startIso, endIso) {
   return paydays;
 }
 
-/** Display state for a bill on a given day: cleared, processing, due, or overdue. */
-export function billState(status, dueIso, todayIso) {
+/** Display state for a bill on a given day: cleared, processing, scheduled (autopay not due yet), due, or overdue. */
+export function billState(status, dueIso, todayIso, autopay = false) {
   if (status === "paid_cleared") return "cleared";
   if (status === "paid_pending") return "pending";
-  return dueIso < todayIso ? "overdue" : "due";
+  if (dueIso < todayIso) return "overdue";
+  return autopay && dueIso > todayIso ? "scheduled" : "due";
+}
+
+/** billState for an occurrence from the API. */
+export function occurrenceState(bill, todayIso) {
+  return billState(bill.status, bill.due_date, todayIso, bill.autopay);
 }
 
 export const STATE_LABELS = {
   cleared: "Paid – cleared",
   pending: "Processing",
+  scheduled: "Scheduled",
   due: "Due",
   overdue: "Overdue",
 };
 
-const STATE_ORDER = { overdue: 0, due: 1, pending: 2, cleared: 3 };
+const STATE_ORDER = { overdue: 0, due: 1, scheduled: 2, pending: 3, cleared: 4 };
 
-/** One day's bills, most urgent first (overdue, due, pending, paid), then by name. */
+/** One day's bills, most urgent first (overdue, due, scheduled, processing, paid), then by name. */
 export function sortByUrgency(bills, todayIso) {
   return [...bills].sort(
     (a, b) =>
-      STATE_ORDER[billState(a.status, a.due_date, todayIso)] - STATE_ORDER[billState(b.status, b.due_date, todayIso)] ||
+      STATE_ORDER[occurrenceState(a, todayIso)] - STATE_ORDER[occurrenceState(b, todayIso)] ||
       a.name.localeCompare(b.name)
   );
 }

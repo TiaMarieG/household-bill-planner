@@ -152,8 +152,8 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
           Autopay
         </label>
         <p id={id("autopay-hint")} className="field-hint">
-          Paid automatically from your bank. Each due date starts as “Processing” and never shows as overdue;
-          mark it cleared once the money has left your account.
+          Paid automatically from your bank. Each due date shows as “Scheduled” until the day it's due, then
+          “Processing” until you mark it cleared once the money has left your account. It never shows as overdue.
         </p>
       </div>
 

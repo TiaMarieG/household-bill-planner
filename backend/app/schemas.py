@@ -74,12 +74,17 @@ class OccurrenceRead(BaseModel):
 
 
 class AlertsRead(BaseModel):
-    """Bills that need attention as of today: overdue, due soon, and paid but not yet withdrawn."""
+    """Bills that need attention as of today: overdue, still due this pay period, and processing.
+
+    left_this_period runs from today through period_end, the last day of the current pay period;
+    is_pay_period is false when no household payday is set and period_end is a few days ahead instead.
+    """
 
     today: date
-    due_soon_days: int
+    period_end: date
+    is_pay_period: bool
     overdue: list[OccurrenceRead]
-    due_soon: list[OccurrenceRead]
+    left_this_period: list[OccurrenceRead]
     pending: list[OccurrenceRead]
 
 

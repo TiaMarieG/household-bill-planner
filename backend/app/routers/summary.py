@@ -51,10 +51,14 @@ def delete_balance(balance_id: int, session: SessionDep):
 
 
 @router.get("/summary", response_model=SummaryRead)
-def get_summary(session: SessionDep, windows: Annotated[int, Query(ge=1, le=26)] = 6):
+def get_summary(
+    session: SessionDep,
+    today: Annotated[date, Depends(get_today)],
+    windows: Annotated[int, Query(ge=1, le=26)] = 6,
+):
     """Payday-to-payday windows projected forward from the current balance."""
     try:
-        return summary.build_summary(session, windows)
+        return summary.build_summary(session, windows, today)
     except SettingsNotConfigured:
         raise HTTPException(status.HTTP_409_CONFLICT, "Set up household settings first")
     except balances.NoBalanceRecorded:

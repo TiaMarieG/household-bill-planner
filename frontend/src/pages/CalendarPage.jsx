@@ -1,17 +1,18 @@
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useEarners, useOccurrences, useSummary } from "../api/hooks.js";
+import CalendarWeekFunds from "../components/calendar/CalendarWeekFunds.jsx";
 import CalendarWeeksAhead from "../components/calendar/CalendarWeeksAhead.jsx";
 import DayCell from "../components/calendar/DayCell.jsx";
 import DayPanel from "../components/calendar/DayPanel.jsx";
 import {
   WEEKDAYS,
-  billState,
   gridRange,
   isMonthKey,
   monthGrid,
   monthKeyOf,
   monthLabel,
+  occurrenceState,
   paydaysBetween,
   shiftMonth,
   sortByUrgency,
@@ -64,7 +65,7 @@ function saveWeeksAheadPreference(shown) {
   }
 }
 
-/** Month view of every bill due date, with paydays, a panel for each day, and the weeks ahead beside it. */
+/** Month view of every bill due date, with the week's funds above it, paydays, a panel for each day, and the weeks ahead beside it. */
 export default function CalendarPage() {
   const [params, setParams] = useSearchParams();
   const today = toISODate(new Date());
@@ -86,7 +87,7 @@ export default function CalendarPage() {
 
   const monthBills = (occurrences.data ?? []).filter((bill) => monthKeyOf(bill.due_date) === month);
   const overdueCount = (occurrences.data ?? []).filter(
-    (bill) => billState(bill.status, bill.due_date, today) === "overdue"
+    (bill) => occurrenceState(bill, today) === "overdue"
   ).length;
 
   const go = useCallback(
@@ -147,6 +148,13 @@ export default function CalendarPage() {
             </button>
           </div>
         </header>
+
+        <CalendarWeekFunds
+          summary={summary}
+          today={today}
+          chosenStart={chosenWeek?.start ?? null}
+          explainedElsewhere={showWeeks}
+        />
 
         {occurrences.isSuccess && overdueCount > 0 && (
           <dl className="month-stats">

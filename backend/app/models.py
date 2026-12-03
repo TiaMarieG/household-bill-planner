@@ -64,16 +64,16 @@ class Bill(Base):
         """Build the domain recurrence rule from this bill's stored schedule."""
         return RecurrenceRule(self.frequency, self.anchor_date, self.interval_count, self.until_date)
 
-    def default_status(self) -> BillStatus:
-        """Status of a due date nobody has marked: autopay bills are paid by the bank, so they start as pending."""
-        return BillStatus.PAID_PENDING if self.autopay else BillStatus.UNPAID
+    def default_status(self, due_date: date, today: date) -> BillStatus:
+        """Status of a due date nobody has marked: autopay dates become pending on the day the bank pays them."""
+        return BillStatus.PAID_PENDING if self.autopay and due_date <= today else BillStatus.UNPAID
 
 
 class BillOccurrence(Base):
     """Status (and optional one-off amount) for a single due date of a bill.
 
-    Rows exist only for due dates that differ from the default of unpaid at the bill's
-    normal amount; every other due date is generated from the bill's recurrence rule.
+    Rows exist only for due dates that differ from the bill's default status at its normal amount;
+    every other due date is generated from the bill's recurrence rule.
     """
 
     __tablename__ = "bill_occurrences"

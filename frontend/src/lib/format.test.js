@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCompactMoney, formatDate, formatMoney, parseISODate, toISODate } from "./format.js";
+import { formatCompactMoney, formatDate, formatMoney, formatWholeDollars, parseISODate, toISODate } from "./format.js";
 
 describe("formatMoney", () => {
   it.each([
@@ -29,6 +29,19 @@ describe("dates", () => {
 
   it("formats a short readable date", () => {
     expect(formatDate("2026-11-06")).toBe("Fri, Nov 6");
+  });
+});
+
+describe("formatWholeDollars", () => {
+  it.each([
+    ["1422.97", {}, "$1,423"],
+    ["273.39", {}, "$273"],
+    ["1798.78", { roundDown: true }, "$1,798"],
+    ["-0.40", { roundDown: true }, "-$1"],
+    ["-96.40", { roundDown: true }, "-$97"],
+    ["0.00", { roundDown: true }, "$0"],
+  ])("%s %o is %s", (input, options, expected) => {
+    expect(formatWholeDollars(input, options)).toBe(expected);
   });
 });
 

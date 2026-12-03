@@ -77,7 +77,7 @@ def delete_bill(session: Session, bill_id: int) -> None:
     session.commit()
 
 
-def list_occurrences(session: Session, start: date, end: date) -> list[OccurrenceRead]:
+def list_occurrences(session: Session, start: date, end: date, today: date) -> list[OccurrenceRead]:
     """Every due date of every active bill within start..end, merged with any stored status."""
     bills = list_bills(session)
     stored = {
@@ -93,7 +93,7 @@ def list_occurrences(session: Session, start: date, end: date) -> list[Occurrenc
     results = []
     for bill in bills:
         for due_date in occurrences_between(bill.rule(), start, end):
-            results.append(_to_read(bill, due_date, stored.get((bill.id, due_date))))
+            results.append(_to_read(bill, due_date, stored.get((bill.id, due_date)), today))
     return sorted(results, key=lambda item: (item.due_date, item.name.lower(), item.bill_id))
 
 
@@ -101,15 +101,15 @@ def list_pending_withdrawals(session: Session, since: date, today: date) -> list
     """Payments waiting to leave the bank account.
 
     That is every due date someone marked paid but not yet withdrawn, whatever its date, plus autopay
-    due dates from since through today that nobody has marked: the bank should have paid those by now.
+    due dates from since through today that nobody has marked: the bank pays those on the day they're due.
     """
     rows = session.execute(
         select(Bill, BillOccurrence)
         .join(BillOccurrence.bill)
         .where(Bill.is_active.is_(True), BillOccurrence.status == BillStatus.PAID_PENDING)
     )
-    results = {(bill.id, row.due_date): _to_read(bill, row.due_date, row) for bill, row in rows}
-    for item in list_occurrences(session, since, today):
+    results = {(bill.id, row.due_date): _to_read(bill, row.due_date, row, today) for bill, row in rows}
+    for item in list_occurrences(session, since, today, today):
         if item.autopay and item.status is BillStatus.PAID_PENDING:
             results.setdefault((item.bill_id, item.due_date), item)
     return sorted(results.values(), key=lambda item: (item.due_date, item.name.lower(), item.bill_id))
@@ -121,20 +121,21 @@ def set_occurrence(
     due_date: date,
     status: BillStatus,
     amount_override: Decimal | None,
+    today: date,
 ) -> OccurrenceRead:
     """Record the status (and optional one-off amount) for one due date; the bill's default needs no row."""
     bill = get_bill(session, bill_id)
     if occurrences_between(bill.rule(), due_date, due_date) != [due_date]:
         raise InvalidBillChange(f"{bill.name} is not due on {due_date}")
 
-    if status is bill.default_status() and amount_override is None:
+    if status is bill.default_status(due_date, today) and amount_override is None:
         session.execute(
             delete(BillOccurrence).where(
                 BillOccurrence.bill_id == bill_id, BillOccurrence.due_date == due_date
             )
         )
         session.commit()
-        return _to_read(bill, due_date, None)
+        return _to_read(bill, due_date, None, today)
 
     upsert = (
         insert(BillOccurrence)
@@ -147,10 +148,10 @@ def set_occurrence(
     )
     row = session.scalars(upsert, execution_options={"populate_existing": True}).one()
     session.commit()
-    return _to_read(bill, due_date, row)
+    return _to_read(bill, due_date, row, today)
 
 
-def _to_read(bill: Bill, due_date: date, stored: BillOccurrence | None) -> OccurrenceRead:
+def _to_read(bill: Bill, due_date: date, stored: BillOccurrence | None, today: date) -> OccurrenceRead:
     """Combine a bill's defaults with a stored status row, if there is one."""
     override = stored.amount_override if stored is not None else None
     return OccurrenceRead(
@@ -158,7 +159,7 @@ def _to_read(bill: Bill, due_date: date, stored: BillOccurrence | None) -> Occur
         name=bill.name,
         due_date=due_date,
         amount=override if override is not None else bill.amount,
-        status=stored.status if stored is not None else bill.default_status(),
+        status=stored.status if stored is not None else bill.default_status(due_date, today),
         amount_overridden=override is not None,
         autopay=bill.autopay,
     )

@@ -27,26 +27,31 @@ answers the question that matters on payday: **after this week's bills, what's l
   4 weeks, every 30 days for a prescription, quarterly, yearly, one-time) and anything else
   is "Custom" (every N days, weeks or months). A bill due on the 31st lands on Feb 28, then
   back on Mar 31.
-- **This week, as an equation:** bank balance + expected pay − bills = what's left, shown
-  as "Short by" when it goes negative. Update the balance (on a payday it asks whether that
-  day's pay is already included), enter hours worked per person and week (usual hours count
-  as an estimate until then) or the exact take-home amount for any paycheck (a bonus, holiday
-  pay, a short week), mark bills paid, and see the next six weeks at a glance.
+- **This week, as an equation:** above the calendar, bank balance + expected pay − bills =
+  what's left, shown as "Short by" when it goes negative; it follows whichever week you
+  choose in "Weeks ahead". The Week page is where you update the balance (on a payday it
+  asks whether that day's pay is already included), enter hours worked per person and week
+  (usual hours count as an estimate until then) or the exact take-home amount for any
+  paycheck (a bonus, holiday pay, a short week), mark bills paid, and see the next six weeks
+  at a glance.
 - **Three payment states per due date:** Unpaid, *Processing* (payment sent, money still
   in the account), and Paid – cleared.
-- **Alerts on every page:** a red bar for overdue bills and bills due within 3 days, and
-  a purple one for payments still processing, each with a count and total. It expands to
-  mark bills paid right there, and the browser tab shows how many bills still need paying.
+- **Alerts on every page:** overdue bills (red), the bills left in the current pay period
+  (through the day before the next payday, in a calm grey), and payments still processing
+  (purple), each with a count and total. It expands to mark bills paid right there, and the
+  browser tab shows how many bills still need paying by hand.
 - **Month calendar:** each bill is a bar colored by status (red unpaid, dark red with "!"
   overdue, purple processing, grey once cleared), with its amount when the day has room.
   Paydays, an overdue count when there is one, the most urgent bills first on busy days,
   a "+N more" panel listing everything due that day, and a phone layout with one colored
   stripe per bill. A "Weeks ahead" panel beside it (toggled, and
-  remembered per browser) shows what's left each payday-to-payday week; choosing a week
-  highlights its Friday-to-Thursday days on the grid.
-- **Autopay bills:** marked with a circular-arrows symbol everywhere they appear. Each due
-  date starts as Processing (purple), so it never raises an overdue or due-soon alert;
-  once the date passes it waits under "Processing" until you confirm the money left.
+  remembered per browser) shows pay, bills and what's left for each payday-to-payday week
+  in whole dollars (exact amounts on hover); choosing a week highlights its
+  Friday-to-Thursday days on the grid.
+- **Autopay bills:** marked with a circular-arrows symbol everywhere they appear. Upcoming
+  due dates show as *Scheduled* (a dashed purple outline); on the day it's due a payment
+  turns to Processing (purple) and waits there until you confirm the money left, so autopay
+  never shows as overdue.
 - **Bill management:** add, edit, archive and restore bills, with the next due date and
   the schedule in plain English. Deleting asks for confirmation and offers archiving
   instead, since deletion also erases payment history.
@@ -101,7 +106,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ## Testing
 
-650+ automated tests run in CI on every push.
+680+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in

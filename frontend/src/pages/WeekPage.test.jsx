@@ -103,9 +103,6 @@ function setup({ summaryResponse = { body: summary() }, routes = {} } = {}) {
   return { writes: () => calls.filter((call) => call.method !== "GET"), calls };
 }
 
-const summaryCard = () => screen.getByRole("region", { name: "Week summary" });
-const definition = (term) => within(summaryCard()).getByText(term).nextElementSibling;
-
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 26, 9, 0));
@@ -124,20 +121,11 @@ describe("this week", () => {
     expect(calls.find((call) => call.path === "/summary").query).toEqual({ windows: "13" });
   });
 
-  it("shows the week as an equation", async () => {
+  it("names the week but leaves the funds equation to the calendar", async () => {
     setup();
 
     expect(await screen.findByText("Fri, Nov 20 – Thu, Nov 26")).toBeInTheDocument();
-    expect(definition("Bank balance")).toHaveTextContent("$1,840.27");
-    expect(definition("Expected pay")).toHaveTextContent("$0.00");
-    expect(definition("Bills")).toHaveTextContent("$90.00");
-    expect(definition("Left after bills")).toHaveTextContent("$1,750.27");
-  });
-
-  it("explains money that's still processing", async () => {
-    setup();
-
-    expect(await screen.findByText(/\$25.00 still processing/)).toBeInTheDocument();
+    expect(screen.queryByText("Left after bills")).not.toBeInTheDocument();
   });
 
   it("marks paychecks already in the bank balance and offers no hours editing for them", async () => {
@@ -182,19 +170,12 @@ describe("weeks ahead", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Fri, Nov 27 – Thu, Dec 3" }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Week ahead" })).toBeInTheDocument();
-    expect(definition("Left from last week")).toHaveTextContent("$1,750.27");
-    expect(definition("Expected pay")).toHaveTextContent("$1,422.97");
+    expect(within(screen.getByRole("region", { name: "Bills" })).getByText("Rent")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Paychecks" })).getByText("Sam")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Back to this week" }));
     expect(screen.getByRole("heading", { level: 1, name: "This week" })).toBeInTheDocument();
   });
 
-  it("says Short by for a week that runs out", async () => {
-    setup();
-
-    await userEvent.click(await screen.findByRole("button", { name: "Fri, Dec 4 – Thu, Dec 10" }));
-
-    expect(definition("Short by")).toHaveTextContent("$50.00");
-  });
 });
 
 describe("hours", () => {

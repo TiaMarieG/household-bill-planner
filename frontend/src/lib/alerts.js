@@ -1,16 +1,30 @@
-import { formatMoney } from "./format.js";
+import { formatDate, formatMoney } from "./format.js";
 import { sumMoney } from "./money.js";
 
 export const BASE_TITLE = "Household Bill Planner";
 
-/** Number of bills that still need paying: overdue plus due soon. */
+/** Bills someone still has to pay by hand: overdue, plus non-autopay bills left this pay period. */
 export function urgentCount(alerts) {
-  return alerts.overdue.length + alerts.due_soon.length;
+  return alerts.overdue.length + alerts.left_this_period.filter((item) => !item.autopay).length;
 }
 
 /** Whether there is anything to show at all. */
 export function hasAlerts(alerts) {
-  return urgentCount(alerts) + alerts.pending.length > 0;
+  return alerts.overdue.length + alerts.left_this_period.length + alerts.pending.length > 0;
+}
+
+/** Banner color: red for anything overdue, neutral for bills still to come this period, purple for processing only. */
+export function alertTone(alerts) {
+  if (alerts.overdue.length > 0) return "is-urgent";
+  if (alerts.left_this_period.length > 0) return "is-upcoming";
+  if (alerts.pending.length > 0) return "is-pending";
+  return "is-clear";
+}
+
+/** Heading for the bills still due before the period ends, e.g. "Left this pay period (through Dec 3)". */
+export function leftTitle(alerts) {
+  const through = formatDate(alerts.period_end);
+  return alerts.is_pay_period ? `Left this pay period (through ${through})` : `Due by ${through}`;
 }
 
 /** "1 bill" / "3 bills" style counts. */
@@ -25,9 +39,10 @@ export function alertPhrases(alerts) {
   if (alerts.overdue.length > 0) {
     phrases.push(`${count(alerts.overdue.length, "bill", "bills")} overdue (${total(alerts.overdue)})`);
   }
-  if (alerts.due_soon.length > 0) {
-    const days = count(alerts.due_soon_days, "day", "days");
-    phrases.push(`${count(alerts.due_soon.length, "bill", "bills")} due within ${days} (${total(alerts.due_soon)})`);
+  if (alerts.left_this_period.length > 0) {
+    const bills = count(alerts.left_this_period.length, "bill", "bills");
+    const when = alerts.is_pay_period ? "left this pay period" : `due by ${formatDate(alerts.period_end)}`;
+    phrases.push(`${bills} ${when} (${total(alerts.left_this_period)})`);
   }
   if (alerts.pending.length > 0) {
     phrases.push(

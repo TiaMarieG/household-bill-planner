@@ -9,6 +9,20 @@ export function formatMoney(amount) {
 
 const wholeDollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
+const wholeDollarsDown = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+  roundingMode: "floor",
+});
+
+/** Nearest whole dollar for narrow tables; roundDown never overstates money left, so -$0.40 shows as -$1. */
+export function formatWholeDollars(amount, { roundDown = false } = {}) {
+  const value = Number(amount);
+  if (!Number.isFinite(value)) return "";
+  return (roundDown ? wholeDollarsDown : wholeDollars).format(value);
+}
+
 /** Shorter money for tight spaces: "$1,450" when there are no cents, otherwise "$79.99". */
 export function formatCompactMoney(amount) {
   const full = formatMoney(amount);

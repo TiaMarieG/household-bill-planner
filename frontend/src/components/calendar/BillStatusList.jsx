@@ -1,5 +1,5 @@
 import { useSetBillStatus } from "../../api/hooks.js";
-import { billState, STATE_LABELS } from "../../lib/calendar.js";
+import { STATE_LABELS, occurrenceState } from "../../lib/calendar.js";
 import { formatDate, formatMoney } from "../../lib/format.js";
 import AutopayMark from "../AutopayMark.jsx";
 import StatusControl from "./StatusControl.jsx";
@@ -19,7 +19,7 @@ export default function BillStatusList({ bills, today, showDueDate = false }) {
       )}
       <ul className="bill-status-list">
         {bills.map((bill) => {
-          const state = billState(bill.status, bill.due_date, today);
+          const state = occurrenceState(bill, today);
           const saving =
             setStatus.isPending &&
             setStatus.variables?.occurrence.bill_id === bill.bill_id &&

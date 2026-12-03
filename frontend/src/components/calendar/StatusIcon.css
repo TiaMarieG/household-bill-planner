@@ -8,8 +8,9 @@
   color: var(--success);
 }
 
-.status-pending {
-  color: var(--warning);
+.status-pending,
+.status-scheduled {
+  color: var(--processing);
 }
 
 .status-due {

@@ -23,24 +23,62 @@ def dates(items) -> list[tuple[str, str]]:
     return [(item["name"], item["due_date"]) for item in items]
 
 
+def set_payday(client, anchor="2026-11-27", weeks=1):
+    response = client.put("/api/settings", json={"budget_anchor_payday": anchor, "budget_weeks_per_period": weeks})
+    assert response.status_code == 200, response.text
+
+
 def test_nothing_to_report(client):
     assert alerts(client) == {
         "today": "2026-11-30",
-        "due_soon_days": 3,
+        "period_end": "2026-12-03",
+        "is_pay_period": False,
         "overdue": [],
-        "due_soon": [],
+        "left_this_period": [],
         "pending": [],
     }
 
 
-def test_due_soon_covers_today_through_three_days_ahead(client):
+def test_without_a_payday_the_list_covers_today_through_three_days_ahead(client):
     for name, anchor in [("Today", "2026-11-30"), ("Third day", "2026-12-03"), ("Fourth day", "2026-12-04")]:
         add_bill(client, name, "10.00", anchor)
 
     result = alerts(client)
 
-    assert dates(result["due_soon"]) == [("Today", "2026-11-30"), ("Third day", "2026-12-03")]
+    assert dates(result["left_this_period"]) == [("Today", "2026-11-30"), ("Third day", "2026-12-03")]
     assert result["overdue"] == []
+
+
+def test_left_this_period_runs_from_today_to_the_day_before_the_next_payday(client):
+    set_payday(client)
+    for name, anchor in [("Today", "2026-11-30"), ("Thursday", "2026-12-03"), ("Next payday", "2026-12-04")]:
+        add_bill(client, name, "10.00", anchor)
+
+    result = alerts(client)
+
+    assert (result["period_end"], result["is_pay_period"]) == ("2026-12-03", True)
+    assert dates(result["left_this_period"]) == [("Today", "2026-11-30"), ("Thursday", "2026-12-03")]
+
+
+def test_a_two_week_pay_period_covers_both_weeks(client):
+    set_payday(client, anchor="2026-11-27", weeks=2)
+    add_bill(client, "Second week", "10.00", "2026-12-10")
+    add_bill(client, "Next period", "10.00", "2026-12-11")
+
+    result = alerts(client)
+
+    assert result["period_end"] == "2026-12-10"
+    assert dates(result["left_this_period"]) == [("Second week", "2026-12-10")]
+
+
+def test_on_payday_the_new_period_starts(client):
+    set_payday(client, anchor="2026-11-30")
+    add_bill(client, "Next Sunday", "10.00", "2026-12-06")
+
+    result = alerts(client)
+
+    assert result["period_end"] == "2026-12-06"
+    assert dates(result["left_this_period"]) == [("Next Sunday", "2026-12-06")]
 
 
 def test_overdue_looks_back_sixty_days(client):
@@ -62,10 +100,10 @@ def test_each_missed_due_date_of_a_recurring_bill_is_listed(client):
         ("Gym", "2026-11-16"),
         ("Gym", "2026-11-23"),
     ]
-    assert dates(result["due_soon"]) == [("Gym", "2026-11-30")]
+    assert dates(result["left_this_period"]) == [("Gym", "2026-11-30")]
 
 
-def test_paid_bills_are_not_overdue_or_due_soon(client):
+def test_paid_bills_are_not_overdue_or_left_this_period(client):
     cleared = add_bill(client, "Cleared", "10.00", "2026-11-28")
     pending = add_bill(client, "Pending", "10.00", "2026-12-01")
     set_status(client, cleared, "2026-11-28", "paid_cleared")
@@ -74,7 +112,7 @@ def test_paid_bills_are_not_overdue_or_due_soon(client):
     result = alerts(client)
 
     assert result["overdue"] == []
-    assert result["due_soon"] == []
+    assert result["left_this_period"] == []
     assert dates(result["pending"]) == [("Pending", "2026-12-01")]
 
 
@@ -105,7 +143,7 @@ def test_archived_bills_raise_no_alerts(client):
         assert client.patch(f"/api/bills/{archived['id']}", json={"is_active": False}).status_code == 200
 
     result = alerts(client)
-    assert result["overdue"] == result["due_soon"] == result["pending"] == []
+    assert result["overdue"] == result["left_this_period"] == result["pending"] == []
 
 
 def test_clearing_a_payment_removes_its_alert(client):
@@ -117,4 +155,4 @@ def test_clearing_a_payment_removes_its_alert(client):
 
     result = alerts(client)
     assert result["pending"] == []
-    assert result["due_soon"] == []
+    assert result["left_this_period"] == []

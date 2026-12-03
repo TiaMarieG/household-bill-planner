@@ -4,7 +4,6 @@ import { useEarners, useSummary } from "../api/hooks.js";
 import BillStatusList from "../components/calendar/BillStatusList.jsx";
 import BalanceCard from "../components/week/BalanceCard.jsx";
 import PaycheckList from "../components/week/PaycheckList.jsx";
-import WeekSummary from "../components/week/WeekSummary.jsx";
 import WeeksAhead from "../components/week/WeeksAhead.jsx";
 import { sortByUrgency } from "../lib/calendar.js";
 import { toISODate } from "../lib/format.js";
@@ -12,7 +11,7 @@ import { WEEKS_AHEAD_SHOWN, WINDOWS_FETCHED, currentWindowIndex, formatRange, mi
 import "./WeekPage.css";
 
 
-/** This week's starting balance, expected pay, bills and what's left, plus the weeks ahead. */
+/** This week's paychecks and bills, the bank balance, and the weeks ahead; the funds equation lives on the calendar. */
 export default function WeekPage() {
   const today = toISODate(new Date());
   const summary = useSummary(WINDOWS_FETCHED);
@@ -76,7 +75,6 @@ export default function WeekPage() {
 
   const current = windows[currentIndex];
   const selected = windows.find((window) => window.start === selectedStart) ?? current;
-  const selectedIndex = windows.indexOf(selected);
   const isCurrent = selected === current;
   const containsToday = selected.start <= today && today <= selected.end;
   const upcoming = windows.slice(currentIndex, currentIndex + WEEKS_AHEAD_SHOWN);
@@ -99,8 +97,6 @@ export default function WeekPage() {
 
       <div className="week-layout">
         <div className="week-main">
-          <WeekSummary window={selected} isFirst={selectedIndex === 0} />
-
           <section className="week-card" aria-labelledby="pay-title">
             <h2 id="pay-title">Paychecks</h2>
             <PaycheckList paychecks={selected.paychecks} />

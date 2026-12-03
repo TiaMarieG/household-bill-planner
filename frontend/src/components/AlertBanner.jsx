@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useAlerts } from "../api/hooks.js";
-import { alertPhrases, BASE_TITLE, hasAlerts, pageTitle, urgentCount } from "../lib/alerts.js";
+import { alertPhrases, alertTone, BASE_TITLE, hasAlerts, leftTitle, pageTitle, urgentCount } from "../lib/alerts.js";
 import BillStatusList from "./calendar/BillStatusList.jsx";
 import "./AlertBanner.css";
 
@@ -18,7 +18,7 @@ function AlertGroup({ title, bills, today }) {
   );
 }
 
-/** Bar on every page for overdue bills, bills due soon, and payments still processing; expands to fix them in place. */
+/** Bar on every page for overdue bills, bills left this pay period, and payments still processing; expands to fix them in place. */
 export default function AlertBanner() {
   const alerts = useAlerts();
   const [expanded, setExpanded] = useState(false);
@@ -43,7 +43,7 @@ export default function AlertBanner() {
   const anything = hasAlerts(data);
   if (!anything && !expanded) return null;
 
-  const tone = !anything ? "is-clear" : urgent > 0 ? "is-urgent" : "is-pending";
+  const tone = alertTone(data);
 
   return (
     <section className={`alert-banner ${tone}`} aria-label="Alerts">
@@ -72,11 +72,7 @@ export default function AlertBanner() {
       {expanded && anything && (
         <div id={detailsId} className="alert-details">
           <AlertGroup title="Overdue" bills={data.overdue} today={data.today} />
-          <AlertGroup
-            title={`Due within ${data.due_soon_days} days`}
-            bills={data.due_soon}
-            today={data.today}
-          />
+          <AlertGroup title={leftTitle(data)} bills={data.left_this_period} today={data.today} />
           <AlertGroup title="Processing" bills={data.pending} today={data.today} />
         </div>
       )}

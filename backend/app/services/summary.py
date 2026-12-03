@@ -15,7 +15,7 @@ from app.services.household import get_settings
 OVERDUE_LOOKBACK_DAYS = 60
 
 
-def build_summary(session: Session, window_count: int) -> SummaryRead:
+def build_summary(session: Session, window_count: int, today: date) -> SummaryRead:
     """Project payday-to-payday windows forward from the most recent bank balance."""
     schedule = get_settings(session).schedule()
     balance = latest_balance(session)
@@ -29,7 +29,7 @@ def build_summary(session: Session, window_count: int) -> SummaryRead:
         for paycheck in _paychecks_for(session, earner, first.start, end, balance)
     ]
     paychecks.sort(key=lambda p: (p.payday, p.earner_name.lower(), p.earner_id))
-    occurrences = list_occurrences(session, first.start - timedelta(days=OVERDUE_LOOKBACK_DAYS), end)
+    occurrences = list_occurrences(session, first.start - timedelta(days=OVERDUE_LOOKBACK_DAYS), end, today)
 
     summaries = project_windows(
         schedule,

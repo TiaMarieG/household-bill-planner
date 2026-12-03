@@ -36,7 +36,7 @@ def test_seed_creates_household(db_session):
 def test_first_of_month_is_crowded(db_session):
     seed(db_session, MONDAY)
 
-    due_on_first = list_occurrences(db_session, date(2026, 11, 1), date(2026, 11, 1))
+    due_on_first = list_occurrences(db_session, date(2026, 11, 1), date(2026, 11, 1), MONDAY)
 
     assert len(due_on_first) >= 6
 
@@ -44,7 +44,7 @@ def test_first_of_month_is_crowded(db_session):
 def test_history_has_one_pending_one_overdue_and_the_rest_cleared(db_session):
     seed(db_session, MONDAY)
 
-    past = list_occurrences(db_session, date(2026, 8, 1), MONDAY - timedelta(days=1))
+    past = list_occurrences(db_session, date(2026, 8, 1), MONDAY - timedelta(days=1), MONDAY)
     statuses = [o.status for o in past]
 
     assert statuses.count(BillStatus.PAID_PENDING) == 1
@@ -55,7 +55,7 @@ def test_history_has_one_pending_one_overdue_and_the_rest_cleared(db_session):
 def test_seeded_data_produces_a_summary(db_session):
     seed(db_session, MONDAY)
 
-    summary = build_summary(db_session, window_count=6)
+    summary = build_summary(db_session, window_count=6, today=MONDAY)
 
     assert summary.balance.as_of_date == MONDAY
     assert len(summary.windows) == 6
@@ -86,7 +86,7 @@ def test_reset_replaces_existing_data(db_session):
 def test_seed_works_on_awkward_dates(db_session, today):
     seed(db_session, today)
 
-    assert build_summary(db_session, window_count=3).windows
+    assert build_summary(db_session, window_count=3, today=today).windows
     assert db_session.scalar(select(func.count()).select_from(BillOccurrence)) > 0
 
 

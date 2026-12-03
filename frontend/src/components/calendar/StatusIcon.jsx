@@ -8,6 +8,7 @@ const PATHS = {
       <path d="M8 4.5V8l2.5 1.5" fill="none" strokeWidth="1.75" strokeLinecap="round" />
     </>
   ),
+  scheduled: <circle cx="8" cy="8" r="4" fill="none" strokeWidth="1.75" />,
   due: <circle cx="8" cy="8" r="4" stroke="none" fill="currentColor" />,
   overdue: (
     <>
@@ -17,7 +18,7 @@ const PATHS = {
   ),
 };
 
-/** Small icon whose shape (check, clock, dot, filled alert) distinguishes each bill state without relying on color. */
+/** Small icon whose shape (check, clock, ring, dot, filled alert) distinguishes each bill state without relying on color. */
 export default function StatusIcon({ state }) {
   return (
     <svg

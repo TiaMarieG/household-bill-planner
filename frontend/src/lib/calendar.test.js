@@ -101,6 +101,26 @@ describe("billState", () => {
   ])("%s due %s is %s on Nov 9", (status, due, expected) => {
     expect(billState(status, due, "2026-11-09")).toBe(expected);
   });
+
+  it.each([
+    ["unpaid", "2026-11-20", "scheduled"],
+    ["unpaid", "2026-11-09", "due"],
+    ["unpaid", "2026-11-08", "overdue"],
+    ["paid_pending", "2026-11-20", "pending"],
+  ])("autopay %s due %s is %s on Nov 9", (status, due, expected) => {
+    expect(billState(status, due, "2026-11-09", true)).toBe(expected);
+  });
+});
+
+describe("sortByUrgency", () => {
+  it("puts scheduled autopay after bills that need paying and before processing ones", () => {
+    const bill = (name, status, autopay) => ({ name, status, autopay, due_date: "2026-11-20" });
+    const sorted = sortByUrgency(
+      [bill("Cleared", "paid_cleared", false), bill("Gym", "unpaid", true), bill("Phone", "paid_pending", true), bill("Rent", "unpaid", false)],
+      "2026-11-09"
+    );
+    expect(sorted.map((item) => item.name)).toEqual(["Rent", "Gym", "Phone", "Cleared"]);
+  });
 });
 
 describe("money", () => {

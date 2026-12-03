@@ -49,6 +49,13 @@
   color: var(--processing);
 }
 
+.state-badge.state-scheduled {
+  outline: 1px dashed currentcolor;
+  outline-offset: -1px;
+  background: transparent;
+  color: var(--processing);
+}
+
 .state-badge.state-overdue {
   background: var(--danger-surface);
   color: var(--danger);

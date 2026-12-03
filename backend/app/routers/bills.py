@@ -76,6 +76,7 @@ def delete_bill(bill_id: int, session: SessionDep):
 @router.get("/occurrences", response_model=list[OccurrenceRead])
 def list_occurrences(
     session: SessionDep,
+    today: TodayDep,
     start: Annotated[date, Query()],
     end: Annotated[date, Query()],
 ):
@@ -86,21 +87,21 @@ def list_occurrences(
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"range cannot exceed {MAX_RANGE_DAYS} days"
         )
-    return service.list_occurrences(session, start, end)
+    return service.list_occurrences(session, start, end, today)
 
 
 @router.get("/alerts", response_model=AlertsRead)
 def list_alerts(session: SessionDep, today: TodayDep):
-    """Unpaid bills that are overdue or due within the next few days, and payments not yet withdrawn."""
+    """Unpaid bills that are overdue or still due this pay period, and payments still processing."""
     return alerts.build_alerts(session, today)
 
 
 @router.put("/bills/{bill_id}/occurrences/{due_date}", response_model=OccurrenceRead)
-def set_occurrence(bill_id: int, due_date: date, data: OccurrenceUpdate, session: SessionDep):
+def set_occurrence(bill_id: int, due_date: date, data: OccurrenceUpdate, session: SessionDep, today: TodayDep):
     """Set the status (and optional one-off amount) for one due date of a bill."""
     try:
         return service.set_occurrence(
-            session, bill_id, due_date, data.status, data.amount_override
+            session, bill_id, due_date, data.status, data.amount_override, today
         )
     except service.BillNotFound:
         raise _not_found(bill_id)

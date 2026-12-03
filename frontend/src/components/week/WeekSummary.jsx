@@ -1,14 +1,20 @@
-import { Link } from "react-router";
+import { useId } from "react";
 import { formatMoney } from "../../lib/format.js";
 import { sumMoney } from "../../lib/money.js";
+import "./WeekSummary.css";
 
 /** One week as an equation: starting balance + expected pay − bills = what's left, with notes on what's inside. */
-export default function WeekSummary({ window, isFirst }) {
+export default function WeekSummary({ window, isFirst, title, range }) {
+  const titleId = useId();
   const bills = sumMoney([window.unpaid, window.pending_withdrawal]);
   const short = window.remaining.startsWith("-");
 
   return (
-    <section className="week-card week-summary" aria-label="Week summary">
+    <section className="week-card week-summary" aria-labelledby={titleId}>
+      <header className="week-summary-header">
+        <h2 id={titleId}>{title}</h2>
+        {range && <p className="muted small">{range}</p>}
+      </header>
       <dl className="equation">
         <div>
           <dt>{isFirst ? "Bank balance" : "Left from last week"}</dt>
@@ -38,10 +44,7 @@ export default function WeekSummary({ window, isFirst }) {
         </p>
       )}
       {Number(window.overdue) > 0 && (
-        <p className="summary-note is-overdue">
-          Bills includes {formatMoney(window.overdue)} overdue from earlier weeks.{" "}
-          <Link to="/">See them on the calendar</Link>.
-        </p>
+        <p className="summary-note is-overdue">Bills includes {formatMoney(window.overdue)} overdue from earlier weeks.</p>
       )}
     </section>
   );

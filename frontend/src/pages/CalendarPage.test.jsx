@@ -204,6 +204,24 @@ describe("day panel", () => {
     expect(marks[0].closest(".day-bill")).toHaveTextContent("Gym");
   });
 
+  it("shows upcoming autopay as scheduled rather than due or processing", async () => {
+    const gym = occurrence(8, "Gym", "2026-11-20", "34.99", "unpaid", false, true);
+    const water = occurrence(9, "Water", "2026-11-20", "40.00");
+    setup({ bills: [gym, water] });
+    await screen.findByText("Water");
+
+    const bars = dayButton("Friday, November 20").querySelectorAll(".day-bill");
+    expect([...bars].map((bar) => [bar.textContent.split("$")[0], bar.className])).toEqual([
+      ["Water", "day-bill bill-due"],
+      ["Gym", "day-bill bill-scheduled"],
+    ]);
+    await userEvent.click(dayButton("Friday, November 20"));
+    const panel = screen.getByRole("dialog", { name: "Friday, November 20" });
+    const gymCard = within(panel).getByText("Gym").closest("li");
+    expect(within(gymCard).getByText("Scheduled")).toBeInTheDocument();
+    expect(within(within(panel).getByText("Water").closest("li")).getByText("Due")).toBeInTheDocument();
+  });
+
   it("lists every bill for the day with the day's total", async () => {
     setup();
 
@@ -309,9 +327,11 @@ describe("weeks ahead beside the calendar", () => {
 
   const panel = () => screen.findByRole("region", { name: "Weeks ahead" });
   const loadedPanel = async () => {
-    await screen.findByText("This week");
+    await screen.findByText("This week", { selector: ".this-week" });
     return screen.getByRole("region", { name: "Weeks ahead" });
   };
+  const funds = () => screen.getByRole("region", { name: /^(This week|Week ahead)$/ });
+  const amount = (term) => within(funds()).getByText(term).nextElementSibling;
   const highlighted = () =>
     screen
       .getAllByRole("button", { name: /in the week you chose/ })
@@ -332,10 +352,63 @@ describe("weeks ahead beside the calendar", () => {
 
     const weeks = await loadedPanel();
     expect(within(weeks).queryByText("Starting")).not.toBeInTheDocument();
+    expect(within(weeks).getByRole("columnheader", { name: "Pay" })).toBeInTheDocument();
     expect(within(weeks).getAllByRole("row")).toHaveLength(7);
+    const thisWeek = within(weeks).getByText("This week").closest("tr");
+    expect(within(thisWeek).getByText("$800")).toHaveAttribute("title", "$800.00");
+    expect(within(thisWeek).getByText("$412")).toHaveAttribute("title", "$412.00");
     expect(within(weeks).getByText("This week").closest("tr")).toHaveTextContent("Oct 30 – Nov 5");
     expect(within(weeks).getByText("(short)").closest("tr")).toHaveTextContent("Nov 13 – Nov 19");
     expect(screen.getByRole("button", { name: "Weeks ahead" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("shows this week's funds above the calendar", async () => {
+    weeksSetup();
+
+    await loadedPanel();
+    expect(funds()).toHaveTextContent("Fri, Oct 30 – Thu, Nov 5");
+    expect(amount("Bank balance")).toHaveTextContent("$1,000.00");
+    expect(amount("Expected pay")).toHaveTextContent("$800.00");
+    expect(amount("Bills")).toHaveTextContent("$300.00");
+    expect(amount("Left after bills")).toHaveTextContent("$412.00");
+  });
+
+  it("follows the week you choose, saying when it runs short", async () => {
+    weeksSetup();
+
+    await userEvent.click(within(await loadedPanel()).getByRole("button", { name: /Nov 13 – Thu, Nov 19/ }));
+
+    expect(screen.getByRole("region", { name: "Week ahead" })).toHaveTextContent("Fri, Nov 13 – Thu, Nov 19");
+    expect(amount("Left from last week")).toHaveTextContent("$1,000.00");
+    expect(amount("Short by")).toHaveTextContent("$96.40");
+  });
+
+  it("explains money that's still processing in the week's bills", async () => {
+    const windows = [{ ...WINDOWS[0], unpaid: "275.00", pending_withdrawal: "25.00" }, ...WINDOWS.slice(1)];
+    weeksSetup({ summaryResponse: { body: { balance: {}, windows } } });
+
+    await loadedPanel();
+    expect(amount("Bills")).toHaveTextContent("$300.00");
+    expect(within(funds()).getByText(/\$25.00 still processing/)).toBeInTheDocument();
+  });
+
+  it("keeps showing this week's funds with the weeks-ahead panel hidden", async () => {
+    globalThis.localStorage.setItem("calendar.weeksAhead", "hidden");
+    weeksSetup();
+
+    expect(await screen.findByRole("region", { name: "This week" })).toHaveTextContent("$412.00");
+  });
+
+  it("points to setup above the calendar only while the weeks-ahead panel is hidden", async () => {
+    globalThis.localStorage.setItem("calendar.weeksAhead", "hidden");
+    weeksSetup({ summaryResponse: { status: 409, body: { detail: "Set the household payday first" } } });
+
+    const note = await screen.findByText(/to see what's left this week/);
+    expect(within(note).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+    await userEvent.click(screen.getByRole("button", { name: "Weeks ahead" }));
+
+    expect(await within(await panel()).findByRole("link", { name: "Settings" })).toBeInTheDocument();
+    expect(screen.queryByText(/to see what's left this week/)).not.toBeInTheDocument();
   });
 
   it("highlights the seven days of the week you choose, Friday through Thursday", async () => {

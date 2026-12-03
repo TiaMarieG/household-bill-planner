@@ -1,15 +1,18 @@
 import { useId } from "react";
-import { formatMoney } from "../../lib/format.js";
+import { formatMoney, formatWholeDollars } from "../../lib/format.js";
 import { sumMoney } from "../../lib/money.js";
 import { formatRange, formatShortRange } from "../../lib/week.js";
 import "./WeeksAhead.css";
 
 /**
  * Upcoming payday-to-payday weeks with what's left after bills; short weeks are flagged in red.
- * Choosing a week calls onSelect; compact drops the starting-balance and pay columns for narrow spaces.
+ * Choosing a week calls onSelect; compact drops the starting-balance column and shows whole dollars
+ * (exact amounts on hover) for narrow spaces.
  */
 export default function WeeksAhead({ windows, selectedStart, onSelect, currentStart, hint, compact = false }) {
   const titleId = useId();
+  const money = (amount, options) =>
+    compact ? <span title={formatMoney(amount)}>{formatWholeDollars(amount, options)}</span> : formatMoney(amount);
 
   return (
     <section className="week-card weeks-ahead-card" aria-labelledby={titleId}>
@@ -21,15 +24,13 @@ export default function WeeksAhead({ windows, selectedStart, onSelect, currentSt
             <tr>
               <th scope="col">Week</th>
               {!compact && (
-                <>
-                  <th scope="col" className="numeric hide-narrow">
-                    Starting
-                  </th>
-                  <th scope="col" className="numeric hide-narrow">
-                    Pay in
-                  </th>
-                </>
+                <th scope="col" className="numeric hide-narrow">
+                  Starting
+                </th>
               )}
+              <th scope="col" className={compact ? "numeric" : "numeric hide-narrow"}>
+                {compact ? "Pay" : "Pay in"}
+              </th>
               <th scope="col" className="numeric">
                 Bills
               </th>
@@ -56,15 +57,11 @@ export default function WeeksAhead({ windows, selectedStart, onSelect, currentSt
                     </button>
                     {window.start === currentStart && <span className="this-week">This week</span>}
                   </th>
-                  {!compact && (
-                    <>
-                      <td className="numeric hide-narrow">{formatMoney(window.starting_balance)}</td>
-                      <td className="numeric hide-narrow">{formatMoney(window.incoming)}</td>
-                    </>
-                  )}
-                  <td className="numeric">{formatMoney(sumMoney([window.unpaid, window.pending_withdrawal]))}</td>
+                  {!compact && <td className="numeric hide-narrow">{formatMoney(window.starting_balance)}</td>}
+                  <td className={compact ? "numeric" : "numeric hide-narrow"}>{money(window.incoming)}</td>
+                  <td className="numeric">{money(sumMoney([window.unpaid, window.pending_withdrawal]))}</td>
                   <td className={short ? "numeric is-short" : "numeric"}>
-                    {formatMoney(window.remaining)}
+                    {money(window.remaining, { roundDown: true })}
                     {short && <span className="visually-hidden"> (short)</span>}
                   </td>
                 </tr>
