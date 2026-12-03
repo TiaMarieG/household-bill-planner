@@ -2,13 +2,24 @@ import { useId } from "react";
 import { currentWindowIndex, formatRange } from "../../lib/week.js";
 import PaycheckList from "../week/PaycheckList.jsx";
 
-/** Paychecks for the chosen week (this week when none is chosen), with hours and take-home to adjust. */
-export default function CalendarPaychecks({ summary, today, chosenStart }) {
+/** "This week", "Next week" or "Week ahead" for a budget week, judged against today's date. */
+function weekLabel(window, previous, today) {
+  const contains = (candidate) => candidate && candidate.start <= today && today <= candidate.end;
+  if (contains(window)) return "This week";
+  return contains(previous) ? "Next week" : "Week ahead";
+}
+
+/**
+ * Paychecks for one week, with hours and take-home to adjust. Shows the chosen week, or else the next week
+ * with a paycheck still to come (this week's have usually landed already); its own Earlier / Later buttons
+ * choose the week for the whole calendar through onChoose.
+ */
+export default function CalendarPaychecks({ summary, today, chosenStart, onChoose }) {
   const titleId = useId();
-  const card = (body, range) => (
+  const card = (body, nav) => (
     <section className="week-card paychecks-panel" aria-labelledby={titleId}>
       <h2 id={titleId}>Paychecks</h2>
-      {range && <p className="muted small paychecks-range">{range}</p>}
+      {nav}
       {body}
     </section>
   );
@@ -20,8 +31,51 @@ export default function CalendarPaychecks({ summary, today, chosenStart }) {
 
   const { windows } = summary.data;
   const current = currentWindowIndex(windows, today);
-  const window = windows.find((candidate) => candidate.start === chosenStart) ?? windows[current];
-  if (!window) return card(<p className="muted">Update your bank balance to see this week's paychecks.</p>);
+  if (current === -1) return card(<p className="muted">Update your bank balance to see this week's paychecks.</p>);
 
-  return card(<PaycheckList paychecks={window.paychecks} />, formatRange(window.start, window.end));
+  const upcoming = windows.slice(current);
+  const chosen = upcoming.findIndex((window) => window.start === chosenStart);
+  const nextToCome = upcoming.findIndex((window) => window.paychecks.some((paycheck) => !paycheck.deposited));
+  const index = chosen !== -1 ? chosen : Math.max(nextToCome, 0);
+  const window = upcoming[index];
+  const allLanded = window.paychecks.length > 0 && window.paychecks.every((paycheck) => paycheck.deposited);
+
+  const nav = (
+    <div className="paychecks-nav">
+      <button
+        type="button"
+        className="button button-small"
+        aria-label="Earlier week"
+        disabled={index === 0}
+        onClick={() => onChoose(upcoming[index - 1].start)}
+      >
+        ‹
+      </button>
+      <p className="paychecks-week">
+        <strong>{weekLabel(window, upcoming[index - 1], today)}</strong>
+        <span className="muted small">{formatRange(window.start, window.end)}</span>
+      </p>
+      <button
+        type="button"
+        className="button button-small"
+        aria-label="Later week"
+        disabled={index === upcoming.length - 1}
+        onClick={() => onChoose(upcoming[index + 1].start)}
+      >
+        ›
+      </button>
+    </div>
+  );
+
+  return card(
+    <>
+      <PaycheckList paychecks={window.paychecks} />
+      {allLanded && index < upcoming.length - 1 && (
+        <p className="muted small paychecks-hint">
+          These are already in your bank balance. Use › to set hours or take-home for a later paycheck.
+        </p>
+      )}
+    </>,
+    nav
+  );
 }

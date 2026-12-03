@@ -1,5 +1,21 @@
-.paychecks-range {
-  margin: -0.5rem 0 0.5rem;
+.paychecks-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: -0.25rem 0 0.5rem;
+}
+
+.paychecks-week {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  text-align: center;
+}
+
+.paychecks-hint {
+  margin: 0.5rem 0 0;
 }
 
 .paycheck-list {

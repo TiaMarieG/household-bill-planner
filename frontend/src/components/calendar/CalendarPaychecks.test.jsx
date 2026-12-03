@@ -117,28 +117,59 @@ const paychecks = () => screen.getByRole("region", { name: "Paychecks" });
 const funds = () => screen.getByRole("region", { name: /^(This week|Week ahead)$/ });
 
 describe("paychecks panel", () => {
-  it("opens from the old Week address and shows this week's paychecks", async () => {
+  const takeHomeFields = () => within(paychecks()).queryAllByLabelText("Take-home this check");
+
+  it("opens from the old Week address on the next week with a paycheck still to come", async () => {
     const { calls } = setup();
 
-    await waitFor(() => expect(paychecks()).toHaveTextContent("Fri, Nov 20 – Thu, Nov 26"));
+    await waitFor(() => expect(paychecks()).toHaveTextContent("Next weekFri, Nov 27 – Thu, Dec 3"));
+    expect(takeHomeFields()).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Paychecks" })).toHaveAttribute("aria-pressed", "true");
     expect(calls.find((call) => call.path === "/summary").query).toEqual({ windows: "13" });
   });
 
-  it("marks paychecks already in the bank balance and offers no hours editing for them", async () => {
+  it("goes back to this week, whose paychecks are already in the balance and can't be edited", async () => {
     setup();
+    await waitFor(() => expect(takeHomeFields()).toHaveLength(2));
 
-    await waitFor(() => expect(within(paychecks()).getByText("Already in your bank balance")).toBeInTheDocument());
+    await userEvent.click(within(paychecks()).getByRole("button", { name: "Earlier week" }));
+
+    expect(paychecks()).toHaveTextContent("This weekFri, Nov 20 – Thu, Nov 26");
+    expect(within(paychecks()).getByText("Already in your bank balance")).toBeInTheDocument();
     expect(within(paychecks()).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(paychecks()).toHaveTextContent("Use › to set hours or take-home for a later paycheck.");
+    expect(within(paychecks()).getByRole("button", { name: "Earlier week" })).toBeDisabled();
+  });
+
+  it("moves through weeks on its own and keeps Weeks ahead and the equation in step", async () => {
+    setup();
+    await waitFor(() => expect(takeHomeFields()).toHaveLength(2));
+
+    await userEvent.click(within(paychecks()).getByRole("button", { name: "Later week" }));
+
+    expect(paychecks()).toHaveTextContent("Week aheadFri, Dec 4 – Thu, Dec 10");
+    expect(funds()).toHaveTextContent("Fri, Dec 4 – Thu, Dec 10");
+    expect(screen.getByRole("button", { name: "Fri, Dec 4 – Thu, Dec 10" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(paychecks()).getByRole("button", { name: "Later week" })).toBeDisabled();
+  });
+
+  it("still lets you pick a week with the Weeks ahead panel closed", async () => {
+    globalThis.localStorage.setItem("calendar.weeksAhead", "hidden");
+    setup();
+    await waitFor(() => expect(takeHomeFields()).toHaveLength(2));
+
+    await userEvent.click(within(paychecks()).getByRole("button", { name: "Later week" }));
+
+    expect(paychecks()).toHaveTextContent("Fri, Dec 4 – Thu, Dec 10");
+    expect(funds()).toHaveTextContent("Fri, Dec 4 – Thu, Dec 10");
   });
 
   it("follows the week chosen in Weeks ahead", async () => {
     setup();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Fri, Nov 27 – Thu, Dec 3" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Fri, Dec 4 – Thu, Dec 10" }));
 
-    expect(paychecks()).toHaveTextContent("Fri, Nov 27 – Thu, Dec 3");
-    expect(within(paychecks()).getByText("Sam")).toBeInTheDocument();
+    expect(paychecks()).toHaveTextContent("Fri, Dec 4 – Thu, Dec 10");
     expect(funds()).toHaveAccessibleName("Week ahead");
   });
 

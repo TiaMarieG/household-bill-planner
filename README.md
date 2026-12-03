@@ -32,9 +32,10 @@ answers the question that matters on payday: **after this week's bills, what's l
   choose in "Weeks ahead". Update the balance right there (on a payday it asks whether
   that day's pay is already included).
 - **Everything on one screen:** beside the calendar, toggle panels (each remembered per
-  browser) for the weeks ahead, the chosen week's paychecks (enter hours worked per person
-  and week, which count as an estimate until then, or the exact take-home amount for a
-  bonus, holiday pay or a short week), and the full bill list.
+  browser) for the weeks ahead, paychecks (enter hours worked per person and week, which
+  count as an estimate until then, or the exact take-home amount for a bonus, holiday pay
+  or a short week; it opens on the next paycheck still to come and has its own week
+  buttons), and the full bill list.
 - **Three payment states per due date:** Unpaid, *Processing* (payment sent, money still
   in the account), and Paid – cleared. On the calendar, Alt- or Ctrl-click (Option or ⌘ on
   a Mac) a bill to step it to the next state, with Shift to step back; the change shows

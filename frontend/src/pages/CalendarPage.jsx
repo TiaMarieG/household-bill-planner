@@ -100,7 +100,8 @@ export default function CalendarPage() {
   const setStatus = useSetBillStatus();
   const [announcement, setAnnouncement] = useState("");
   const [pinned, setPinned] = useState(null);
-  const chosenWeek = showWeeks ? (summary.data?.windows.find((window) => window.start === weekParam) ?? null) : null;
+  const weekShown = showWeeks || shown.paychecks;
+  const chosenWeek = weekShown ? (summary.data?.windows.find((window) => window.start === weekParam) ?? null) : null;
   const billsByDate = useMemo(() => byDate(occurrences.data ?? [], today), [occurrences.data, today]);
   const paydays = useMemo(() => paydaysByDate(earners.data ?? [], start, end), [earners.data, start, end]);
 
@@ -122,14 +123,18 @@ export default function CalendarPage() {
     requestAnimationFrame(() => dayRefs.current.get(returnTo)?.focus());
   }, [go, selected]);
 
+  const showWeek = (weekStart) => {
+    const window = summary.data.windows.find((candidate) => candidate.start === weekStart);
+    const visible = windowOverlaps(window, start, end);
+    go({ month: visible ? month : monthKeyOf(window.start), day: visible ? selected : null, week: weekStart });
+  };
+
   const chooseWeek = (weekStart) => {
     if (weekStart === weekParam) {
       go({ day: selected, week: null });
       return;
     }
-    const window = summary.data.windows.find((candidate) => candidate.start === weekStart);
-    const visible = windowOverlaps(window, start, end);
-    go({ month: visible ? month : monthKeyOf(window.start), day: visible ? selected : null, week: weekStart });
+    showWeek(weekStart);
   };
 
   const billsOn = (iso) => {
@@ -293,7 +298,12 @@ export default function CalendarPage() {
           )}
           {shown.paychecks && (
             <div id={`${panelIdPrefix}-paychecks`}>
-              <CalendarPaychecks summary={summary} today={today} chosenStart={chosenWeek?.start ?? null} />
+              <CalendarPaychecks
+                summary={summary}
+                today={today}
+                chosenStart={chosenWeek?.start ?? null}
+                onChoose={showWeek}
+              />
             </div>
           )}
           {shown.bills && (
