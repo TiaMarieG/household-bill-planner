@@ -256,6 +256,11 @@
   color: var(--bar-processing-text);
 }
 
+.day-bill.bill-due.is-savings {
+  background: var(--bar-savings);
+  color: var(--bar-savings-text);
+}
+
 .day-bill.bill-scheduled {
   outline: 1px dashed var(--bar-processing);
   outline-offset: -1px;
@@ -429,7 +434,12 @@
     font-size: 0;
   }
 
-  .day-bill.bill-scheduled {
+  .day-bill.bill-due.is-savings {
+  background: var(--bar-savings);
+  color: var(--bar-savings-text);
+}
+
+.day-bill.bill-scheduled {
   outline: 1px dashed var(--bar-processing);
   outline-offset: -1px;
   background: var(--processing-surface);

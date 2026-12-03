@@ -55,7 +55,7 @@ export default function CalendarWeeksAhead({ summary, today, selectedStart, onSe
       currentStart={windows[current].start}
       selectedStart={selectedStart}
       onSelect={onSelect}
-      hint="Choose a week to highlight its days and see its numbers and paychecks."
+      hint="Out is bills plus savings. Choose a week to highlight its days and see its numbers and paychecks."
     />
   );
 }

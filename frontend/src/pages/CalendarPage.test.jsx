@@ -219,6 +219,20 @@ describe("day panel", () => {
     expect(marks[0].closest(".day-bill")).toHaveTextContent("Gym");
   });
 
+  it("shows savings transfers in their own color until they're moved", async () => {
+    const savings = { ...occurrence(8, "Savings: Vacation", "2026-11-20", "50.00"), savings_goal_id: 2 };
+    const moved = { ...occurrence(9, "Savings: Emergency fund", "2026-11-20", "100.00", "paid_cleared"), savings_goal_id: 1 };
+    setup({ bills: [savings, moved, occurrence(10, "Water", "2026-11-20", "40.00")] });
+    await screen.findByText("Water");
+
+    const bars = [...dayButton("Friday, November 20").querySelectorAll(".day-bill")];
+    expect(bars.map((bar) => [bar.textContent.split("$")[0], bar.className])).toEqual([
+      ["Savings: Vacation", "day-bill bill-due is-savings"],
+      ["Water", "day-bill bill-due"],
+      ["Savings: Emergency fund", "day-bill bill-cleared"],
+    ]);
+  });
+
   it("shows upcoming autopay as scheduled rather than due or processing", async () => {
     const gym = occurrence(8, "Gym", "2026-11-20", "34.99", "unpaid", false, true);
     const water = occurrence(9, "Water", "2026-11-20", "40.00");
@@ -396,6 +410,16 @@ describe("weeks ahead beside the calendar", () => {
     expect(screen.getByRole("region", { name: "Week ahead" })).toHaveTextContent("Fri, Nov 13 – Thu, Nov 19");
     expect(amount("Left from last week")).toHaveTextContent("$1,000.00");
     expect(amount("Short by")).toHaveTextContent("$96.40");
+  });
+
+  it("shows savings transfers as their own line, taken out of the week's bills", async () => {
+    const windows = [{ ...WINDOWS[0], unpaid: "300.00", savings: "100.00" }, ...WINDOWS.slice(1)];
+    weeksSetup({ summaryResponse: { body: { balance: {}, windows } } });
+
+    await loadedPanel();
+    expect(amount("Bills")).toHaveTextContent("$200.00");
+    expect(amount("Savings")).toHaveTextContent("$100.00");
+    expect(amount("Left after bills")).toHaveTextContent("$412.00");
   });
 
   it("explains money that's still processing in the week's bills", async () => {

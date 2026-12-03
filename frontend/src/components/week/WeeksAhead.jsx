@@ -31,8 +31,8 @@ export default function WeeksAhead({ windows, selectedStart, onSelect, currentSt
               <th scope="col" className={compact ? "numeric" : "numeric hide-narrow"}>
                 {compact ? "Pay" : "Pay in"}
               </th>
-              <th scope="col" className="numeric">
-                Bills
+              <th scope="col" className="numeric" title="Bills and savings transfers">
+                Out
               </th>
               <th scope="col" className="numeric">
                 Left

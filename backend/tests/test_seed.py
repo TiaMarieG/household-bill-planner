@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.domain.budget import BillStatus
-from app.models import Bill, BillOccurrence, Debt, User
+from app.models import Bill, BillOccurrence, Debt, SavingsGoal, User
 from app.seed import DEMO_EMAIL, DEMO_PASSWORD, SeedRefused, most_recent_friday, seed
 from app.services import auth
 from app.services.debts import build_overview
@@ -30,7 +30,7 @@ def test_seed_creates_household(db_session):
     counts = seed(db_session, MONDAY)
 
     assert counts["people"] == 2
-    assert counts["bills"] == db_session.scalar(select(func.count()).select_from(Bill)) == 16
+    assert counts["bills"] == db_session.scalar(select(func.count()).select_from(Bill)) == 18
 
 
 def test_first_of_month_is_crowded(db_session):
@@ -76,7 +76,7 @@ def test_reset_replaces_existing_data(db_session):
 
     seed(db_session, MONDAY, reset=True)
 
-    assert db_session.scalar(select(func.count()).select_from(Bill)) == 16
+    assert db_session.scalar(select(func.count()).select_from(Bill)) == 18
 
 
 @pytest.mark.parametrize(
@@ -137,3 +137,14 @@ def test_the_seeded_debts_produce_an_overview_with_the_fee_card_first(db_session
     assert first.name == "Rewards Visa"
     assert all(item.payment_covers_interest for item in result.debts)
     assert result.plans[0].debt_free_on is not None
+
+
+def test_seeds_two_savings_goals_moved_every_payday_from_the_next_one(db_session):
+    seed(db_session, MONDAY)
+
+    goals = db_session.scalars(select(SavingsGoal).order_by(SavingsGoal.name)).all()
+
+    assert [(goal.name, goal.bill.name, goal.bill.anchor_date) for goal in goals] == [
+        ("Emergency fund", "Savings: Emergency fund", date(2026, 11, 13)),
+        ("Vacation", "Savings: Vacation", date(2026, 11, 13)),
+    ]

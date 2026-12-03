@@ -51,7 +51,7 @@ export function useSetBillStatus() {
     },
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey: ["bill-status"] }) > 1) return;
-      for (const key of ["occurrences", "summary", "overdue", "debts"]) {
+      for (const key of ["occurrences", "summary", "overdue", "debts", "savings"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
     },
@@ -67,9 +67,9 @@ export function useOverdue() {
   });
 }
 
-/** Invalidate everything a bill change can affect: the bill list, calendar, weekly summary, overdue count and debts. */
+/** Invalidate everything a bill change can affect: the bill list, calendar, weekly summary, overdue count, debts and savings. */
 function refreshAfterBillChange(queryClient) {
-  for (const key of ["bills", "occurrences", "summary", "overdue", "debts"]) {
+  for (const key of ["bills", "occurrences", "summary", "overdue", "debts", "savings"]) {
     queryClient.invalidateQueries({ queryKey: [key] });
   }
 }
@@ -310,4 +310,35 @@ export function useAddDebtBalance() {
 /** Record a payment made outside the debt's linked bill. */
 export function useAddDebtPayment() {
   return useDebtMutation(({ id, body }) => apiFetch(`/debts/${id}/payments`, { method: "POST", body }));
+}
+
+/** Savings goals with today's balances, totals and archived goals. */
+export function useSavings() {
+  return useQuery({ queryKey: ["savings"], queryFn: ({ signal }) => apiFetch("/savings", { signal }) });
+}
+
+/** A savings write; goals own transfer bills, so the calendar, bills and weekly numbers refresh too. */
+function useSavingsMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => refreshAfterBillChange(queryClient) });
+}
+
+/** Add a savings goal and its every-payday transfer. */
+export function useCreateGoal() {
+  return useSavingsMutation((body) => apiFetch("/savings", { method: "POST", body }));
+}
+
+/** Change a goal, including archiving or restoring it. */
+export function useUpdateGoal() {
+  return useSavingsMutation(({ id, changes }) => apiFetch(`/savings/${id}`, { method: "PATCH", body: changes }));
+}
+
+/** Delete a goal with its history and transfer bill. */
+export function useDeleteGoal() {
+  return useSavingsMutation((id) => apiFetch(`/savings/${id}`, { method: "DELETE" }));
+}
+
+/** Record the balance read off a savings account. */
+export function useAddSavingsBalance() {
+  return useSavingsMutation(({ id, body }) => apiFetch(`/savings/${id}/balances`, { method: "POST", body }));
 }

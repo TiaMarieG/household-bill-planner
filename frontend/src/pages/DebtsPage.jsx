@@ -125,7 +125,7 @@ export default function DebtsPage() {
   const ordered = inPlanOrder(data.debts, plan);
   const linked = new Set([...data.debts, ...data.paid_off].map((debt) => debt.bill_id).filter(Boolean));
   const linkableBills = (debt) =>
-    (bills.data ?? []).filter((bill) => !linked.has(bill.id) || bill.id === debt?.bill_id);
+    (bills.data ?? []).filter((bill) => !bill.savings_goal_id && (!linked.has(bill.id) || bill.id === debt?.bill_id));
   const debt = dialog?.debt;
 
   return (

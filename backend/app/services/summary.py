@@ -1,12 +1,13 @@
 from datetime import date, timedelta
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.domain.budget import BillDue, IncomeDue, budget_window_containing, project_windows
+from app.domain.budget import BillDue, BillStatus, BudgetWindow, IncomeDue, budget_window_containing, project_windows
 from app.domain.pay import PayType, gross_pay, net_pay
 from app.models import BalanceSnapshot, Earner, PaycheckAmount, WorkWeek
-from app.schemas import BalanceRead, PaycheckRead, SummaryRead, WeekHoursRead, WindowRead
+from app.schemas import BalanceRead, OccurrenceRead, PaycheckRead, SummaryRead, WeekHoursRead, WindowRead
 from app.services.balances import latest_balance
 from app.services.bills import OVERDUE_LOOKBACK_DAYS, cleared_since, list_occurrences
 from app.services.earners import list_earners
@@ -59,12 +60,28 @@ def build_summary(session: Session, window_count: int, today: date) -> SummaryRe
                 unpaid=s.unpaid,
                 pending_withdrawal=s.pending_withdrawal,
                 overdue=s.overdue,
+                savings=_savings_due(occurrences, s.window, include_overdue=index == 0),
                 remaining=s.remaining,
                 paychecks=[p for p in paychecks if s.window.contains(p.payday)],
                 bills=[o for o in occurrences if s.window.contains(o.due_date)],
             )
-            for s in summaries
+            for index, s in enumerate(summaries)
         ],
+    )
+
+
+def _savings_due(occurrences: list[OccurrenceRead], window: BudgetWindow, include_overdue: bool) -> Decimal:
+    """Savings transfers still to move by the end of a window; they're part of its bills, shown apart."""
+    return sum(
+        (
+            o.amount
+            for o in occurrences
+            if o.savings_goal_id is not None
+            and o.status is not BillStatus.PAID_CLEARED
+            and o.due_date <= window.end
+            and (include_overdue or o.due_date >= window.start)
+        ),
+        Decimal("0.00"),
     )
 
 

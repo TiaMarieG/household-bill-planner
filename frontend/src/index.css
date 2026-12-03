@@ -18,6 +18,8 @@
   --bar-overdue-text: #ffffff;
   --bar-processing: #6d3fc0;
   --bar-processing-text: #ffffff;
+  --bar-savings: #1e7a46;
+  --bar-savings-text: #ffffff;
   --processing-surface: #f1ebfd;
   --processing: #5b2fa8;
   --day-band: #e3e7ed;
@@ -54,6 +56,8 @@
   --bar-overdue-text: #2a0503;
   --bar-processing: #9a7bf5;
   --bar-processing-text: #170838;
+  --bar-savings: #4cc38a;
+  --bar-savings-text: #04210f;
   --processing-surface: #2a2145;
   --processing: #c8b5ff;
   --day-band: #2d323b;

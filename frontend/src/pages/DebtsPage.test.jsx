@@ -101,6 +101,7 @@ const BILLS = [
   { id: 12, name: "Car payment", is_active: true },
   { id: 13, name: "Student loan", is_active: true },
   { id: 14, name: "Rent", is_active: true },
+  { id: 15, name: "Savings: Emergency fund", is_active: true, savings_goal_id: 1 },
 ];
 
 function setup({ body = overview(), routes = {} } = {}) {

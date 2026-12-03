@@ -10,12 +10,12 @@ beforeEach(() => {
 });
 
 describe("navigation", () => {
-  it("shows the Calendar, Debts and Settings links and marks the current one", async () => {
+  it("shows the Calendar, Debts & Savings and Settings links and marks the current one", async () => {
     renderApp("/settings");
 
     const nav = await screen.findByRole("navigation", { name: "Main" });
     const links = [...nav.querySelectorAll("a")].map((link) => link.textContent);
-    expect(links).toEqual(["Calendar", "Debts", "Settings"]);
+    expect(links).toEqual(["Calendar", "Debts & Savings", "Settings"]);
     expect(nav.querySelector('[aria-current="page"]')).toHaveTextContent("Settings");
   });
 

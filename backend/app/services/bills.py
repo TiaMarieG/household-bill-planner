@@ -178,4 +178,5 @@ def _to_read(bill: Bill, due_date: date, stored: BillOccurrence | None, today: d
         status=stored.status if stored is not None else bill.default_status(due_date, today),
         amount_overridden=override is not None,
         autopay=bill.autopay,
+        savings_goal_id=bill.savings_goal_id,
     )

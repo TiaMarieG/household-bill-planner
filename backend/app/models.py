@@ -57,9 +57,15 @@ class Bill(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
+    savings_goal: Mapped["SavingsGoal | None"] = relationship(back_populates="bill", uselist=False)
     occurrences: Mapped[list["BillOccurrence"]] = relationship(
         back_populates="bill", cascade="all, delete-orphan", passive_deletes=True
     )
+
+    @property
+    def savings_goal_id(self) -> int | None:
+        """The savings goal this bill moves money into each payday, if it is a savings transfer."""
+        return self.savings_goal.id if self.savings_goal is not None else None
 
     def rule(self) -> RecurrenceRule:
         """Build the domain recurrence rule from this bill's stored schedule."""
@@ -386,3 +392,43 @@ class DebtPayment(Base):
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     debt: Mapped[Debt] = relationship(back_populates="payments")
+
+
+class SavingsGoal(Base):
+    """Money set aside each payday toward a goal, moved by a savings-transfer bill made for it."""
+
+    __tablename__ = "savings_goals"
+    __table_args__ = (
+        CheckConstraint("target_amount IS NULL OR target_amount > 0", name="target_amount_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    bill_id: Mapped[int | None] = mapped_column(ForeignKey("bills.id", ondelete="SET NULL"), unique=True)
+    target_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    target_date: Mapped[date | None]
+    is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    bill: Mapped[Bill | None] = relationship(back_populates="savings_goal")
+    balances: Mapped[list["SavingsBalance"]] = relationship(
+        back_populates="goal",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="(SavingsBalance.as_of_date.desc(), SavingsBalance.id.desc())",
+    )
+
+
+class SavingsBalance(Base):
+    """A savings balance read off the account; transfers moved after it are added on top."""
+
+    __tablename__ = "savings_balances"
+    __table_args__ = (CheckConstraint("amount >= 0", name="amount_not_negative"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("savings_goals.id", ondelete="CASCADE"), index=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    as_of_date: Mapped[date]
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    goal: Mapped[SavingsGoal] = relationship(back_populates="balances")

@@ -37,6 +37,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.equation.has-savings {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .equation-result {
   padding-left: 0.75rem;
   border-left: 3px solid var(--success);
@@ -75,7 +79,8 @@
 }
 
 @media (max-width: 560px) {
-  .equation {
+  .equation,
+  .equation.has-savings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

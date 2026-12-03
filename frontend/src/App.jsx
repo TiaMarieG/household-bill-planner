@@ -3,7 +3,7 @@ import { ApiError } from "./api/client.js";
 import { useMe } from "./api/hooks.js";
 import Layout from "./components/Layout.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
-import DebtsPage from "./pages/DebtsPage.jsx";
+import PlanPage from "./pages/PlanPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
@@ -35,7 +35,8 @@ export default function App() {
         <Route index element={<CalendarPage />} />
         <Route path="week" element={<Navigate to="/?open=paychecks" replace />} />
         <Route path="bills" element={<Navigate to="/?open=bills" replace />} />
-        <Route path="debts" element={<DebtsPage />} />
+        <Route path="debts" element={<PlanPage />} />
+        <Route path="savings" element={<Navigate to="/debts?view=savings" replace />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

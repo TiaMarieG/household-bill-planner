@@ -97,6 +97,7 @@ export default function BillsPanel() {
                   <span className="bill-row-name">
                     <span id={`bill-${bill.id}-name`}>{bill.name}</span>
                     {bill.autopay && <AutopayMark />}
+                    {bill.savings_goal_id && <span className="tag">Savings</span>}
                     {!bill.is_active && <span className="tag">Archived</span>}
                   </span>
                   <span className="bill-row-amount">{formatMoney(bill.amount)}</span>

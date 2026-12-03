@@ -5,7 +5,7 @@ import SetupBanner from "./SetupBanner.jsx";
 
 export const NAV_ITEMS = [
   { to: "/", label: "Calendar", end: true },
-  { to: "/debts", label: "Debts" },
+  { to: "/debts", label: "Debts & Savings" },
   { to: "/settings", label: "Settings" },
 ];
 

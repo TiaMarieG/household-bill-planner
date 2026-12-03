@@ -74,7 +74,14 @@ export default function DayCell({
           return (
             <span
               key={bill.bill_id}
-              className={`day-bill bill-${state}${saving ? " is-saving" : ""}`}
+              className={[
+                "day-bill",
+                `bill-${state}`,
+                bill.savings_goal_id && state === "due" && "is-savings",
+                saving && "is-saving",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               data-bill-index={index}
             >
               {state === "overdue" && <StatusIcon state={state} />}

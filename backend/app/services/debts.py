@@ -67,6 +67,8 @@ def _check(session: Session, debt: Debt, today: date) -> None:
     if debt.bill_id is not None:
         if session.get(Bill, debt.bill_id) is None:
             raise InvalidDebt(f"Bill {debt.bill_id} not found")
+        if session.get(Bill, debt.bill_id).savings_goal is not None:
+            raise InvalidDebt("That bill moves money into savings, so it can't pay a debt")
         taken = session.scalar(select(Debt.id).where(Debt.bill_id == debt.bill_id, Debt.id != debt.id))
         if taken is not None:
             raise InvalidDebt("That bill already pays another debt")

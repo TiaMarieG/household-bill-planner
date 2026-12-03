@@ -14,6 +14,7 @@ from app.domain.budget import BillStatus
 from app.domain.pay import PayType
 from app.domain.recurrence import Frequency, occurrences_between
 from app.services.auth import hash_password
+from app.services.savings import bill_name
 from app.domain.debt import DebtKind
 from app.models import (
     BalanceSnapshot,
@@ -24,11 +25,25 @@ from app.models import (
     DebtPayment,
     Earner,
     HouseholdSettings,
+    SavingsBalance,
+    SavingsGoal,
     User,
     WorkWeek,
 )
 
-SEEDED_MODELS = (DebtPayment, DebtBalance, Debt, BillOccurrence, Bill, WorkWeek, Earner, BalanceSnapshot, HouseholdSettings)
+SEEDED_MODELS = (
+    SavingsBalance,
+    SavingsGoal,
+    DebtPayment,
+    DebtBalance,
+    Debt,
+    BillOccurrence,
+    Bill,
+    WorkWeek,
+    Earner,
+    BalanceSnapshot,
+    HouseholdSettings,
+)
 FRIDAY = 4
 HISTORY_MONTHS = 3
 
@@ -154,6 +169,31 @@ def _debts(bills: list[Bill], today: date) -> list[Debt]:
     return debts
 
 
+def _savings_goals(payday: date, today: date) -> list[SavingsGoal]:
+    """Fake goals moved into savings every payday from the next one: an emergency fund and a vacation."""
+    first = payday if payday >= today else payday + timedelta(days=7)
+    specs = [
+        ("Emergency fund", "100.00", "1250.00", "5000.00", None),
+        ("Vacation", "50.00", "320.00", "2000.00", (today + relativedelta(months=8)).replace(day=1)),
+    ]
+    goals = []
+    for name, per_payday, balance, target, target_date in specs:
+        goal = SavingsGoal(
+            name=name,
+            target_amount=Decimal(target),
+            target_date=target_date,
+            bill=Bill(
+                name=bill_name(name),
+                amount=Decimal(per_payday),
+                frequency=Frequency.WEEKS,
+                anchor_date=first,
+            ),
+        )
+        goal.balances.append(SavingsBalance(amount=Decimal(balance), as_of_date=today - timedelta(days=3)))
+        goals.append(goal)
+    return goals
+
+
 def ensure_demo_user(session: Session) -> None:
     """Add the sample sign-in account if it doesn't exist yet; real accounts are never touched."""
     exists = session.scalar(select(User.id).where(User.email == DEMO_EMAIL))
@@ -199,6 +239,8 @@ def seed(session: Session, today: date, reset: bool = False) -> dict[str, int]:
     people[1].work_weeks.append(WorkWeek(week_start=last_full_week, hours=Decimal("32")))
     _mark_history(bills, today)
     session.add_all(_debts(bills, today))
+    goals = _savings_goals(payday, today)
+    session.add_all(goals)
 
     ensure_demo_user(session)
     session.add(
@@ -211,7 +253,7 @@ def seed(session: Session, today: date, reset: bool = False) -> dict[str, int]:
     session.commit()
     return {
         "people": len(people),
-        "bills": len(bills),
+        "bills": len(bills) + len(goals),
         "payment_records": sum(len(bill.occurrences) for bill in bills),
     }
 

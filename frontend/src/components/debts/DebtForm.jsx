@@ -1,16 +1,7 @@
 import { useId, useState } from "react";
 import { MONTHS, debtPayload, emptyDebtForm, formFromDebt, validateDebt } from "../../lib/debts.js";
 import Field from "../Field.jsx";
-
-/** A text field with a "$" in front, for money. */
-function MoneyInput({ value, onChange, ...props }) {
-  return (
-    <div className="input-prefix">
-      <span aria-hidden="true">$</span>
-      <input {...props} type="text" inputMode="decimal" value={value} onChange={onChange} />
-    </div>
-  );
-}
+import MoneyInput from "../MoneyInput.jsx";
 
 /**
  * Add or edit a debt. Card-only fields (annual fee, credit limit) show for cards, and the payments-start

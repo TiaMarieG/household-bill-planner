@@ -21,6 +21,8 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ![Debts tab: totals, two payoff orders compared with $100 extra a month, and the fee card first in line](docs/screenshots/debts-light.png)
 
+![Savings goals with what moves in each payday, progress to each target and when it gets there](docs/screenshots/savings-light.png)
+
 ## Features
 
 **Built**
@@ -48,10 +50,10 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **Month calendar:** each bill is a bar colored by status (red unpaid, dark red with "!"
   overdue, purple processing, grey once cleared), with its amount when the day has room.
   Paydays, an overdue count covering every month (with the total; one click jumps to the
-  oldest overdue bill), the most urgent bills first on busy days,
+  oldest overdue bill), the most urgent bills first on busy days, savings transfers in green,
   a "+N more" panel listing everything due that day, and a phone layout with one colored
   stripe per bill. A "Weeks ahead" panel beside it (toggled, and
-  remembered per browser) shows pay, bills and what's left for each payday-to-payday week
+  remembered per browser) shows pay, money out (bills and savings) and what's left for each payday-to-payday week
   in whole dollars (exact amounts on hover); choosing a week highlights its
   Friday-to-Thursday days on the grid.
 - **Autopay bills:** marked with a circular-arrows symbol everywhere they appear. Upcoming
@@ -75,7 +77,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **Private sign-in:** each person has their own account (created from the command line;
   there is no public sign-up), stays signed in for 30 days, and can change their password
   or sign out from Settings.
-- **Debt tracking** ([design](docs/DEBTS.md)): a Debts tab for credit cards and loans. Each
+- **Debt tracking** ([design](docs/DEBTS.md)): credit cards and loans, on the Debts & Savings tab. Each
   links to the bill that pays it, so marking that bill paid counts as a payment; the
   balance comes from monthly statements minus payments since (loans add estimated
   interest). Debts are listed in payoff order, with the reason for each place: cards
@@ -84,6 +86,13 @@ answers the question that matters on payday: **after this week's bills, what's l
   to compare both orders' total interest, fees and debt-free month. Each debt shows its
   payment, payoff month, interest over the next year, how much of a card's limit is in
   use, and warnings when a payment doesn't cover the interest or a statement is old.
+
+- **Savings goals:** an emergency fund, a vacation, anything, each with an amount moved
+  from checking every payday. That transfer appears on the calendar as a green bar on each
+  payday and in each week's equation as "− Savings", so it comes out of what's left like a
+  bill. Marking it moved adds it to the goal; each goal shows its balance, progress to an
+  optional target, the month it gets there, and what each payday would need to be to hit
+  a target date.
 
 **Planned**
 

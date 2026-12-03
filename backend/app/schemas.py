@@ -59,6 +59,7 @@ class BillRead(BaseModel):
     until_date: date | None
     is_active: bool
     autopay: bool
+    savings_goal_id: int | None = None
     next_due_date: date | None = None
 
 
@@ -72,6 +73,7 @@ class OccurrenceRead(BaseModel):
     status: BillStatus
     amount_overridden: bool
     autopay: bool
+    savings_goal_id: int | None = None
 
 
 class OccurrenceUpdate(BaseModel):
@@ -249,6 +251,7 @@ class WindowRead(BaseModel):
     unpaid: Decimal
     pending_withdrawal: Decimal
     overdue: Decimal
+    savings: Decimal = Decimal("0.00")
     remaining: Decimal
     paychecks: list[PaycheckRead]
     bills: list[OccurrenceRead]
@@ -437,3 +440,71 @@ class DebtOverviewRead(BaseModel):
     totals: DebtTotalsRead
     plans: list[PayoffPlanRead]
     paid_off: list[DebtRead]
+
+
+class SavingsGoalCreate(BaseModel):
+    """A new savings goal: what goes in each payday, today's balance, and an optional target."""
+
+    name: BillName
+    per_payday: Money
+    balance: Balance
+    balance_as_of: date
+    target_amount: Money | None = None
+    target_date: date | None = None
+
+
+class SavingsGoalUpdate(BaseModel):
+    """Fields that can be changed on a goal; null clears the target, and is_active archives it."""
+
+    name: BillName | None = None
+    per_payday: Money | None = None
+    target_amount: Money | None = None
+    target_date: date | None = None
+    is_active: bool | None = None
+
+
+class SavingsBalanceCreate(BaseModel):
+    """A balance read off the savings account."""
+
+    amount: Balance
+    as_of_date: date
+
+
+class SavingsGoalStatus(BaseModel):
+    """A goal with today's balance and how it's going.
+
+    current_balance is the latest balance entered plus transfers marked Paid – cleared after it.
+    reaches_target_on is the payday the target is met at the current amount; per_payday_to_hit_date
+    is what each payday would need to be to meet the target by target_date.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    is_active: bool
+    bill_id: int | None
+    bill_name: str | None
+    per_payday: Decimal | None
+    per_month: Decimal | None
+    next_transfer_on: date | None
+    statement_balance: Decimal
+    statement_date: date
+    moved_since_statement: Decimal
+    current_balance: Decimal
+    target_amount: Decimal | None
+    target_date: date | None
+    progress_percent: Decimal | None
+    reaches_target_on: date | None
+    per_payday_to_hit_date: Decimal | None
+    on_track: bool | None
+
+
+class SavingsOverviewRead(BaseModel):
+    """Active goals with totals, and archived ones."""
+
+    goals: list[SavingsGoalStatus]
+    archived: list[SavingsGoalStatus]
+    total_saved: Decimal
+    per_payday: Decimal
+    per_month: Decimal

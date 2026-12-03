@@ -1,12 +1,14 @@
 import { useId } from "react";
 import { formatMoney } from "../../lib/format.js";
-import { sumMoney } from "../../lib/money.js";
+import { sumMoney, toCents } from "../../lib/money.js";
 import "./WeekSummary.css";
 
-/** One week as an equation: starting balance + expected pay − bills = what's left, with notes on what's inside. */
+/** One week as an equation: starting balance + expected pay − bills − savings = what's left, with notes on what's inside. */
 export default function WeekSummary({ window, isFirst, title, range, balanceNote, action }) {
   const titleId = useId();
-  const bills = sumMoney([window.unpaid, window.pending_withdrawal]);
+  const savings = window.savings ?? "0.00";
+  const hasSavings = Number(savings) > 0;
+  const bills = ((toCents(sumMoney([window.unpaid, window.pending_withdrawal])) - toCents(savings)) / 100).toFixed(2);
   const short = window.remaining.startsWith("-");
 
   return (
@@ -16,7 +18,7 @@ export default function WeekSummary({ window, isFirst, title, range, balanceNote
         {range && <p className="muted small">{range}</p>}
         {action && <div className="week-summary-action">{action}</div>}
       </header>
-      <dl className="equation">
+      <dl className={hasSavings ? "equation has-savings" : "equation"}>
         <div>
           <dt>{isFirst ? "Bank balance" : "Left from last week"}</dt>
           <dd>{formatMoney(window.starting_balance)}</dd>
@@ -33,6 +35,14 @@ export default function WeekSummary({ window, isFirst, title, range, balanceNote
           </dt>
           <dd>{formatMoney(bills)}</dd>
         </div>
+        {hasSavings && (
+          <div>
+            <dt>
+              <span aria-hidden="true">− </span>Savings
+            </dt>
+            <dd>{formatMoney(savings)}</dd>
+          </div>
+        )}
         <div className={short ? "equation-result is-short" : "equation-result"}>
           <dt>{short ? "Short by" : "Left after bills"}</dt>
           <dd>{formatMoney(window.remaining.replace(/^-/, ""))}</dd>
