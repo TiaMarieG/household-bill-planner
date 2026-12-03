@@ -14,9 +14,21 @@ from app.domain.budget import BillStatus
 from app.domain.pay import PayType
 from app.domain.recurrence import Frequency, occurrences_between
 from app.services.auth import hash_password
-from app.models import BalanceSnapshot, Bill, BillOccurrence, Earner, HouseholdSettings, User, WorkWeek
+from app.domain.debt import DebtKind
+from app.models import (
+    BalanceSnapshot,
+    Bill,
+    BillOccurrence,
+    Debt,
+    DebtBalance,
+    DebtPayment,
+    Earner,
+    HouseholdSettings,
+    User,
+    WorkWeek,
+)
 
-SEEDED_MODELS = (BillOccurrence, Bill, WorkWeek, Earner, BalanceSnapshot, HouseholdSettings)
+SEEDED_MODELS = (DebtPayment, DebtBalance, Debt, BillOccurrence, Bill, WorkWeek, Earner, BalanceSnapshot, HouseholdSettings)
 FRIDAY = 4
 HISTORY_MONTHS = 3
 
@@ -31,6 +43,7 @@ MONTHLY_BILLS = [
     ("Car insurance", "142.00", 15, False),
     ("Gym", "34.99", 15, True),
     ("Credit card minimum", "65.00", 22, False),
+    ("Store card minimum", "35.00", 25, False),
     ("Student loan", "210.00", 28, False),
 ]
 
@@ -120,6 +133,27 @@ def _mark_history(bills: list[Bill], today: date) -> None:
             bill.occurrences.append(BillOccurrence(due_date=due, status=BillStatus.PAID_CLEARED))
 
 
+def _debts(bills: list[Bill], today: date) -> list[Debt]:
+    """Fake debts paid by the matching bills: a fee card due soon, a store card, a car loan and a student loan."""
+    by_name = {bill.name: bill for bill in bills}
+    statement_date = today - timedelta(days=12)
+    fee_month = (today + relativedelta(months=3)).month
+    specs = [
+        ("Rewards Visa", DebtKind.CREDIT_CARD, "27.99", "2140.00", "Credit card minimum",
+         {"annual_fee": Decimal("95.00"), "annual_fee_month": fee_month, "credit_limit": Decimal("6000.00")}),
+        ("Store card", DebtKind.CREDIT_CARD, "29.99", "418.36", "Store card minimum",
+         {"credit_limit": Decimal("1500.00")}),
+        ("Car loan", DebtKind.LOAN, "4.90", "14820.55", "Car payment", {"original_balance": Decimal("24000.00")}),
+        ("Student loan", DebtKind.LOAN, "6.80", "18400.00", "Student loan", {"original_balance": Decimal("21000.00")}),
+    ]
+    debts = []
+    for name, kind, apr, balance, bill_name, extra in specs:
+        debt = Debt(name=name, kind=kind, apr=Decimal(apr), bill=by_name[bill_name], **extra)
+        debt.balances.append(DebtBalance(amount=Decimal(balance), as_of_date=statement_date))
+        debts.append(debt)
+    return debts
+
+
 def ensure_demo_user(session: Session) -> None:
     """Add the sample sign-in account if it doesn't exist yet; real accounts are never touched."""
     exists = session.scalar(select(User.id).where(User.email == DEMO_EMAIL))
@@ -164,6 +198,7 @@ def seed(session: Session, today: date, reset: bool = False) -> dict[str, int]:
     people[0].work_weeks.append(WorkWeek(week_start=last_full_week, hours=Decimal("44.5")))
     people[1].work_weeks.append(WorkWeek(week_start=last_full_week, hours=Decimal("32")))
     _mark_history(bills, today)
+    session.add_all(_debts(bills, today))
 
     ensure_demo_user(session)
     session.add(

@@ -76,11 +76,13 @@ answers the question that matters on payday: **after this week's bills, what's l
   there is no public sign-up), stays signed in for 30 days, and can change their password
   or sign out from Settings.
 
-**Planned**
+**In progress**
 
-- Detailed debt tracking
-- A payoff planner comparing strategies (highest interest first vs smallest balance
-  first), with payoff dates, total interest, and the effect of paying extra
+- **Debt tracking** ([design](docs/DEBTS.md)): the data, balances, payoff math and API are
+  built; the Debts tab is next. Each card or loan links to the bill that pays it, its
+  balance comes from monthly statements minus payments since, and the payoff order puts
+  cards with an annual fee first, then the smallest balance (or highest APR), comparing
+  total interest, fees and debt-free date with any extra money each month.
 
 ## Engineering highlights
 
@@ -109,12 +111,16 @@ answers the question that matters on payday: **after this week's bills, what's l
   passwords lock that email for 15 minutes; and unknown emails get the same answer and
   timing as wrong passwords. A test walks the API's route list and fails if any private
   route answers without a sign-in, so a new route can't be left open by accident.
+- **Payoff math is simulated, not approximated.** Month by month: interest, a card's
+  annual fee in its fee month, each debt's own payment, then freed-up money rolled into
+  the next debt in order. A test pins down a non-obvious result: with two debts and no
+  extra money, the payoff order changes nothing.
 - **Accessible by default:** WCAG AA contrast in both themes, status shown by icon shape
   and text rather than color alone, and keyboard and screen-reader support throughout.
 
 ## Testing
 
-680+ automated tests run in CI on every push.
+760+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in

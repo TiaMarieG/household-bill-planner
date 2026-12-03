@@ -1,0 +1,91 @@
+# Debt tracking
+
+How the Debts feature works and why it was built this way. Credit cards and loans are
+tracked alongside the bills that pay them, and the app suggests which debt to pay off
+first.
+
+## Decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| How debts relate to bills | A debt can link to the bill that pays it | No double entry: marking that bill Paid – cleared counts as a payment |
+| Where the balance comes from | The latest statement, entered monthly | Statements are the truth; the app estimates in between |
+| Whose debt | Not tracked | Everything is the household's |
+| Payoff order | Fee cards first, then **smallest balance** (default) or **highest APR** | Clear and close cards with an annual fee before the fee posts |
+| Promo (0%) APRs | Not in v1 | None today; easy to add later |
+| Where it lives | Its own Debts tab | Debt is a months-to-years view; the calendar is about this week's cash |
+
+## What is stored
+
+- **Debt:** name, kind (credit card or loan), APR. Cards can add an annual fee with the
+  month it posts, and a credit limit. Optional: original balance (for a progress bar),
+  the linked bill, the date payments start (a student loan in its grace period), and the
+  dates it was paid off and closed. No account numbers are ever stored.
+- **Statement balance:** amount and date, one per statement, kept as history.
+- **Extra payment:** amount and date, for lump sums or a debt with no bill.
+
+The database enforces the rules too: APR between 0 and 100, a fee always has a month,
+loans can't have a fee or credit limit, and a bill can pay only one debt.
+
+## Today's balance
+
+The newest statement, minus payments recorded after it was entered:
+
+- the linked bill's due dates marked Paid – cleared after the statement (using a one-off
+  amount if the bill has one), and
+- extra payments logged after the statement.
+
+Loans also add interest since the statement, estimated as
+`statement × APR ÷ 365 × days` and shown as "≈". Cards don't, because new purchases
+aren't tracked; their balance reads "statement minus payments since". A statement older
+than 45 days is flagged.
+
+Entering a new statement starts the count again, the same rule the bank balance uses: log
+payments as they happen, and the next statement replaces the estimate.
+
+## Projections
+
+- **Monthly payment:** the linked bill's amount averaged per month (every 2 weeks ×
+  52 ÷ 12 ÷ 2, and so on). No bill, or an archived or one-time bill, means no payment.
+- **Payoff date and interest:** a month-by-month simulation. Each month interest is
+  added at APR ÷ 12, a card's annual fee is added in its fee month while it still has a
+  balance, then the payment is applied. A debt whose payment never covers its interest
+  is flagged as never paying off.
+- **Clearing a fee card before its fee:** the monthly payment that pays the balance off in
+  the months left before the fee month (the standard loan payment formula).
+
+## Payoff order
+
+1. Cards with an annual fee, soonest fee first.
+2. Everything else, by smallest balance (default) or highest APR.
+3. Debts not yet in repayment, last.
+
+Both orders are simulated together: every debt gets its own payment, and money freed by a
+paid-off debt, plus any extra per month, goes to the first unpaid debt in the order. A
+paid-off card is assumed closed, so its fee stops. The overview reports total interest,
+total fees, each debt's payoff month and the debt-free date for both orders.
+
+**Why extra money matters:** with no extra, each debt is paid only by its own payment
+until one is paid off. With two debts, or when the first payoffs come late, both orders
+can end up identical. Adding even $100 a month makes the difference between them visible.
+
+## API
+
+All under `/api/debts`, signed-in only.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/overview?extra=` | Open debts with today's status, totals, both orders, paid-off debts |
+| POST | `/` | Add a debt with its latest statement balance |
+| GET, PATCH, DELETE | `/{id}` | Read, change (including paid off / closed), delete |
+| GET, POST | `/{id}/balances` | Statement history, add a statement |
+| DELETE | `/{id}/balances/{balance_id}` | Remove a mistake (not the last one) |
+| GET, POST | `/{id}/payments` | Extra payments, log one |
+| DELETE | `/{id}/payments/{payment_id}` | Remove a mistake |
+
+## Not yet
+
+- A balance history chart.
+- Suggesting an extra amount from the weekly "Left after bills".
+- Promo APRs and balance transfers.
+- Variable-rate loans (the APR can be edited by hand when it changes).

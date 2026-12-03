@@ -4,10 +4,11 @@ import pytest
 from sqlalchemy import func, select
 
 from app.domain.budget import BillStatus
-from app.models import Bill, BillOccurrence, User
+from app.models import Bill, BillOccurrence, Debt, User
 from app.seed import DEMO_EMAIL, DEMO_PASSWORD, SeedRefused, most_recent_friday, seed
 from app.services import auth
 from app.services.alerts import build_alerts
+from app.services.debts import build_overview
 from app.services.bills import list_occurrences
 from app.services.summary import build_summary
 
@@ -30,7 +31,7 @@ def test_seed_creates_household(db_session):
     counts = seed(db_session, MONDAY)
 
     assert counts["people"] == 2
-    assert counts["bills"] == db_session.scalar(select(func.count()).select_from(Bill)) == 15
+    assert counts["bills"] == db_session.scalar(select(func.count()).select_from(Bill)) == 16
 
 
 def test_first_of_month_is_crowded(db_session):
@@ -76,7 +77,7 @@ def test_reset_replaces_existing_data(db_session):
 
     seed(db_session, MONDAY, reset=True)
 
-    assert db_session.scalar(select(func.count()).select_from(Bill)) == 15
+    assert db_session.scalar(select(func.count()).select_from(Bill)) == 16
 
 
 @pytest.mark.parametrize(
@@ -112,3 +113,28 @@ def test_sample_data_always_shows_one_overdue_manual_bill_and_some_autopay(db_se
     assert alerts.overdue[0].autopay is False
     autopay = db_session.scalars(select(Bill.name).where(Bill.autopay.is_(True)).order_by(Bill.name)).all()
     assert autopay == ["Gym", "Internet", "Phone plan", "Streaming bundle"]
+
+
+def test_seeds_four_debts_each_paid_by_its_bill(db_session):
+    seed(db_session, MONDAY)
+
+    debts = db_session.scalars(select(Debt).order_by(Debt.name)).all()
+
+    assert [(debt.name, debt.bill.name) for debt in debts] == [
+        ("Car loan", "Car payment"),
+        ("Rewards Visa", "Credit card minimum"),
+        ("Store card", "Store card minimum"),
+        ("Student loan", "Student loan"),
+    ]
+    assert all(len(debt.balances) == 1 for debt in debts)
+
+
+def test_the_seeded_debts_produce_an_overview_with_the_fee_card_first(db_session):
+    seed(db_session, MONDAY)
+
+    result = build_overview(db_session, MONDAY)
+
+    first = next(item for item in result.debts if item.id == result.plans[0].debt_ids[0])
+    assert first.name == "Rewards Visa"
+    assert all(item.payment_covers_interest for item in result.debts)
+    assert result.plans[0].debt_free_on is not None

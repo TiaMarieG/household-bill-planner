@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.domain.budget import BillStatus
+from app.domain.debt import DebtKind, PayoffOrder
 from app.domain.pay import PayType
 from app.domain.recurrence import Frequency
 
@@ -300,3 +301,154 @@ class PasswordChange(BaseModel):
 
     current_password: str = Field(min_length=1, max_length=1024)
     new_password: str = Field(min_length=1, max_length=1024)
+
+
+Apr = Annotated[Decimal, Field(ge=0, le=100, max_digits=5, decimal_places=2)]
+Balance = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+FeeMonth = Annotated[int, Field(ge=1, le=12)]
+
+
+class DebtCreate(BaseModel):
+    """A new debt with the balance from its latest statement."""
+
+    name: BillName
+    kind: DebtKind
+    apr: Apr
+    balance: Balance
+    balance_as_of: date
+    annual_fee: Money | None = None
+    annual_fee_month: FeeMonth | None = None
+    credit_limit: Money | None = None
+    original_balance: Money | None = None
+    bill_id: int | None = None
+    payments_start: date | None = None
+
+
+class DebtUpdate(BaseModel):
+    """Fields that can be changed on a debt; omitted fields stay as they are, and null clears optional ones."""
+
+    name: BillName | None = None
+    kind: DebtKind | None = None
+    apr: Apr | None = None
+    annual_fee: Money | None = None
+    annual_fee_month: FeeMonth | None = None
+    credit_limit: Money | None = None
+    original_balance: Money | None = None
+    bill_id: int | None = None
+    payments_start: date | None = None
+    paid_off_on: date | None = None
+    closed_on: date | None = None
+
+
+class DebtBalanceCreate(BaseModel):
+    """A balance read off a statement."""
+
+    amount: Balance
+    as_of_date: date
+
+
+class DebtBalanceRead(BaseModel):
+    """A stored statement balance."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    amount: Decimal
+    as_of_date: date
+    recorded_at: datetime
+
+
+class DebtPaymentCreate(BaseModel):
+    """A payment made outside the linked bill."""
+
+    amount: Money
+    paid_on: date
+
+
+class DebtPaymentRead(BaseModel):
+    """A stored payment made outside the linked bill."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    amount: Decimal
+    paid_on: date
+    recorded_at: datetime
+
+
+class DebtRead(BaseModel):
+    """A debt as stored, without anything calculated."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    kind: DebtKind
+    apr: Decimal
+    annual_fee: Decimal | None
+    annual_fee_month: int | None
+    credit_limit: Decimal | None
+    original_balance: Decimal | None
+    bill_id: int | None
+    payments_start: date | None
+    paid_off_on: date | None
+    closed_on: date | None
+
+
+class DebtStatus(DebtRead):
+    """A debt with where it stands today and where it's heading at its current payment.
+
+    current_balance is the latest statement minus payments recorded after it, plus estimated interest since
+    the statement for loans (balance_is_estimate). Cards don't estimate interest because new purchases
+    aren't tracked. monthly_payment comes from the linked bill and is null without one.
+    """
+
+    bill_name: str | None
+    statement_balance: Decimal
+    statement_date: date
+    payments_since_statement: Decimal
+    estimated_interest: Decimal
+    current_balance: Decimal
+    balance_is_estimate: bool
+    statement_is_stale: bool
+    monthly_payment: Decimal | None
+    in_repayment: bool
+    payment_covers_interest: bool
+    payoff_on: date | None
+    interest_next_12_months: Decimal
+    next_fee_on: date | None
+    payment_to_clear_before_fee: Decimal | None
+    utilization_percent: Decimal | None
+    paid_off_percent: Decimal | None
+
+
+class PayoffPlanRead(BaseModel):
+    """Paying the open debts in one order, rolling each paid-off debt's payment into the next."""
+
+    order: PayoffOrder
+    debt_ids: list[int]
+    paid_off_on: dict[int, date | None]
+    total_interest: Decimal
+    total_fees: Decimal
+    debt_free_on: date | None
+
+
+class DebtTotalsRead(BaseModel):
+    """Household totals across open debts."""
+
+    total_debt: Decimal
+    monthly_payments: Decimal
+    interest_next_12_months: Decimal
+    fees_next_12_months: Decimal
+
+
+class DebtOverviewRead(BaseModel):
+    """Everything the Debts tab shows: open debts, totals, both payoff orders (with any extra money each
+    month), and debts already paid off."""
+
+    today: date
+    extra_per_month: Decimal
+    debts: list[DebtStatus]
+    totals: DebtTotalsRead
+    plans: list[PayoffPlanRead]
+    paid_off: list[DebtRead]

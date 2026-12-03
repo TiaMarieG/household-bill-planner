@@ -18,6 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db import Base
 from app.domain import pay
 from app.domain.budget import BillStatus
+from app.domain.debt import DebtKind, DebtTerms
 from app.domain.recurrence import Frequency, RecurrenceRule
 
 
@@ -293,3 +294,95 @@ class LoginFailure(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(254), index=True)
     failed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Debt(Base):
+    """A credit card or loan being paid down, optionally linked to the bill that pays it."""
+
+    __tablename__ = "debts"
+    __table_args__ = (
+        CheckConstraint("apr >= 0 AND apr <= 100", name="apr_in_range"),
+        CheckConstraint("annual_fee IS NULL OR annual_fee > 0", name="annual_fee_positive"),
+        CheckConstraint(
+            "(annual_fee IS NULL) = (annual_fee_month IS NULL)", name="annual_fee_has_month"
+        ),
+        CheckConstraint(
+            "annual_fee_month IS NULL OR annual_fee_month BETWEEN 1 AND 12", name="annual_fee_month_valid"
+        ),
+        CheckConstraint("credit_limit IS NULL OR credit_limit > 0", name="credit_limit_positive"),
+        CheckConstraint("original_balance IS NULL OR original_balance > 0", name="original_balance_positive"),
+        CheckConstraint(
+            "kind = 'credit_card' OR (annual_fee IS NULL AND credit_limit IS NULL)", name="loan_has_no_card_fields"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    kind: Mapped[DebtKind] = mapped_column(_enum_column(DebtKind))
+    apr: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    annual_fee: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    annual_fee_month: Mapped[int | None]
+    credit_limit: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    original_balance: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    bill_id: Mapped[int | None] = mapped_column(ForeignKey("bills.id", ondelete="SET NULL"), unique=True)
+    payments_start: Mapped[date | None]
+    paid_off_on: Mapped[date | None]
+    closed_on: Mapped[date | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    bill: Mapped[Bill | None] = relationship()
+    balances: Mapped[list["DebtBalance"]] = relationship(
+        back_populates="debt",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="(DebtBalance.as_of_date.desc(), DebtBalance.id.desc())",
+    )
+    payments: Mapped[list["DebtPayment"]] = relationship(
+        back_populates="debt",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="(DebtPayment.paid_on.desc(), DebtPayment.id.desc())",
+    )
+
+    def terms(self, balance: Decimal, monthly_payment: Decimal) -> DebtTerms:
+        """The domain view of this debt for payoff math, at a given balance and monthly payment."""
+        return DebtTerms(
+            id=self.id,
+            name=self.name,
+            balance=balance,
+            apr=self.apr,
+            monthly_payment=monthly_payment,
+            annual_fee=self.annual_fee or Decimal("0.00"),
+            fee_month=self.annual_fee_month,
+            payments_start=self.payments_start,
+        )
+
+
+class DebtBalance(Base):
+    """A balance read off a statement. The newest one is the starting point for the current balance."""
+
+    __tablename__ = "debt_balances"
+    __table_args__ = (CheckConstraint("amount >= 0", name="amount_not_negative"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    debt_id: Mapped[int] = mapped_column(ForeignKey("debts.id", ondelete="CASCADE"), index=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    as_of_date: Mapped[date]
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    debt: Mapped[Debt] = relationship(back_populates="balances")
+
+
+class DebtPayment(Base):
+    """A payment made outside the linked bill, such as a lump sum or a debt with no bill."""
+
+    __tablename__ = "debt_payments"
+    __table_args__ = (CheckConstraint("amount > 0", name="amount_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    debt_id: Mapped[int] = mapped_column(ForeignKey("debts.id", ondelete="CASCADE"), index=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    paid_on: Mapped[date]
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    debt: Mapped[Debt] = relationship(back_populates="payments")

@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import Settings, get_settings
-from app.routers import auth, bills, earners, household, summary
+from app.routers import auth, bills, debts, earners, household, summary
 from app.security import require_user
 
 
@@ -26,7 +26,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", "env": current.app_env, "demo": current.demo_mode}
 
     app.include_router(auth.router)
-    for private in (bills.router, earners.router, household.router, summary.router):
+    for private in (bills.router, debts.router, earners.router, household.router, summary.router):
         app.include_router(private, dependencies=[Depends(require_user)])
     return app
 
