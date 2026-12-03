@@ -1,18 +1,18 @@
 import { Link } from "react-router";
 import { formatMoney } from "../../lib/format.js";
-import { WEEKS_AHEAD_SHOWN, currentWindowIndex, missingSetup } from "../../lib/week.js";
+import { WEEKS_AHEAD_SHOWN, currentWindowIndex, missingSetup, windowWord } from "../../lib/week.js";
 import UpdateBalanceButton from "../week/UpdateBalanceButton.jsx";
 import WeeksAhead from "../week/WeeksAhead.jsx";
 import BankBalance from "./BankBalance.jsx";
 
-/** One plain line about money in this week's Bills that a bank app wouldn't show the same way. */
-function thisWeekNote(window) {
+/** One plain line about money in this week's (or period's) Bills that a bank app wouldn't show the same way. */
+function thisWeekNote(window, word) {
   const parts = [];
   if (Number(window.pending_withdrawal) > 0) {
     parts.push(`${formatMoney(window.pending_withdrawal)} you've paid that hasn't left your bank account yet`);
   }
-  if (Number(window.overdue) > 0) parts.push(`${formatMoney(window.overdue)} overdue from earlier weeks`);
-  return parts.length > 0 ? `This week's bills include ${parts.join(", and ")}.` : null;
+  if (Number(window.overdue) > 0) parts.push(`${formatMoney(window.overdue)} overdue from earlier ${word}s`);
+  return parts.length > 0 ? `This ${word}'s bills include ${parts.join(", and ")}.` : null;
 }
 
 /** The weeks-ahead table beside the calendar with the bank balance it starts from, or what's needed first. */
@@ -54,6 +54,7 @@ export default function CalendarWeeksAhead({ summary, today, selectedStart, onSe
 
   const { windows } = summary.data;
   const current = currentWindowIndex(windows, today);
+  const word = windowWord(windows);
   if (current === -1) {
     return notice(
       <BankBalance data={summary.data} tooOld today={today} earners={earners} />
@@ -66,8 +67,8 @@ export default function CalendarWeeksAhead({ summary, today, selectedStart, onSe
       currentStart={windows[current].start}
       selectedStart={selectedStart}
       onSelect={onSelect}
-      hint="Total is last week's Left plus Pay. Bills include savings transfers. Choose a week to highlight its days and see its paychecks."
-      footnote={thisWeekNote(windows[current])}
+      hint={`Total is last ${word}'s Left plus Pay. Bills include savings transfers. Choose a ${word} to highlight its days and see its paychecks.`}
+      footnote={thisWeekNote(windows[current], word)}
     >
       <BankBalance
         data={summary.data}

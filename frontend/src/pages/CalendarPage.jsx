@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useEarners, useOccurrences, useOverdue, useSetBillStatus, useSummary } from "../api/hooks.js";
 import BillsPanel from "../components/bills/BillsPanel.jsx";
@@ -71,6 +71,64 @@ function savePanelPreference(panel, shown) {
   savePreference(panel.storageKey, shown ? "shown" : "hidden");
 }
 
+/** How tall a week row must be to show its busiest day: the lowest bill bar, the cell's bottom padding and borders. */
+function rowNeed(row) {
+  let need = 0;
+  for (const cell of row.cells) {
+    const day = cell.firstElementChild;
+    if (!day?.lastElementChild) continue;
+    const dayBox = day.getBoundingClientRect();
+    const borders = row.getBoundingClientRect().height - dayBox.height;
+    const bottom = day.lastElementChild.getBoundingClientRect().bottom - dayBox.top;
+    need = Math.max(need, bottom + (parseFloat(getComputedStyle(day).paddingBottom) || 0) + borders);
+  }
+  return need;
+}
+
+/**
+ * Pixel height for the quieter week rows so the month reaches the bottom of the window. Rows whose bills need more
+ * take what they need, and the rest share what's left. CSS uses it only on wide screens and never below its own
+ * minimum, so a month too full to fit still scrolls.
+ */
+function useWeekHeight(tableRef, weekCount) {
+  const [height, setHeight] = useState(null);
+
+  useLayoutEffect(() => {
+    const table = tableRef.current;
+    if (!table || weekCount === 0) return undefined;
+    const main = table.closest("main");
+    const measure = () => {
+      const rows = [...table.tBodies[0].rows];
+      const top = table.tBodies[0].getBoundingClientRect().top + window.scrollY;
+      const below = table.nextElementSibling;
+      const belowSpace = below ? below.getBoundingClientRect().bottom - table.getBoundingClientRect().bottom : 0;
+      const padding = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+      const available = window.innerHeight - top - belowSpace - padding;
+      const needs = rows.map(rowNeed);
+      let share = available / rows.length;
+      for (let pass = 0; pass < rows.length; pass += 1) {
+        const crowded = needs.filter((need) => need > share);
+        if (crowded.length === rows.length) break;
+        const next = (available - crowded.reduce((total, need) => total + need, 0)) / (rows.length - crowded.length);
+        if (Math.abs(next - share) < 0.5) break;
+        share = next;
+      }
+      const next = Math.floor(share);
+      setHeight((current) => (current !== null && Math.abs(current - next) < 1 ? current : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(table.parentElement);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [tableRef, weekCount]);
+
+  return height;
+}
+
 /** Month view of every bill due date, with panels beside it for a day, the weeks ahead and bank balance, paychecks and bills. */
 export default function CalendarPage() {
   const [params, setParams] = useSearchParams();
@@ -83,6 +141,8 @@ export default function CalendarPage() {
   const showWeeks = shown.weeks;
   const { start, end } = gridRange(month);
   const weeks = useMemo(() => monthGrid(month), [month]);
+  const tableRef = useRef(null);
+  const weekHeight = useWeekHeight(tableRef, weeks.length);
   const dayRefs = useRef(new Map());
 
   const occurrences = useOccurrences(start, end);
@@ -185,7 +245,6 @@ export default function CalendarPage() {
           </div>
         </header>
 
-
         {overdueBills.length > 0 && (
           <button type="button" className="overdue-stat" onClick={showOldestOverdue}>
             <span className="overdue-stat-label">Overdue</span>
@@ -220,7 +279,12 @@ export default function CalendarPage() {
           <p className="muted">No bills due this month.</p>
         )}
 
-        <table className="month-grid" aria-label={`Bills for ${monthLabel(month)}`}>
+        <table
+          ref={tableRef}
+          className="month-grid"
+          aria-label={`Bills for ${monthLabel(month)}`}
+          style={weekHeight > 0 ? { "--week-height": `${weekHeight}px` } : undefined}
+        >
           <thead>
             <tr>
               {WEEKDAYS.map((day) => (

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { formatMoney, formatWholeDollars } from "../../lib/format.js";
 import { sumMoney } from "../../lib/money.js";
-import { formatRange, formatShortDate } from "../../lib/week.js";
+import { formatRange, formatShortDate, windowWord } from "../../lib/week.js";
 import "./WeeksAhead.css";
 
 /** Whole dollars, with the exact amount on hover; roundDown never overstates money left. */
@@ -16,6 +16,7 @@ function Money({ amount, roundDown = false }) {
  */
 export default function WeeksAhead({ windows, selectedStart, onSelect, currentStart, hint, footnote, children }) {
   const titleId = useId();
+  const word = windowWord(windows);
 
   return (
     <section className="week-card weeks-ahead-card" aria-labelledby={titleId}>
@@ -26,11 +27,11 @@ export default function WeeksAhead({ windows, selectedStart, onSelect, currentSt
         <table className="weeks-ahead">
           <thead>
             <tr>
-              <th scope="col">Week</th>
+              <th scope="col">{word === "week" ? "Week" : "Starts"}</th>
               <th scope="col" className="numeric">
                 Pay
               </th>
-              <th scope="col" className="numeric" title="Last week's Left plus Pay">
+              <th scope="col" className="numeric" title={`Last ${word}'s Left plus Pay`}>
                 Total
               </th>
               <th scope="col" className="numeric" title="Bills and savings transfers">
@@ -58,7 +59,7 @@ export default function WeeksAhead({ windows, selectedStart, onSelect, currentSt
                     >
                       {formatShortDate(window.start)}
                     </button>
-                    {window.start === currentStart && <span className="this-week">This week</span>}
+                    {window.start === currentStart && <span className="this-week">This {word}</span>}
                   </th>
                   <td className="numeric">
                     <Money amount={window.incoming} />

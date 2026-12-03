@@ -134,8 +134,12 @@
   border-bottom: 1px solid var(--border);
 }
 
-.month-grid td {
+.month-grid tbody tr {
   height: 7rem;
+}
+
+.month-grid td {
+  height: 1px;
   padding: 0;
   vertical-align: top;
   border: 1px solid var(--border);
@@ -307,13 +311,6 @@
   }
 }
 
-
-.day-more {
-  color: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 .day-panel {
   position: sticky;
   top: 1rem;
@@ -357,7 +354,7 @@
   color: var(--text);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .calendar-page.has-aside {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -380,8 +377,14 @@
   }
 }
 
+@media (min-width: 1101px) {
+  .month-grid tbody tr {
+    height: max(7rem, var(--week-height, 0px));
+  }
+}
+
 @media (max-width: 640px) {
-  .month-grid td {
+  .month-grid tbody tr {
     height: 3.5rem;
   }
 
@@ -408,8 +411,7 @@
     border-radius: 999px;
   }
 
-  .day-bill > *,
-  .day-more {
+  .day-bill > * {
     display: none;
   }
 

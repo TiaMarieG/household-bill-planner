@@ -101,15 +101,16 @@ describe("month grid", () => {
     expect(screen.queryByRole("button", { name: /^Overdue/ })).not.toBeInTheDocument();
   });
 
-  it("shows the three most urgent bills on a crowded day, then +N more", async () => {
+  it("shows every bill on a crowded day, most urgent first", async () => {
     setup();
 
     await screen.findByText("Electric");
     const cell = dayButton("Sunday, November 1");
 
     const visible = within(cell).getAllByText(/./, { selector: ".day-bill-name" }).map((el) => el.textContent);
-    expect(visible).toEqual(["Phone plan", "Internet", "Car payment"]);
-    expect(within(cell).getByText("+3 more")).toBeInTheDocument();
+    expect(visible.slice(0, 3)).toEqual(["Phone plan", "Internet", "Car payment"]);
+    expect(visible).toHaveLength(6);
+    expect(within(cell).queryByText(/more$/)).not.toBeInTheDocument();
   });
 
   it("draws each bill as a bar in its status, with an icon only for overdue", async () => {
@@ -124,7 +125,8 @@ describe("month grid", () => {
         bar.querySelector(".status-icon")?.getAttribute("class").replace("status-icon ", "") ?? null,
       ]);
 
-    expect(bars("Sunday, November 1")).toEqual([
+    expect(bars("Sunday, November 1")).toHaveLength(6);
+    expect(bars("Sunday, November 1").slice(0, 3)).toEqual([
       ["bill-overdue", "status-overdue"],
       ["bill-pending", null],
       ["bill-cleared", null],
@@ -133,7 +135,7 @@ describe("month grid", () => {
     vi.useRealTimers();
   });
 
-  it("shows each visible bill's amount next to its name, without cents when there are none", async () => {
+  it("shows each bill's amount next to its name, without cents when there are none", async () => {
     setup();
 
     await screen.findByText("Electric");
@@ -142,7 +144,7 @@ describe("month grid", () => {
         .getAllByText(/./, { selector: ".day-bill-amount" })
         .map((el) => el.textContent);
 
-    expect(amounts("Sunday, November 1")).toEqual(["$85", "$79.99", "$389.12"]);
+    expect(amounts("Sunday, November 1").slice(0, 3)).toEqual(["$85", "$79.99", "$389.12"]);
     expect(amounts("Thursday, November 12")).toEqual(["$96.40"]);
   });
 

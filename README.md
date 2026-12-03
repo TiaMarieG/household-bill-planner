@@ -55,10 +55,12 @@ answers the question that matters on payday: **after this week's bills, what's l
   overdue, purple processing, grey once cleared), with its amount when the day has room.
   Paydays, an overdue count covering every month (with the total; one click jumps to the
   oldest overdue bill), the most urgent bills first on busy days, savings transfers in green,
-  a "+N more" panel listing everything due that day, and a phone layout with one colored
-  stripe per bill. The Weeks ahead panel beside it (toggled, and remembered per browser)
-  shows whole dollars with exact amounts on hover; choosing a week highlights its
-  days on the grid.
+  every bill due shown in its day (a busy day's row grows to fit), a panel listing a day's
+  bills when you click it, and a phone layout with one colored stripe per bill. The Weeks
+  ahead panel beside it (toggled, remembered per browser, and moved below the calendar
+  on narrower windows) shows whole dollars with exact amounts on hover; choosing a week
+  highlights its days on the grid. When paydays are two weeks apart its rows are called
+  periods.
 - **Autopay bills:** marked with a circular-arrows symbol everywhere they appear. Upcoming
   due dates show as *Scheduled* (a dashed purple outline); on the day it's due a payment
   turns to Processing (purple) and waits there until you confirm the money left, so autopay
@@ -76,8 +78,8 @@ answers the question that matters on payday: **after this week's bills, what's l
   most often because that checks the balance every week. If that person's payday changes,
   the weeks and savings transfers follow; "Another day" sets one of your own.
 - **Dark mode:** follows the system setting or a saved choice, with no flash on load.
-- **Scales to big screens:** the calendar fills wide monitors and text grows smoothly from
-  16px on a laptop to 26px on a 4K display, so nothing looks tiny.
+- **Scales to big screens:** the calendar fills the window both ways on wide monitors, and
+  text grows smoothly from 16px on a laptop to 26px on a 4K display, so nothing looks tiny.
 - **Pay estimates:** hourly (with overtime calculated per workweek) or salary, a flat
   withholding rate, weekly or bi-weekly schedules, and the lag between the end of a pay
   period and payday.
@@ -220,7 +222,7 @@ background; stop it with `npm run db:stop`.
 
 | Command           | What it does                                                                 |
 | ----------------- | ---------------------------------------------------------------------------- |
-| `npm run setup`   | Creates `.env` (random local DB password) if missing, creates `backend/.venv`, installs Python and npm packages (root and frontend), starts Postgres, creates the test database, applies migrations. Safe to rerun. |
+| `npm run setup`   | Creates `.env` (random local DB password) if missing, creates `backend/.venv`, installs Python and npm packages (root and frontend, exactly as the lockfiles list them; stop `npm run dev` first), starts Postgres, creates the test database, applies migrations. Safe to rerun. |
 | `npm run dev`     | Starts Postgres, applies any new migrations, then runs the API and web app together. |
 | `npm test`        | Runs backend (pytest) and frontend (Vitest) tests and reports both.          |
 | `npm run lint`    | Runs ruff on the backend and ESLint, stylelint and knip on the frontend, and reports both. |

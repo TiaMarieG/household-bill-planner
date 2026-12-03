@@ -7,6 +7,7 @@ import {
   peoplePaidOn,
   relativeDay,
   validateBalance,
+  windowWord,
 } from "./week.js";
 
 const windows = [
@@ -98,5 +99,13 @@ describe("balancePayload", () => {
     expect(balancePayload({ amount: "10", asOfDate: "2026-11-26", includesPay: true, paidPeople: [] })).toMatchObject({
       includes_same_day_pay: null,
     });
+  });
+});
+
+describe("windowWord", () => {
+  it("calls one-week windows weeks and longer ones periods", () => {
+    expect(windowWord([{ start: "2026-11-27", end: "2026-12-03" }])).toBe("week");
+    expect(windowWord([{ start: "2026-12-03", end: "2026-12-16" }])).toBe("period");
+    expect(windowWord([])).toBe("week");
   });
 });

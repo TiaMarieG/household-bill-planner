@@ -62,11 +62,16 @@ function installBackend(python) {
   );
 }
 
-/** Install the root dev runner and the frontend's npm packages. */
+/**
+ * Install the root dev runner and the frontend's npm packages exactly as the lockfiles list them, so setup never
+ * rewrites a lockfile (a rewritten one blocks git apply on patches that change it).
+ */
 function installNodePackages() {
   step("Installing npm packages");
-  if (runNpm(["install"], { cwd: ROOT }) !== 0) fail("npm install failed in the repo root.");
-  if (runNpm(["install"], { cwd: FRONTEND }) !== 0) fail("npm install failed in frontend/.");
+  if (runNpm(["ci"], { cwd: ROOT }) !== 0) fail("npm ci failed in the repo root.");
+  if (runNpm(["ci"], { cwd: FRONTEND }) !== 0) {
+    fail("npm ci failed in frontend/. If npm run dev is running, stop it first, then rerun setup.");
+  }
 }
 
 step("Checking prerequisites");

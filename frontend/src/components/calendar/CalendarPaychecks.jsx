@@ -1,12 +1,13 @@
 import { useId } from "react";
-import { currentWindowIndex, formatRange } from "../../lib/week.js";
+import { currentWindowIndex, formatRange, windowWord } from "../../lib/week.js";
 import PaycheckList from "../week/PaycheckList.jsx";
 
-/** "This week", "Next week" or "Week ahead" for a budget week, judged against today's date. */
-function weekLabel(window, previous, today) {
+/** "This week", "Next week" or "Week ahead" (or "period" for longer budget windows), judged against today's date. */
+function weekLabel(window, previous, today, word) {
   const contains = (candidate) => candidate && candidate.start <= today && today <= candidate.end;
-  if (contains(window)) return "This week";
-  return contains(previous) ? "Next week" : "Week ahead";
+  if (contains(window)) return `This ${word}`;
+  if (contains(previous)) return `Next ${word}`;
+  return `${word === "week" ? "Week" : "Period"} ahead`;
 }
 
 /**
@@ -31,7 +32,10 @@ export default function CalendarPaychecks({ summary, today, chosenStart, onChoos
 
   const { windows } = summary.data;
   const current = currentWindowIndex(windows, today);
-  if (current === -1) return card(<p className="muted">Update your bank balance to see this week's paychecks.</p>);
+  const word = windowWord(windows);
+  if (current === -1) {
+    return card(<p className="muted">Update your bank balance to see this {word}'s paychecks.</p>);
+  }
 
   const upcoming = windows.slice(current);
   const chosen = upcoming.findIndex((window) => window.start === chosenStart);
@@ -45,20 +49,20 @@ export default function CalendarPaychecks({ summary, today, chosenStart, onChoos
       <button
         type="button"
         className="button button-small"
-        aria-label="Earlier week"
+        aria-label={`Earlier ${word}`}
         disabled={index === 0}
         onClick={() => onChoose(upcoming[index - 1].start)}
       >
         ‹
       </button>
       <p className="paychecks-week">
-        <strong>{weekLabel(window, upcoming[index - 1], today)}</strong>
+        <strong>{weekLabel(window, upcoming[index - 1], today, word)}</strong>
         <span className="muted small">{formatRange(window.start, window.end)}</span>
       </p>
       <button
         type="button"
         className="button button-small"
-        aria-label="Later week"
+        aria-label={`Later ${word}`}
         disabled={index === upcoming.length - 1}
         onClick={() => onChoose(upcoming[index + 1].start)}
       >

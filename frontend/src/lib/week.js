@@ -6,6 +6,12 @@ import { isMoney, normalizeMoneyInput } from "./money.js";
 export const WINDOWS_FETCHED = 13;
 export const WEEKS_AHEAD_SHOWN = 6;
 
+/** "week" when each budget window is one week long, or "period" when paydays are two or more weeks apart. */
+export function windowWord(windows) {
+  const [first] = windows;
+  return first && dayNumber(first.end) - dayNumber(first.start) >= 7 ? "period" : "week";
+}
+
 /** Index of the window that contains today, the last window if today is past them all, or 0 if before. */
 export function currentWindowIndex(windows, todayIso) {
   if (windows.length === 0) return -1;

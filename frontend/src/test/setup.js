@@ -20,6 +20,14 @@ export function mockSystemTheme(prefersDark) {
   };
 }
 
+/** jsdom has no layout, so ResizeObserver never fires there; a stand-in lets components that observe size render. */
+class StillResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= StillResizeObserver;
+
 /** jsdom lacks <dialog> modal support; mimic the parts the app relies on: open, close event, Escape. */
 function installDialogPolyfill() {
   const proto = window.HTMLDialogElement.prototype;

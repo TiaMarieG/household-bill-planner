@@ -4,8 +4,6 @@ import { sumMoney } from "../../lib/money.js";
 import AutopayMark from "../AutopayMark.jsx";
 import StatusIcon from "./StatusIcon.jsx";
 
-const MAX_VISIBLE_BILLS = 3;
-
 /** Screen-reader summary of a day, e.g. "Sunday, November 1: 6 bills, $2,045.60, 1 overdue, payday for Alex". */
 function describeDay(iso, bills, paidPeople, today, inWeek) {
   const details = [];
@@ -23,7 +21,7 @@ function describeDay(iso, bills, paidPeople, today, inWeek) {
 }
 
 /**
- * One day in the month grid: date band, payday marker, up to three bills as status-colored bars, and "+N more".
+ * One day in the month grid: date band, payday marker and every bill due as a status-colored bar; the row grows to fit.
  * A click opens the day; Alt, Ctrl or Cmd + click on a bar moves that bill to its next status (Shift goes back).
  * onLeave tells the page when the pointer leaves, so it can stop holding the bars in place for repeated clicks.
  */
@@ -40,15 +38,13 @@ export default function DayCell({
   savingKey,
   ref,
 }) {
-  const visible = bills.slice(0, MAX_VISIBLE_BILLS);
-  const hidden = bills.length - visible.length;
   const classes = ["day-cell", !inMonth && "is-outside", iso === today && "is-today"].filter(Boolean).join(" ");
 
   const handleClick = (event) => {
     const bar = event.target.closest?.("[data-bill-index]");
     if (bar && onCycle && isStatusClick(event)) {
       event.preventDefault();
-      onCycle(visible[Number(bar.dataset.billIndex)], event.shiftKey);
+      onCycle(bills[Number(bar.dataset.billIndex)], event.shiftKey);
       return;
     }
     onOpen(iso);
@@ -68,7 +64,7 @@ export default function DayCell({
         {paidPeople.length > 0 && <span className="payday-tag">Payday</span>}
       </span>
       <span className="day-bills" aria-hidden="true">
-        {visible.map((bill, index) => {
+        {bills.map((bill, index) => {
           const state = occurrenceState(bill, today);
           const saving = savingKey === `${bill.bill_id}-${bill.due_date}`;
           return (
@@ -91,7 +87,6 @@ export default function DayCell({
             </span>
           );
         })}
-        {hidden > 0 && <span className="day-more">+{hidden} more</span>}
       </span>
     </button>
   );
