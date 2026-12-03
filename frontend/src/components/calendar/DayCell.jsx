@@ -45,7 +45,7 @@ export default function DayCell({ iso, inMonth, bills, paidPeople, today, inWeek
           const state = billState(bill.status, bill.due_date, today);
           return (
             <span key={bill.bill_id} className={`day-bill bill-${state}`}>
-              {state !== "due" && <StatusIcon state={state} />}
+              {state === "overdue" && <StatusIcon state={state} />}
               <span className="day-bill-name">{bill.name}</span>
               {bill.autopay && <AutopayMark decorative />}
               <span className="day-bill-amount">{formatCompactMoney(bill.amount)}</span>

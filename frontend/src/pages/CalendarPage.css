@@ -216,29 +216,25 @@
   color: currentColor;
 }
 
-.bill-due {
+.day-bill.bill-due {
   background: var(--bar-unpaid);
   color: var(--bar-unpaid-text);
 }
 
-.bill-overdue {
+.day-bill.bill-overdue {
   background: var(--bar-overdue);
   color: var(--bar-overdue-text);
   font-weight: 700;
 }
 
-.bill-pending {
-  background: var(--bar-pending);
-  color: var(--bar-pending-text);
+.day-bill.bill-pending {
+  background: var(--bar-processing);
+  color: var(--bar-processing-text);
 }
 
-.bill-cleared {
-  background: var(--surface-muted);
+.day-bill.bill-cleared {
+  background: var(--day-band);
   color: var(--text-muted);
-}
-
-.day-bill.bill-cleared .status-icon {
-  color: var(--success);
 }
 
 .day-bill.bill-overdue .status-icon path {
@@ -272,10 +268,6 @@
   }
 }
 
-.bill-cleared .day-bill-name,
-.bill-cleared .day-bill-amount {
-  text-decoration: line-through;
-}
 
 .day-more {
   color: var(--accent);
@@ -392,7 +384,7 @@
     font-size: 0;
   }
 
-  .bill-cleared {
+  .day-bill.bill-cleared {
     background: var(--text-muted);
     opacity: 0.35;
   }

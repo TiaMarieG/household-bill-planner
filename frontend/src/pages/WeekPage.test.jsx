@@ -134,10 +134,10 @@ describe("this week", () => {
     expect(definition("Left after bills")).toHaveTextContent("$1,750.27");
   });
 
-  it("explains money that's paid but not yet withdrawn", async () => {
+  it("explains money that's still processing", async () => {
     setup();
 
-    expect(await screen.findByText(/\$25.00 paid but not withdrawn yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/\$25.00 still processing/)).toBeInTheDocument();
   });
 
   it("marks paychecks already in the bank balance and offers no hours editing for them", async () => {
@@ -264,6 +264,7 @@ describe("take-home amount", () => {
   async function samsPaycheck(routes) {
     const result = setup({ routes });
     await userEvent.click(await screen.findByRole("button", { name: "Fri, Nov 27 – Thu, Dec 3" }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Week ahead" })).toHaveFocus());
     return { ...result, sam: within(screen.getByRole("region", { name: "Paychecks" })).getByText("Sam").closest("li") };
   }
 

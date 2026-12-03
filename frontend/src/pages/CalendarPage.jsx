@@ -16,8 +16,7 @@ import {
   shiftMonth,
   sortByUrgency,
 } from "../lib/calendar.js";
-import { formatMoney, toISODate } from "../lib/format.js";
-import { sumMoney } from "../lib/money.js";
+import { toISODate } from "../lib/format.js";
 import { WINDOWS_FETCHED, windowOverlaps } from "../lib/week.js";
 import "./CalendarPage.css";
 
@@ -86,7 +85,6 @@ export default function CalendarPage() {
   const paydays = useMemo(() => paydaysByDate(earners.data ?? [], start, end), [earners.data, start, end]);
 
   const monthBills = (occurrences.data ?? []).filter((bill) => monthKeyOf(bill.due_date) === month);
-  const stillToPay = monthBills.filter((bill) => bill.status === "unpaid");
   const overdueCount = (occurrences.data ?? []).filter(
     (bill) => billState(bill.status, bill.due_date, today) === "overdue"
   ).length;
@@ -150,24 +148,14 @@ export default function CalendarPage() {
           </div>
         </header>
 
-        {occurrences.isSuccess && (
+        {occurrences.isSuccess && overdueCount > 0 && (
           <dl className="month-stats">
-            <div>
-              <dt>Due this month</dt>
-              <dd>{formatMoney(sumMoney(monthBills.map((bill) => bill.amount)))}</dd>
+            <div className="stat-overdue">
+              <dt>Overdue</dt>
+              <dd>
+                {overdueCount} {overdueCount === 1 ? "bill" : "bills"}
+              </dd>
             </div>
-            <div>
-              <dt>Still unpaid</dt>
-              <dd>{formatMoney(sumMoney(stillToPay.map((bill) => bill.amount)))}</dd>
-            </div>
-            {overdueCount > 0 && (
-              <div className="stat-overdue">
-                <dt>Overdue</dt>
-                <dd>
-                  {overdueCount} {overdueCount === 1 ? "bill" : "bills"}
-                </dd>
-              </div>
-            )}
           </dl>
         )}
 

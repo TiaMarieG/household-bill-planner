@@ -45,8 +45,8 @@
 }
 
 .state-badge.state-pending {
-  background: var(--warning-surface);
-  color: var(--warning);
+  background: var(--processing-surface);
+  color: var(--processing);
 }
 
 .state-badge.state-overdue {

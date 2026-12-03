@@ -47,7 +47,7 @@ describe("AlertBanner", () => {
     setup(alerts({ overdue: [RENT], due_soon: [PHONE], pending: [INTERNET] }));
 
     expect(await banner()).toHaveTextContent(
-      "1 bill overdue ($1,450.00) · 1 bill due within 3 days ($85.00) · 1 payment not yet withdrawn ($79.99)"
+      "1 bill overdue ($1,450.00) · 1 bill due within 3 days ($85.00) · 1 payment processing ($79.99)"
     );
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
   });
@@ -62,7 +62,7 @@ describe("AlertBanner", () => {
   it("shows payments waiting to clear without counting them in the title", async () => {
     setup(alerts({ pending: [INTERNET] }));
 
-    expect(await banner()).toHaveTextContent("1 payment not yet withdrawn ($79.99)");
+    expect(await banner()).toHaveTextContent("1 payment processing ($79.99)");
     expect(document.title).toBe(BASE_TITLE);
   });
 
@@ -94,7 +94,7 @@ describe("AlertBanner", () => {
     expect(within(overdue).getByText("Rent")).toBeInTheDocument();
     expect(within(overdue).getByText("Due Sat, Nov 28")).toBeInTheDocument();
     expect(within(region).getByRole("group", { name: "Due within 3 days" })).toHaveTextContent("Phone plan");
-    expect(within(region).getByRole("group", { name: "Paid – not withdrawn yet" })).toHaveTextContent("Internet");
+    expect(within(region).getByRole("group", { name: "Processing" })).toHaveTextContent("Internet");
 
     await userEvent.click(toggle);
 

@@ -16,8 +16,10 @@
   --bar-unpaid-text: #ffffff;
   --bar-overdue: #7a1712;
   --bar-overdue-text: #ffffff;
-  --bar-pending: #f6c453;
-  --bar-pending-text: #4a2f00;
+  --bar-processing: #6d3fc0;
+  --bar-processing-text: #ffffff;
+  --processing-surface: #f1ebfd;
+  --processing: #5b2fa8;
   --day-band: #e3e7ed;
   --week-highlight: #e8efff;
   --week-highlight-band: #cddafd;
@@ -50,8 +52,10 @@
   --bar-unpaid-text: #ffffff;
   --bar-overdue: #ff6b5f;
   --bar-overdue-text: #2a0503;
-  --bar-pending: #e0a530;
-  --bar-pending-text: #2a1a00;
+  --bar-processing: #9a7bf5;
+  --bar-processing-text: #170838;
+  --processing-surface: #2a2145;
+  --processing: #c8b5ff;
   --day-band: #2d323b;
   --week-highlight: #1d2742;
   --week-highlight-band: #2a3a66;

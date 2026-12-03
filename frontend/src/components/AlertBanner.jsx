@@ -18,7 +18,7 @@ function AlertGroup({ title, bills, today }) {
   );
 }
 
-/** Bar on every page for overdue bills, bills due soon, and payments not yet withdrawn; expands to fix them in place. */
+/** Bar on every page for overdue bills, bills due soon, and payments still processing; expands to fix them in place. */
 export default function AlertBanner() {
   const alerts = useAlerts();
   const [expanded, setExpanded] = useState(false);
@@ -77,7 +77,7 @@ export default function AlertBanner() {
             bills={data.due_soon}
             today={data.today}
           />
-          <AlertGroup title="Paid – not withdrawn yet" bills={data.pending} today={data.today} />
+          <AlertGroup title="Processing" bills={data.pending} today={data.today} />
         </div>
       )}
     </section>

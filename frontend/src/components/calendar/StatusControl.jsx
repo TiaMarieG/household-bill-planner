@@ -2,7 +2,7 @@ import { useId } from "react";
 
 const OPTIONS = [
   { value: "unpaid", label: "Unpaid" },
-  { value: "paid_pending", label: "Paid – not withdrawn" },
+  { value: "paid_pending", label: "Processing" },
   { value: "paid_cleared", label: "Paid – cleared" },
 ];
 

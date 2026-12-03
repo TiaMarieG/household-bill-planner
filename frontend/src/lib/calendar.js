@@ -82,7 +82,7 @@ export function paydaysBetween(anchorIso, weeksPerPeriod, startIso, endIso) {
   return paydays;
 }
 
-/** Display state for a bill on a given day: paid, pending withdrawal, due, or overdue. */
+/** Display state for a bill on a given day: cleared, processing, due, or overdue. */
 export function billState(status, dueIso, todayIso) {
   if (status === "paid_cleared") return "cleared";
   if (status === "paid_pending") return "pending";
@@ -91,7 +91,7 @@ export function billState(status, dueIso, todayIso) {
 
 export const STATE_LABELS = {
   cleared: "Paid – cleared",
-  pending: "Paid – not withdrawn",
+  pending: "Processing",
   due: "Due",
   overdue: "Overdue",
 };

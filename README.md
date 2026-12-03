@@ -32,21 +32,21 @@ answers the question that matters on payday: **after this week's bills, what's l
   day's pay is already included), enter hours worked per person and week (usual hours count
   as an estimate until then) or the exact take-home amount for any paycheck (a bonus, holiday
   pay, a short week), mark bills paid, and see the next six weeks at a glance.
-- **Three payment states per due date:** Unpaid, *Paid – not withdrawn* (payment sent,
-  money still in the account), and Paid – cleared.
+- **Three payment states per due date:** Unpaid, *Processing* (payment sent, money still
+  in the account), and Paid – cleared.
 - **Alerts on every page:** a red bar for overdue bills and bills due within 3 days, and
-  a yellow one for payments not yet withdrawn, each with a count and total. It expands to
+  a purple one for payments still processing, each with a count and total. It expands to
   mark bills paid right there, and the browser tab shows how many bills still need paying.
 - **Month calendar:** each bill is a bar colored by status (red unpaid, dark red with "!"
-  overdue, amber with a clock paid but not withdrawn, grey and struck through with a check
-  once cleared), with its amount when the day has room. Paydays, the most urgent bills
-  first on busy days, a "+N more" panel listing everything due that day, and a phone
-  layout with one colored stripe per bill. A "Weeks ahead" panel beside it (toggled, and
+  overdue, purple processing, grey once cleared), with its amount when the day has room.
+  Paydays, an overdue count when there is one, the most urgent bills first on busy days,
+  a "+N more" panel listing everything due that day, and a phone layout with one colored
+  stripe per bill. A "Weeks ahead" panel beside it (toggled, and
   remembered per browser) shows what's left each payday-to-payday week; choosing a week
   highlights its Friday-to-Thursday days on the grid.
 - **Autopay bills:** marked with a circular-arrows symbol everywhere they appear. Each due
-  date starts as "Paid – not withdrawn", so it never raises an overdue or due-soon alert;
-  once the date passes it waits under "not yet withdrawn" until you confirm the money left.
+  date starts as Processing (purple), so it never raises an overdue or due-soon alert;
+  once the date passes it waits under "Processing" until you confirm the money left.
 - **Bill management:** add, edit, archive and restore bills, with the next due date and
   the schedule in plain English. Deleting asks for confirmation and offers archiving
   instead, since deletion also erases payment history.

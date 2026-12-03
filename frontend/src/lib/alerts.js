@@ -31,7 +31,7 @@ export function alertPhrases(alerts) {
   }
   if (alerts.pending.length > 0) {
     phrases.push(
-      `${count(alerts.pending.length, "payment", "payments")} not yet withdrawn (${total(alerts.pending)})`
+      `${count(alerts.pending.length, "payment", "payments")} processing (${total(alerts.pending)})`
     );
   }
   return phrases;

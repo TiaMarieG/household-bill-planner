@@ -33,8 +33,8 @@ export default function WeekSummary({ window, isFirst }) {
       </dl>
       {Number(window.pending_withdrawal) > 0 && (
         <p className="summary-note">
-          Bills includes {formatMoney(window.pending_withdrawal)} paid but not withdrawn yet. It's still in your
-          account, so it's already been subtracted here.
+          Bills includes {formatMoney(window.pending_withdrawal)} still processing. It hasn't left your account
+          yet, so it's already been subtracted here.
         </p>
       )}
       {Number(window.overdue) > 0 && (

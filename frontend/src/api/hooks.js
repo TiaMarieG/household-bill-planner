@@ -39,7 +39,7 @@ export function useSetBillStatus() {
   });
 }
 
-/** Overdue bills, bills due soon, and payments not yet withdrawn; rechecked every few minutes so a new day shows up. */
+/** Overdue bills, bills due soon, and payments still processing; rechecked every few minutes so a new day shows up. */
 export function useAlerts() {
   return useQuery({
     queryKey: ["alerts"],

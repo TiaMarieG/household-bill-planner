@@ -71,12 +71,19 @@ describe("month grid", () => {
     });
   });
 
-  it("shows month totals and the overdue count", async () => {
+  it("shows only the overdue count above the month, and only when something is overdue", async () => {
     setup();
 
-    expect(await screen.findByText("$2,142.00")).toBeInTheDocument();
-    expect(screen.getByText("$181.40")).toBeInTheDocument();
-    expect(screen.getByText("1 bill")).toBeInTheDocument();
+    expect(await screen.findByText("1 bill")).toBeInTheDocument();
+    expect(screen.queryByText("Due this month")).not.toBeInTheDocument();
+    expect(screen.queryByText("Still unpaid")).not.toBeInTheDocument();
+  });
+
+  it("shows no summary above the month when nothing is overdue", async () => {
+    setup({ bills: [occurrence(7, "Electric", "2026-11-12", "96.40")] });
+
+    await screen.findByText("Electric");
+    expect(screen.queryByText("Overdue")).not.toBeInTheDocument();
   });
 
   it("shows the three most urgent bills on a crowded day, then +N more", async () => {
@@ -90,7 +97,7 @@ describe("month grid", () => {
     expect(within(cell).getByText("+3 more")).toBeInTheDocument();
   });
 
-  it("draws each bill as a bar in its status, with an icon for every state except plain unpaid", async () => {
+  it("draws each bill as a bar in its status, with an icon only for overdue", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 5, 9, 0));
     setup();
@@ -104,8 +111,8 @@ describe("month grid", () => {
 
     expect(bars("Sunday, November 1")).toEqual([
       ["bill-overdue", "status-overdue"],
-      ["bill-pending", "status-pending"],
-      ["bill-cleared", "status-cleared"],
+      ["bill-pending", null],
+      ["bill-cleared", null],
     ]);
     expect(bars("Thursday, November 12")).toEqual([["bill-due", null]]);
     vi.useRealTimers();
@@ -206,7 +213,7 @@ describe("day panel", () => {
     expect(names).toEqual(["Phone plan", "Internet", "Car payment", "Insurance", "Rent", "Streaming"]);
     expect(within(panel).getByText("$2,045.60")).toBeInTheDocument();
     expect(within(panel).getByText("Overdue")).toBeInTheDocument();
-    expect(within(panel).getByText("Paid – not withdrawn", { selector: ".state-badge" })).toBeInTheDocument();
+    expect(within(panel).getByText("Processing", { selector: ".state-badge" })).toBeInTheDocument();
     expect(within(panel).getByRole("heading", { name: "Sunday, November 1" })).toHaveFocus();
   });
 
@@ -222,12 +229,12 @@ describe("day panel", () => {
     const panel = await openFirst();
 
     const phone = within(panel).getByRole("group", { name: "Status of Phone plan" });
-    await userEvent.click(within(phone).getByRole("radio", { name: "Paid – not withdrawn" }));
+    await userEvent.click(within(phone).getByRole("radio", { name: "Processing" }));
 
     const put = calls.find((call) => call.method === "PUT");
     expect(put.path).toBe("/bills/4/occurrences/2026-11-01");
     expect(put.body).toEqual({ status: "paid_pending", amount_override: "85.00" });
-    await waitFor(() => expect(within(phone).getByRole("radio", { name: "Paid – not withdrawn" })).toBeChecked());
+    await waitFor(() => expect(within(phone).getByRole("radio", { name: "Processing" })).toBeChecked());
   });
 
   it("sends no override for a bill at its normal amount", async () => {

@@ -38,12 +38,12 @@ describe("alertPhrases", () => {
     expect(alertPhrases(data)).toEqual([
       "2 bills overdue ($0.30)",
       "1 bill due within 3 days ($142.50)",
-      "2 payments not yet withdrawn ($1,529.99)",
+      "2 payments processing ($1,529.99)",
     ]);
   });
 
   it("leaves out empty groups and uses singular words for one", () => {
-    expect(alertPhrases(alerts({ pending: [bill("20.00")] }))).toEqual(["1 payment not yet withdrawn ($20.00)"]);
+    expect(alertPhrases(alerts({ pending: [bill("20.00")] }))).toEqual(["1 payment processing ($20.00)"]);
     expect(alertPhrases(alerts({ due_soon: [bill("5.00")], due_soon_days: 1 }))).toEqual([
       "1 bill due within 1 day ($5.00)",
     ]);
