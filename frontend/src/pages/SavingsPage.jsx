@@ -8,6 +8,8 @@ import AmountDateForm from "../components/debts/AmountDateForm.jsx";
 import GoalCard from "../components/savings/GoalCard.jsx";
 import GoalForm from "../components/savings/GoalForm.jsx";
 import { formatMoney, toISODate } from "../lib/format.js";
+import "./DebtsPage.css";
+import "./SavingsPage.css";
 
 /** Savings goals with today's balances, what moves in each payday, progress to targets, and archived goals. */
 export default function SavingsPage() {

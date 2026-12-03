@@ -1,15 +1,13 @@
 import { useId, useState } from "react";
 import { useSetPaycheckAmount } from "../../api/hooks.js";
 import { formatMoney } from "../../lib/format.js";
-import { normalizeMoneyInput } from "../../lib/money.js";
-
-const AMOUNT = /^\d{1,10}(\.\d{1,2})?$/;
+import { isMoney, normalizeMoneyInput } from "../../lib/money.js";
 
 /** Problem with a typed take-home amount, or null when it can be saved (zero is allowed for a week off). */
-export function validateTakeHome(text) {
+function validateTakeHome(text) {
   const amount = normalizeMoneyInput(text);
   if (amount === "") return null;
-  return AMOUNT.test(amount) ? null : "Enter an amount like 640 or 642.18.";
+  return isMoney(amount) ? null : "Enter an amount like 640 or 642.18.";
 }
 
 /** Take-home amount for one paycheck: blank uses the calculated estimate; a typed amount replaces it. */

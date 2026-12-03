@@ -1,12 +1,13 @@
 from datetime import date, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.domain.budget import BillStatus
-from app.domain.recurrence import occurrences_between
+from app.domain.recurrence import Frequency, occurrences_between
+from app.errors import Invalid, NotFound
 from app.models import Bill, BillOccurrence
 from app.schemas import BillCreate, BillUpdate, OccurrenceRead
 
@@ -14,17 +15,19 @@ SCHEDULE_FIELDS = {"frequency", "interval_count", "anchor_date", "until_date"}
 OVERDUE_LOOKBACK_DAYS = 60
 
 
-class BillNotFound(Exception):
+class BillNotFound(NotFound):
     """Raised when a bill id does not exist."""
 
+    what = "Bill"
 
-class InvalidBillChange(Exception):
+
+class InvalidBillChange(Invalid):
     """Raised when a requested change would leave a bill or occurrence in an invalid state."""
 
 
 def list_bills(session: Session, include_inactive: bool = False) -> list[Bill]:
     """All bills ordered by name, optionally including archived ones."""
-    query = select(Bill).order_by(Bill.name, Bill.id)
+    query = select(Bill).options(selectinload(Bill.savings_goal)).order_by(Bill.name, Bill.id)
     if not include_inactive:
         query = query.where(Bill.is_active.is_(True))
     return list(session.scalars(query))
@@ -117,6 +120,43 @@ def cleared_since(session: Session, since: datetime) -> tuple[Decimal, int]:
     ).all()
     amounts = [override if override is not None else amount for amount, override in rows]
     return sum(amounts, Decimal("0.00")), len(amounts)
+
+
+def cleared_by_bill(session: Session, since_by_bill: dict[int, datetime]) -> dict[int, Decimal]:
+    """For each bill id, the total of its due dates marked Paid – cleared after its moment, in one query.
+
+    Used to add up what has moved toward a debt or a savings goal since its last statement.
+    """
+    totals = {bill_id: Decimal("0.00") for bill_id in since_by_bill}
+    if not since_by_bill:
+        return totals
+    rows = session.execute(
+        select(BillOccurrence.bill_id, BillOccurrence.cleared_at, BillOccurrence.amount_override, Bill.amount)
+        .join(BillOccurrence.bill)
+        .where(
+            BillOccurrence.bill_id.in_(since_by_bill),
+            BillOccurrence.status == BillStatus.PAID_CLEARED,
+            BillOccurrence.cleared_at > min(since_by_bill.values()),
+        )
+    )
+    for bill_id, cleared_at, override, amount in rows:
+        if cleared_at is not None and cleared_at > since_by_bill[bill_id]:
+            totals[bill_id] += override if override is not None else amount
+    return totals
+
+
+def monthly_amount(bill: Bill | None, today: date) -> Decimal | None:
+    """What a bill comes to per month on average; None unless it's active, repeating and not ended."""
+    if bill is None or not bill.is_active or bill.frequency is Frequency.ONCE:
+        return None
+    if bill.until_date is not None and bill.until_date < today:
+        return None
+    per_month = {
+        Frequency.MONTHS: Decimal(1),
+        Frequency.WEEKS: Decimal(52) / Decimal(12),
+        Frequency.DAYS: Decimal(365) / Decimal(12),
+    }[bill.frequency]
+    return (bill.amount * per_month / bill.interval_count).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def set_occurrence(

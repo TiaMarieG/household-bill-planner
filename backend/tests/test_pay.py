@@ -10,7 +10,6 @@ from app.domain.pay import (
     PayType,
     gross_pay,
     net_pay,
-    withholding_rate_from_paystub,
 )
 
 FRIDAY = date(2026, 11, 6)
@@ -134,15 +133,6 @@ def test_biweekly_salary():
 
 def test_net_pay_applies_flat_withholding():
     assert net_pay(hourly(withholding="0.18"), Decimal("950.00")) == Decimal("779.00")
-
-
-def test_withholding_rate_from_paystub():
-    assert withholding_rate_from_paystub(Decimal("1000.00"), Decimal("815.50")) == Decimal("0.1845")
-
-
-def test_paystub_rejects_net_above_gross():
-    with pytest.raises(ValueError):
-        withholding_rate_from_paystub(Decimal("100"), Decimal("120"))
 
 
 @pytest.mark.parametrize("rate", ["-0.01", "1", "1.5"])

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { MONTHS, debtWarnings, formatMonthYear, kindLabel } from "../../lib/debts.js";
 import { formatDate, formatMoney } from "../../lib/format.js";
+import ProgressBar from "../ProgressBar.jsx";
 
 /** "−$150.00 paid since" and "+ ≈$60.00 interest" notes under the balance, when there are any. */
 function balanceNote(debt) {
@@ -75,21 +76,9 @@ export default function DebtCard({ debt, rank, reason, planPayoff, onUpdateBalan
       {debt.bill_name && <p className="muted small">Paid by the “{debt.bill_name}” bill.</p>}
 
       {progress !== null && (
-        <div className="debt-progress">
-          <div
-            className="debt-progress-bar"
-            role="progressbar"
-            aria-label={`${debt.name} paid off`}
-            aria-valuenow={progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <span style={{ width: `${progress}%` }} />
-          </div>
-          <p className="muted small">
-            {progress}% of {formatMoney(debt.original_balance)} paid off
-          </p>
-        </div>
+        <ProgressBar percent={progress} label={`${debt.name} paid off`}>
+          {progress}% of {formatMoney(debt.original_balance)} paid off
+        </ProgressBar>
       )}
 
       {warnings.length > 0 && (

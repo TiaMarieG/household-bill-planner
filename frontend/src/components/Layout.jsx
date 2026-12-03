@@ -3,7 +3,7 @@ import ApiStatus from "./ApiStatus.jsx";
 import DemoBanner from "./DemoBanner.jsx";
 import SetupBanner from "./SetupBanner.jsx";
 
-export const NAV_ITEMS = [
+const NAV_ITEMS = [
   { to: "/", label: "Calendar", end: true },
   { to: "/debts", label: "Debts & Savings" },
   { to: "/settings", label: "Settings" },

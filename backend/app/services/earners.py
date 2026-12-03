@@ -5,6 +5,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.errors import Invalid, NotFound
 from app.models import Earner, PaycheckAmount, WorkWeek
 from app.schemas import EarnerCreate, EarnerUpdate
 
@@ -12,11 +13,13 @@ SCHEDULE_FIELDS = {"anchor_payday", "weeks_per_period", "days_from_period_end_to
 NULLABLE_FIELDS = {"hourly_rate", "annual_salary"}
 
 
-class EarnerNotFound(Exception):
+class EarnerNotFound(NotFound):
     """Raised when an earner id does not exist."""
 
+    what = "Earner"
 
-class InvalidEarnerChange(Exception):
+
+class InvalidEarnerChange(Invalid):
     """Raised when a requested change would leave pay settings or hours invalid."""
 
 

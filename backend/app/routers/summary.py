@@ -19,10 +19,7 @@ def record_balance(
     data: BalanceCreate, session: SessionDep, today: Annotated[date, Depends(get_today)]
 ):
     """Save a bank balance reading; on a payday, say whether that day's pay is already included."""
-    try:
-        return balances.record_balance(session, data, today)
-    except balances.InvalidBalance as error:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error))
+    return balances.record_balance(session, data, today)
 
 
 @router.get("/balances", response_model=list[BalanceRead])
@@ -43,10 +40,7 @@ def latest_balance(session: SessionDep):
 @router.delete("/balances/{balance_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_balance(balance_id: int, session: SessionDep):
     """Delete a mistaken reading."""
-    try:
-        balances.delete_balance(session, balance_id)
-    except balances.BalanceNotFound:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Balance {balance_id} not found")
+    balances.delete_balance(session, balance_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

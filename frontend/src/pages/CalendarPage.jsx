@@ -21,6 +21,7 @@ import {
 } from "../lib/calendar.js";
 import { formatDate, formatMoney, toISODate } from "../lib/format.js";
 import { sumMoney } from "../lib/money.js";
+import { readPreference, savePreference } from "../lib/storage.js";
 import { WINDOWS_FETCHED, windowOverlaps } from "../lib/week.js";
 import "./CalendarPage.css";
 
@@ -49,7 +50,7 @@ function paydaysByDate(earners, start, end) {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export const PANELS = [
+const PANELS = [
   { id: "weeks", label: "Weeks ahead", storageKey: "calendar.weeksAhead", shownByDefault: true },
   { id: "paychecks", label: "Paychecks", storageKey: "calendar.paychecks", shownByDefault: false },
   { id: "bills", label: "Bills", storageKey: "calendar.bills", shownByDefault: false },
@@ -59,24 +60,15 @@ export const PANELS = [
 function readPanelPreferences(openParam) {
   const shown = {};
   for (const panel of PANELS) {
-    let stored = null;
-    try {
-      stored = window.localStorage.getItem(panel.storageKey);
-    } catch {
-      stored = null;
-    }
-    shown[panel.id] = panel.id === openParam || (stored === null ? panel.shownByDefault : stored === "shown");
+    const stored = readPreference(panel.storageKey, panel.shownByDefault ? "shown" : "hidden");
+    shown[panel.id] = panel.id === openParam || stored === "shown";
   }
   return shown;
 }
 
-/** Remember a side panel's open or closed state for this browser; storage can be unavailable, which is fine. */
+/** Remember a side panel's open or closed state for this browser. */
 function savePanelPreference(panel, shown) {
-  try {
-    window.localStorage.setItem(panel.storageKey, shown ? "shown" : "hidden");
-  } catch {
-    return;
-  }
+  savePreference(panel.storageKey, shown ? "shown" : "hidden");
 }
 
 /** Month view of every bill due date, with panels beside it for a day, the weeks ahead and bank balance, paychecks and bills. */

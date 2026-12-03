@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { emptyGoalForm, formFromGoal, goalPayload, validateGoal } from "../../lib/savings.js";
 import Field from "../Field.jsx";
 import MoneyInput from "../MoneyInput.jsx";
+import FormActions from "../FormActions.jsx";
 
 /**
  * Add or edit a savings goal: its name, what moves into it every payday, and an optional target amount
@@ -64,19 +65,7 @@ export default function GoalForm({ goal, today, saving, serverError, onSubmit, o
         </Field>
       </div>
 
-      {serverError && (
-        <p className="form-error" role="alert">
-          Couldn't save: {serverError}
-        </p>
-      )}
-      <div className="form-actions">
-        <button type="button" className="button" onClick={onCancel}>
-          Cancel
-        </button>
-        <button type="submit" className="button button-primary" disabled={saving}>
-          {saving ? "Saving…" : isNew ? "Add goal" : "Save changes"}
-        </button>
-      </div>
+      <FormActions error={serverError} saving={saving} submitLabel={isNew ? "Add goal" : "Save changes"} onCancel={onCancel} />
     </form>
   );
 }

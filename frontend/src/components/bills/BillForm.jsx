@@ -10,6 +10,8 @@ import {
   validateBill,
 } from "../../lib/bills.js";
 import Field from "../Field.jsx";
+import FormActions from "../FormActions.jsx";
+import MoneyInput from "../MoneyInput.jsx";
 
 const CUSTOM = "custom";
 const CUSTOM_UNITS = [
@@ -72,12 +74,7 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
       </Field>
 
       <Field id={id("amount")} label="Amount" error={errors.amount}>
-        {(props) => (
-          <div className="input-prefix">
-            <span aria-hidden="true">$</span>
-            <input {...props} type="text" inputMode="decimal" value={form.amount} onChange={update("amount")} />
-          </div>
-        )}
+        {(props) => <MoneyInput {...props} value={form.amount} onChange={update("amount")} />}
       </Field>
 
       <Field id={id("repeats")} label="Repeats">
@@ -163,20 +160,7 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
           schedule.
         </p>
       )}
-      {serverError && (
-        <p className="form-error" role="alert">
-          Couldn't save: {serverError}
-        </p>
-      )}
-
-      <div className="form-actions">
-        <button type="button" className="button" onClick={onCancel}>
-          Cancel
-        </button>
-        <button type="submit" className="button button-primary" disabled={saving}>
-          {saving ? "Saving…" : bill ? "Save changes" : "Add bill"}
-        </button>
-      </div>
+      <FormActions error={serverError} saving={saving} submitLabel={bill ? "Save changes" : "Add bill"} onCancel={onCancel} />
     </form>
   );
 }

@@ -1,6 +1,4 @@
-import { normalizeMoneyInput } from "./money.js";
-
-const AMOUNT_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
+import { isMoney, normalizeMoneyInput } from "./money.js";
 
 /** An empty add form, with the balance dated today. */
 export function emptyGoalForm(todayIso) {
@@ -22,7 +20,7 @@ export function formFromGoal(goal) {
 /** Problems with a goal form, keyed by field. hasTransfer is false when the goal's transfer bill is gone. */
 export function validateGoal(form, { isNew, todayIso, hasTransfer = true }) {
   const errors = {};
-  const money = (value) => AMOUNT_PATTERN.test(normalizeMoneyInput(value));
+  const money = (value) => isMoney(normalizeMoneyInput(value));
   const positive = (value) => money(value) && Number(normalizeMoneyInput(value)) > 0;
   if (!form.name.trim()) errors.name = "Enter a name.";
   if (hasTransfer && !positive(form.perPayday)) errors.perPayday = "Enter the amount, like 100.00.";

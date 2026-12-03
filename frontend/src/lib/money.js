@@ -1,3 +1,6 @@
+const MONEY = /^\d{1,10}(\.\d{1,2})?$/;
+const SIGNED_MONEY = /^-?\d{1,10}(\.\d{1,2})?$/;
+
 /** Convert an API money string such as "-42.5" to an exact whole number of cents. */
 export function toCents(amount) {
   const match = /^(-)?(\d+)(?:\.(\d{1,2}))?$/.exec(String(amount).trim());
@@ -21,4 +24,9 @@ export function sumMoney(amounts) {
  */
 export function normalizeMoneyInput(value) {
   return value.trim().replace(/^\$\s*/, "").replace(/,(?=\d{3}(\D|$))/g, "");
+}
+
+/** Whether cleaned text is an amount the API accepts: up to ten digits and two decimals, negative only when allowed. */
+export function isMoney(text, { allowNegative = false } = {}) {
+  return (allowNegative ? SIGNED_MONEY : MONEY).test(text);
 }

@@ -3,6 +3,8 @@ import { useRecordBalance } from "../../api/hooks.js";
 import { formatDate } from "../../lib/format.js";
 import { balancePayload, peoplePaidOn, validateBalance } from "../../lib/week.js";
 import Field from "../Field.jsx";
+import FormActions from "../FormActions.jsx";
+import MoneyInput from "../MoneyInput.jsx";
 
 /** Enter a bank balance; on a payday it asks whether that day's pay is already included. */
 export default function BalanceForm({ earners, today, onDone, onCancel }) {
@@ -34,19 +36,7 @@ export default function BalanceForm({ earners, today, onDone, onCancel }) {
         hint="What your bank shows right now. Use a minus sign if overdrawn. Mark bills that have already left your account as Paid – cleared first, so they aren't taken off twice."
         error={errors.amount}
       >
-        {(props) => (
-          <div className="input-prefix">
-            <span aria-hidden="true">$</span>
-            <input
-              {...props}
-              type="text"
-              inputMode="decimal"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              data-autofocus
-            />
-          </div>
-        )}
+        {(props) => <MoneyInput {...props} value={amount} onChange={(event) => setAmount(event.target.value)} data-autofocus />}
       </Field>
       <Field id={`${prefix}-date`} label="As of" error={errors.asOfDate}>
         {(props) => (
@@ -85,19 +75,7 @@ export default function BalanceForm({ earners, today, onDone, onCancel }) {
         </fieldset>
       )}
 
-      {record.isError && (
-        <p className="form-error" role="alert">
-          Couldn't save: {record.error.message}
-        </p>
-      )}
-      <div className="form-actions">
-        <button type="button" className="button" onClick={onCancel}>
-          Cancel
-        </button>
-        <button type="submit" className="button button-primary" disabled={record.isPending}>
-          {record.isPending ? "Saving…" : "Save balance"}
-        </button>
-      </div>
+      <FormActions error={record.error?.message} saving={record.isPending} submitLabel="Save balance" onCancel={onCancel} />
     </form>
   );
 }

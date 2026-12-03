@@ -8,7 +8,7 @@ export function dayNumber(iso) {
 }
 
 /** "YYYY-MM-DD" for a whole-day number from dayNumber. */
-export function fromDayNumber(number) {
+function fromDayNumber(number) {
   return new Date(number * MS_PER_DAY).toISOString().slice(0, 10);
 }
 

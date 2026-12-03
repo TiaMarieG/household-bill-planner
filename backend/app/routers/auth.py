@@ -9,8 +9,8 @@ from app.config import Settings, get_settings
 from app.db import get_session
 from app.models import User
 from app.schemas import LoginRequest, PasswordChange, UserRead
-from app.seed import DEMO_EMAIL, ensure_demo_user
 from app.security import SESSION_COOKIE, require_user, session_token
+from app.seed import DEMO_EMAIL, ensure_demo_user
 from app.services import auth
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])

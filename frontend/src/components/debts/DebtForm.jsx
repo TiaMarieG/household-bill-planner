@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { MONTHS, debtPayload, emptyDebtForm, formFromDebt, validateDebt } from "../../lib/debts.js";
 import Field from "../Field.jsx";
 import MoneyInput from "../MoneyInput.jsx";
+import FormActions from "../FormActions.jsx";
 
 /**
  * Add or edit a debt. Card-only fields (annual fee, credit limit) show for cards, and the payments-start
@@ -133,19 +134,7 @@ export default function DebtForm({ debt, bills, today, saving, serverError, onSu
         {(props) => <MoneyInput {...props} value={form.originalBalance} onChange={update("originalBalance")} />}
       </Field>
 
-      {serverError && (
-        <p className="form-error" role="alert">
-          Couldn't save: {serverError}
-        </p>
-      )}
-      <div className="form-actions">
-        <button type="button" className="button" onClick={onCancel}>
-          Cancel
-        </button>
-        <button type="submit" className="button button-primary" disabled={saving}>
-          {saving ? "Saving…" : isNew ? "Add debt" : "Save changes"}
-        </button>
-      </div>
+      <FormActions error={serverError} saving={saving} submitLabel={isNew ? "Add debt" : "Save changes"} onCancel={onCancel} />
     </form>
   );
 }

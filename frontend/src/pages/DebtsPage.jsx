@@ -18,6 +18,7 @@ import PayoffPlans from "../components/debts/PayoffPlans.jsx";
 import { DEFAULT_ORDER, ORDERS, inPlanOrder, kindLabel, payoffReason } from "../lib/debts.js";
 import { formatDate, formatMoney, toISODate } from "../lib/format.js";
 import { normalizeMoneyInput } from "../lib/money.js";
+import { readPreference, savePreference } from "../lib/storage.js";
 import { suggestExtra } from "../lib/suggest.js";
 import { WINDOWS_FETCHED } from "../lib/week.js";
 import "./DebtsPage.css";
@@ -25,25 +26,6 @@ import "./DebtsPage.css";
 const ORDER_KEY = "debts.order";
 const EXTRA_KEY = "debts.extra";
 const EXTRA_PATTERN = /^\d{1,7}(\.\d{1,2})?$/;
-
-/** A saved choice for this browser, or the fallback when there is none or storage is unavailable. */
-function readPreference(key, fallback, valid) {
-  try {
-    const value = window.localStorage.getItem(key);
-    return value !== null && valid(value) ? value : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-/** Remember a choice for this browser; storage can be unavailable, which is fine. */
-function savePreference(key, value) {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
-}
 
 /** The extra amount to send: the typed value once it reads as money, otherwise the last good one. */
 function useSettledExtra(typed) {

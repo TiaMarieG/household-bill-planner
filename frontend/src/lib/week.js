@@ -1,9 +1,7 @@
 import { ApiError } from "../api/client.js";
 import { addDays, dayNumber, paydaysBetween } from "./calendar.js";
 import { formatDate, parseISODate } from "./format.js";
-import { normalizeMoneyInput } from "./money.js";
-
-const SIGNED_MONEY = /^-?\d{1,10}(\.\d{1,2})?$/;
+import { isMoney, normalizeMoneyInput } from "./money.js";
 
 export const WINDOWS_FETCHED = 13;
 export const WEEKS_AHEAD_SHOWN = 6;
@@ -44,7 +42,7 @@ export function peoplePaidOn(earners, iso) {
 /** Field-by-field validation messages for a balance entry; empty means valid. Overdrawn (negative) is allowed. */
 export function validateBalance({ amount, asOfDate, includesPay, paidPeople }, todayIso) {
   const errors = {};
-  if (!SIGNED_MONEY.test(normalizeMoneyInput(amount).replace(/^-\s*\$/, "-"))) {
+  if (!isMoney(normalizeMoneyInput(amount).replace(/^-\s*\$/, "-"), { allowNegative: true })) {
     errors.amount = "Enter the balance like 1840.27, or -42.17 if overdrawn.";
   }
   if (!asOfDate) errors.asOfDate = "Choose a date.";

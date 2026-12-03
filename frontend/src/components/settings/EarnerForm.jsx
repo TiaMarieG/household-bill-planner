@@ -11,6 +11,8 @@ import {
   withholdingFromPaystub,
 } from "../../lib/earners.js";
 import Field from "../Field.jsx";
+import FormActions from "../FormActions.jsx";
+import MoneyInput from "../MoneyInput.jsx";
 
 /** Gross and net from one paystub turned into a withholding percent the user can apply. */
 function PaystubCalculator({ onUse }) {
@@ -131,33 +133,11 @@ export default function EarnerForm({ earner, saving, serverError, onSubmit, onCa
       <div className="field-row">
         {hourly ? (
           <Field id={id("rate")} label="Hourly rate" error={errors.hourly_rate}>
-            {(props) => (
-              <div className="input-prefix">
-                <span aria-hidden="true">$</span>
-                <input
-                  {...props}
-                  type="text"
-                  inputMode="decimal"
-                  value={form.hourly_rate}
-                  onChange={update("hourly_rate")}
-                />
-              </div>
-            )}
+            {(props) => <MoneyInput {...props} value={form.hourly_rate} onChange={update("hourly_rate")} />}
           </Field>
         ) : (
           <Field id={id("salary")} label="Yearly salary" error={errors.annual_salary}>
-            {(props) => (
-              <div className="input-prefix">
-                <span aria-hidden="true">$</span>
-                <input
-                  {...props}
-                  type="text"
-                  inputMode="decimal"
-                  value={form.annual_salary}
-                  onChange={update("annual_salary")}
-                />
-              </div>
-            )}
+            {(props) => <MoneyInput {...props} value={form.annual_salary} onChange={update("annual_salary")} />}
           </Field>
         )}
         <Field
@@ -273,20 +253,7 @@ export default function EarnerForm({ earner, saving, serverError, onSubmit, onCa
           Changing this pay schedule removes saved hours for weeks that no longer line up with it.
         </p>
       )}
-      {serverError && (
-        <p className="form-error" role="alert">
-          Couldn't save: {serverError}
-        </p>
-      )}
-
-      <div className="form-actions">
-        <button type="button" className="button" onClick={onCancel}>
-          Cancel
-        </button>
-        <button type="submit" className="button button-primary" disabled={saving}>
-          {saving ? "Saving…" : earner ? "Save changes" : "Add person"}
-        </button>
-      </div>
+      <FormActions error={serverError} saving={saving} submitLabel={earner ? "Save changes" : "Add person"} onCancel={onCancel} />
     </form>
   );
 }

@@ -4,7 +4,7 @@ import { sumMoney } from "../../lib/money.js";
 import AutopayMark from "../AutopayMark.jsx";
 import StatusIcon from "./StatusIcon.jsx";
 
-export const MAX_VISIBLE_BILLS = 3;
+const MAX_VISIBLE_BILLS = 3;
 
 /** Screen-reader summary of a day, e.g. "Sunday, November 1: 6 bills, $2,045.60, 1 overdue, payday for Alex". */
 function describeDay(iso, bills, paidPeople, today, inWeek) {

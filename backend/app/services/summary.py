@@ -4,15 +4,28 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.domain.budget import BillDue, BillStatus, BudgetWindow, IncomeDue, budget_window_containing, project_windows
+from app.domain.budget import (
+    BillDue,
+    BillStatus,
+    BudgetWindow,
+    IncomeDue,
+    budget_window_containing,
+    project_windows,
+)
 from app.domain.pay import PayType, gross_pay, net_pay
 from app.models import BalanceSnapshot, Earner, PaycheckAmount, WorkWeek
-from app.schemas import BalanceRead, OccurrenceRead, PaycheckRead, SummaryRead, WeekHoursRead, WindowRead
+from app.schemas import (
+    BalanceRead,
+    OccurrenceRead,
+    PaycheckRead,
+    SummaryRead,
+    WeekHoursRead,
+    WindowRead,
+)
 from app.services.balances import latest_balance
 from app.services.bills import OVERDUE_LOOKBACK_DAYS, cleared_since, list_occurrences
 from app.services.earners import list_earners
 from app.services.household import get_settings
-
 
 
 def build_summary(session: Session, window_count: int, today: date) -> SummaryRead:

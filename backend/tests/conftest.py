@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 from alembic import command
-from argon2 import PasswordHasher
 from alembic.config import Config
+from argon2 import PasswordHasher
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { readPreference, savePreference } from "../lib/storage.js";
 
 export const THEME_STORAGE_KEY = "bill-planner-theme";
 export const THEME_CHOICES = ["system", "light", "dark"];
@@ -8,21 +9,7 @@ const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 /** Read the saved choice, falling back to "system" when storage is empty, invalid or blocked. */
 function readStoredChoice() {
-  try {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return THEME_CHOICES.includes(stored) ? stored : "system";
-  } catch {
-    return "system";
-  }
-}
-
-/** Save the choice; failures (private browsing, blocked storage) only cost persistence. */
-function storeChoice(choice) {
-  try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, choice);
-  } catch {
-    return;
-  }
+  return readPreference(THEME_STORAGE_KEY, "system", (stored) => THEME_CHOICES.includes(stored));
 }
 
 /** Whether the operating system currently prefers dark mode. */
@@ -55,7 +42,7 @@ export function ThemeProvider({ children }) {
       resolved,
       setChoice(next) {
         setChoice(next);
-        storeChoice(next);
+        savePreference(THEME_STORAGE_KEY, next);
       },
     }),
     [choice, resolved]

@@ -2,11 +2,11 @@ from datetime import date, timedelta
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.domain.budget import BillStatus
 from app.domain.recurrence import Frequency, occurrences_between
-from app.models import Bill, BillOccurrence, SavingsBalance, SavingsGoal
+from app.errors import Invalid, NotFound, check_not_future
+from app.models import Bill, SavingsBalance, SavingsGoal
 from app.schemas import (
     SavingsBalanceCreate,
     SavingsGoalCreate,
@@ -14,19 +14,21 @@ from app.schemas import (
     SavingsGoalUpdate,
     SavingsOverviewRead,
 )
+from app.services.bills import cleared_by_bill, monthly_amount
 from app.services.household import get_settings
 
 ZERO = Decimal("0.00")
 CENT = Decimal("0.01")
-MAX_DAYS_AHEAD = 1
 BILL_PREFIX = "Savings: "
 
 
-class GoalNotFound(Exception):
+class GoalNotFound(NotFound):
     """Raised when a savings goal id does not exist."""
 
+    what = "Savings goal"
 
-class InvalidGoal(Exception):
+
+class InvalidGoal(Invalid):
     """Raised when a goal or balance would be impossible."""
 
 
@@ -41,12 +43,6 @@ def get_goal(session: Session, goal_id: int) -> SavingsGoal:
     if goal is None:
         raise GoalNotFound(goal_id)
     return goal
-
-
-def _check_date(day: date, today: date) -> None:
-    """Balance dates can't be in the future."""
-    if day > today + timedelta(days=MAX_DAYS_AHEAD):
-        raise InvalidGoal("The date cannot be in the future")
 
 
 def _next_payday(schedule, today: date) -> date:
@@ -85,7 +81,7 @@ def create_goal(session: Session, data: SavingsGoalCreate, today: date) -> Savin
     The first transfer is the next payday on or after today, so no past transfers show up as overdue.
     Raises SettingsNotConfigured when there's no household payday yet.
     """
-    _check_date(data.balance_as_of, today)
+    check_not_future(data.balance_as_of, today)
     schedule = get_settings(session).schedule()
     first = _next_payday(schedule, today)
     goal = SavingsGoal(
@@ -148,7 +144,7 @@ def delete_goal(session: Session, goal_id: int) -> None:
 def add_balance(session: Session, goal_id: int, data: SavingsBalanceCreate, today: date) -> SavingsBalance:
     """Record the balance read off the account; transfers are counted again from here."""
     goal = get_goal(session, goal_id)
-    _check_date(data.as_of_date, today)
+    check_not_future(data.as_of_date, today)
     entry = SavingsBalance(amount=data.amount, as_of_date=data.as_of_date, recorded_at=func.clock_timestamp())
     goal.balances.append(entry)
     session.commit()
@@ -156,36 +152,21 @@ def add_balance(session: Session, goal_id: int, data: SavingsBalanceCreate, toda
     return entry
 
 
-def _moved_since(session: Session, goal: SavingsGoal, statement: SavingsBalance) -> Decimal:
-    """Transfers marked Paid – cleared after the balance was entered."""
-    if goal.bill is None:
-        return ZERO
-    rows = session.scalars(
-        select(BillOccurrence).where(
-            BillOccurrence.bill_id == goal.bill.id,
-            BillOccurrence.status == BillStatus.PAID_CLEARED,
-            BillOccurrence.cleared_at > statement.recorded_at,
-        )
-    )
-    return sum((row.amount_override if row.amount_override is not None else goal.bill.amount for row in rows), ZERO)
-
-
 def _upcoming_transfers(bill: Bill, today: date, until: date) -> list[date]:
     """The transfer bill's due dates from today through until."""
     return occurrences_between(bill.rule(), today, until)
 
 
-def _status(session: Session, goal: SavingsGoal, today: date) -> SavingsGoalStatus:
-    """Where one goal stands today and when it reaches its target."""
+def _status(goal: SavingsGoal, moved: Decimal, today: date) -> SavingsGoalStatus:
+    """Where one goal stands today and when it reaches its target; moved is what its transfers added since the latest balance."""
     statement = goal.balances[0]
-    moved = _moved_since(session, goal, statement)
     current = statement.amount + moved
     bill = goal.bill if goal.bill is not None and goal.bill.is_active else None
     per_payday = bill.amount if bill else None
     per_month = None
     next_transfer = None
     if bill is not None:
-        per_month = (bill.amount * Decimal(52) / Decimal(12) / bill.interval_count).quantize(CENT, rounding=ROUND_HALF_UP)
+        per_month = monthly_amount(bill, today)
         upcoming = _upcoming_transfers(bill, today, today + timedelta(days=7 * bill.interval_count))
         next_transfer = upcoming[0] if upcoming else None
 
@@ -231,8 +212,15 @@ def _status(session: Session, goal: SavingsGoal, today: date) -> SavingsGoalStat
 
 def build_overview(session: Session, today: date) -> SavingsOverviewRead:
     """Active goals with their status and totals, plus archived goals."""
-    goals = list(session.scalars(select(SavingsGoal).order_by(SavingsGoal.name, SavingsGoal.id)))
-    statuses = [_status(session, goal, today) for goal in goals]
+    goals = list(
+        session.scalars(
+            select(SavingsGoal)
+            .options(selectinload(SavingsGoal.balances), selectinload(SavingsGoal.bill))
+            .order_by(SavingsGoal.name, SavingsGoal.id)
+        )
+    )
+    moved = cleared_by_bill(session, {goal.bill_id: goal.balances[0].recorded_at for goal in goals if goal.bill_id is not None})
+    statuses = [_status(goal, moved.get(goal.bill_id, ZERO), today) for goal in goals]
     active = [status for status in statuses if status.is_active]
     return SavingsOverviewRead(
         goals=active,

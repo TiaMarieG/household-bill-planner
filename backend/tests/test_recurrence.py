@@ -2,7 +2,12 @@ from datetime import date
 
 import pytest
 
-from app.domain.recurrence import Frequency, RecurrenceRule, next_occurrence, occurrences_between
+from app.domain.recurrence import (
+    Frequency,
+    RecurrenceRule,
+    next_occurrence,
+    occurrences_between,
+)
 
 
 def test_one_time_bill_inside_window():

@@ -119,11 +119,3 @@ def net_pay(earner: Earner, gross: Decimal) -> Decimal:
     """Estimated take-home pay after the earner's flat withholding percentage."""
     return to_cents(gross * (1 - earner.withholding_rate))
 
-
-def withholding_rate_from_paystub(gross: Decimal, net: Decimal) -> Decimal:
-    """Effective withholding rate implied by one paystub's gross and net amounts."""
-    if gross <= 0:
-        raise ValueError("gross must be positive")
-    if not Decimal("0") <= net <= gross:
-        raise ValueError("net must be between 0 and gross")
-    return ((gross - net) / gross).quantize(Decimal("0.0001"))

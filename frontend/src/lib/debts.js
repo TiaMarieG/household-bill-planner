@@ -1,7 +1,6 @@
 import { formatMoney, parseISODate } from "./format.js";
-import { normalizeMoneyInput } from "./money.js";
+import { isMoney, normalizeMoneyInput } from "./money.js";
 
-const AMOUNT_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 const APR_PATTERN = /^\d{1,3}(\.\d{1,2})?$/;
 
 export const ORDERS = [
@@ -68,12 +67,12 @@ export function validateDebt(form, { isNew, todayIso }) {
   if (!APR_PATTERN.test(apr) || Number(apr) > 100) errors.apr = "Enter an APR from 0 to 100, like 24.99.";
 
   if (isNew) {
-    if (!AMOUNT_PATTERN.test(normalizeMoneyInput(form.balance))) errors.balance = "Enter the balance, like 1,250.00.";
+    if (!isMoney(normalizeMoneyInput(form.balance))) errors.balance = "Enter the balance, like 1,250.00.";
     if (!form.balanceAsOf) errors.balanceAsOf = "Enter the statement date.";
     else if (form.balanceAsOf > todayIso) errors.balanceAsOf = "The statement date can't be in the future.";
   }
 
-  const positive = (value) => AMOUNT_PATTERN.test(normalizeMoneyInput(value)) && Number(normalizeMoneyInput(value)) > 0;
+  const positive = (value) => isMoney(normalizeMoneyInput(value)) && Number(normalizeMoneyInput(value)) > 0;
   if (card) {
     const hasFee = form.annualFee.trim() !== "";
     if (hasFee && !positive(form.annualFee)) errors.annualFee = "Enter the fee, like 95.00, or leave it blank.";

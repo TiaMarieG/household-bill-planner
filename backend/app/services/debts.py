@@ -1,11 +1,10 @@
-from datetime import date, timedelta
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.domain.budget import BillStatus
 from app.domain.debt import (
     CENT,
     ZERO,
@@ -13,14 +12,14 @@ from app.domain.debt import (
     PayoffOrder,
     interest_over,
     monthly_rate,
-    next_fee_date,
     months_between,
+    next_fee_date,
     payment_to_clear,
     payoff_order,
     simulate,
 )
-from app.domain.recurrence import Frequency
-from app.models import Bill, BillOccurrence, Debt, DebtBalance, DebtPayment
+from app.errors import Invalid, NotFound, check_not_future
+from app.models import Bill, Debt, DebtBalance, DebtPayment
 from app.schemas import (
     DebtBalanceCreate,
     DebtCreate,
@@ -32,21 +31,31 @@ from app.schemas import (
     DebtUpdate,
     PayoffPlanRead,
 )
+from app.services.bills import cleared_by_bill, monthly_amount
 
-MAX_DAYS_AHEAD = 1
 STALE_AFTER_DAYS = 45
 REQUIRED_FIELDS = {"name", "kind", "apr"}
 
 
-class DebtNotFound(Exception):
+class DebtNotFound(NotFound):
     """Raised when a debt id does not exist."""
 
-
-class EntryNotFound(Exception):
-    """Raised when a balance or payment id does not belong to the debt."""
+    what = "Debt"
 
 
-class InvalidDebt(Exception):
+class StatementNotFound(NotFound):
+    """Raised when a statement balance id does not belong to the debt."""
+
+    what = "Balance"
+
+
+class PaymentNotFound(NotFound):
+    """Raised when a payment id does not belong to the debt."""
+
+    what = "Payment"
+
+
+class InvalidDebt(Invalid):
     """Raised when a debt, balance or payment would be inconsistent or impossible."""
 
 
@@ -74,19 +83,13 @@ def _check(session: Session, debt: Debt, today: date) -> None:
             raise InvalidDebt("That bill already pays another debt")
     for field in ("paid_off_on", "closed_on"):
         value = getattr(debt, field)
-        if value is not None and value > today + timedelta(days=MAX_DAYS_AHEAD):
-            raise InvalidDebt(f"{field} cannot be in the future")
-
-
-def _check_entry_date(day: date, today: date) -> None:
-    """Statement and payment dates can't be in the future."""
-    if day > today + timedelta(days=MAX_DAYS_AHEAD):
-        raise InvalidDebt("The date cannot be in the future")
+        if value is not None:
+            check_not_future(value, today, f"{field} cannot be in the future")
 
 
 def create_debt(session: Session, data: DebtCreate, today: date) -> Debt:
     """Add a debt along with the balance from its latest statement."""
-    _check_entry_date(data.balance_as_of, today)
+    check_not_future(data.balance_as_of, today)
     fields = data.model_dump(exclude={"balance", "balance_as_of"})
     debt = Debt(**fields)
     _check(session, debt, today)
@@ -123,7 +126,7 @@ def delete_debt(session: Session, debt_id: int) -> None:
 def add_balance(session: Session, debt_id: int, data: DebtBalanceCreate, today: date) -> DebtBalance:
     """Record a new statement balance; payments are counted again from here."""
     debt = get_debt(session, debt_id)
-    _check_entry_date(data.as_of_date, today)
+    check_not_future(data.as_of_date, today)
     entry = DebtBalance(amount=data.amount, as_of_date=data.as_of_date, recorded_at=func.clock_timestamp())
     debt.balances.append(entry)
     session.commit()
@@ -137,7 +140,7 @@ def delete_balance(session: Session, debt_id: int, balance_id: int) -> None:
     debt = get_debt(session, debt_id)
     entry = next((row for row in debt.balances if row.id == balance_id), None)
     if entry is None:
-        raise EntryNotFound(balance_id)
+        raise StatementNotFound(balance_id)
     if len(debt.balances) == 1:
         raise InvalidDebt("A debt needs at least one statement balance")
     debt.balances.remove(entry)
@@ -147,7 +150,7 @@ def delete_balance(session: Session, debt_id: int, balance_id: int) -> None:
 def add_payment(session: Session, debt_id: int, data: DebtPaymentCreate, today: date) -> DebtPayment:
     """Record a payment made outside the linked bill."""
     debt = get_debt(session, debt_id)
-    _check_entry_date(data.paid_on, today)
+    check_not_future(data.paid_on, today)
     entry = DebtPayment(amount=data.amount, paid_on=data.paid_on, recorded_at=func.clock_timestamp())
     debt.payments.append(entry)
     session.commit()
@@ -161,7 +164,7 @@ def delete_payment(session: Session, debt_id: int, payment_id: int) -> None:
     debt = get_debt(session, debt_id)
     entry = next((row for row in debt.payments if row.id == payment_id), None)
     if entry is None:
-        raise EntryNotFound(payment_id)
+        raise PaymentNotFound(payment_id)
     debt.payments.remove(entry)
     session.commit()
 
@@ -175,39 +178,14 @@ def _commit(session: Session) -> None:
         raise InvalidDebt("That combination of values isn't allowed") from error
 
 
-def monthly_payment(bill: Bill | None, today: date) -> Decimal | None:
-    """What a linked bill pays per month on average; None without an active, repeating bill."""
-    if bill is None or not bill.is_active or bill.frequency is Frequency.ONCE:
-        return None
-    if bill.until_date is not None and bill.until_date < today:
-        return None
-    per_month = {
-        Frequency.MONTHS: Decimal(1),
-        Frequency.WEEKS: Decimal(52) / Decimal(12),
-        Frequency.DAYS: Decimal(365) / Decimal(12),
-    }[bill.frequency]
-    return (bill.amount * per_month / bill.interval_count).quantize(CENT, rounding=ROUND_HALF_UP)
+def _status(debt: Debt, bill_paid: Decimal, today: date) -> DebtStatus:
+    """Where one debt stands today and where it's heading at its current payment.
 
-
-def _bill_payments_since(session: Session, debt: Debt, statement: DebtBalance) -> Decimal:
-    """Linked-bill due dates marked Paid – cleared after the statement was entered."""
-    if debt.bill is None:
-        return ZERO
-    rows = session.scalars(
-        select(BillOccurrence).where(
-            BillOccurrence.bill_id == debt.bill.id,
-            BillOccurrence.status == BillStatus.PAID_CLEARED,
-            BillOccurrence.cleared_at > statement.recorded_at,
-        )
-    )
-    return sum((row.amount_override if row.amount_override is not None else debt.bill.amount for row in rows), ZERO)
-
-
-def _status(session: Session, debt: Debt, today: date) -> DebtStatus:
-    """Where one debt stands today and where it's heading at its current payment."""
+    bill_paid is what the linked bill has paid since the latest statement was entered.
+    """
     statement = debt.balances[0]
     extra = sum((p.amount for p in debt.payments if p.recorded_at > statement.recorded_at), ZERO)
-    paid = _bill_payments_since(session, debt, statement) + extra
+    paid = bill_paid + extra
     days = max((today - statement.as_of_date).days, 0)
     estimated_interest = ZERO
     if debt.kind is DebtKind.LOAN and days > 0:
@@ -216,7 +194,7 @@ def _status(session: Session, debt: Debt, today: date) -> DebtStatus:
         )
     current = max(statement.amount - paid + estimated_interest, ZERO)
 
-    payment = monthly_payment(debt.bill, today)
+    payment = monthly_amount(debt.bill, today)
     terms = debt.terms(current, payment or ZERO)
     projection = simulate([terms], [debt.id], today)
     covers_interest = payment is not None and payment > (current * monthly_rate(debt.apr)).quantize(CENT)
@@ -263,9 +241,18 @@ def build_overview(session: Session, today: date, extra: Decimal = ZERO) -> Debt
     extra is money added each month on top of the debts' own payments, which always goes to the first
     unpaid debt in order; without it the order only matters once some debt is paid off.
     """
-    debts = list(session.scalars(select(Debt).order_by(Debt.name, Debt.id)))
+    debts = list(
+        session.scalars(
+            select(Debt)
+            .options(selectinload(Debt.balances), selectinload(Debt.payments), selectinload(Debt.bill))
+            .order_by(Debt.name, Debt.id)
+        )
+    )
     open_debts = [debt for debt in debts if debt.paid_off_on is None]
-    statuses = [_status(session, debt, today) for debt in open_debts]
+    bill_paid = cleared_by_bill(
+        session, {debt.bill_id: debt.balances[0].recorded_at for debt in open_debts if debt.bill_id is not None}
+    )
+    statuses = [_status(debt, bill_paid.get(debt.bill_id, ZERO), today) for debt in open_debts]
     terms = [
         debt.terms(status.current_balance, status.monthly_payment or ZERO)
         for debt, status in zip(open_debts, statuses)

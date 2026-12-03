@@ -142,6 +142,7 @@
 }
 
 .day-cell {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -300,10 +301,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.day-cell {
-  container-type: inline-size;
-}
-
 @container (max-width: 8.0625rem) {
   .day-bill-amount {
     display: none;
@@ -426,19 +423,7 @@
     font-size: 0;
   }
 
-  .day-bill.bill-due.is-savings {
-  background: var(--bar-savings);
-  color: var(--bar-savings-text);
-}
-
-.day-bill.bill-scheduled {
-  outline: 1px dashed var(--bar-processing);
-  outline-offset: -1px;
-  background: var(--processing-surface);
-  color: var(--processing);
-}
-
-.day-bill.bill-cleared {
+  .day-bill.bill-cleared {
     background: var(--text-muted);
     opacity: 0.35;
   }

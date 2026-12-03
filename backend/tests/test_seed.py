@@ -1,14 +1,15 @@
 from datetime import date, timedelta
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 
 from app.domain.budget import BillStatus
 from app.models import Bill, BillOccurrence, Debt, SavingsGoal, User
 from app.seed import DEMO_EMAIL, DEMO_PASSWORD, SeedRefused, most_recent_friday, seed
 from app.services import auth
-from app.services.debts import build_overview
 from app.services.bills import list_occurrences, list_overdue
+from app.services.debts import build_overview
+from app.services.savings import build_overview as savings_overview
 from app.services.summary import build_summary
 
 MONDAY = date(2026, 11, 9)
@@ -148,3 +149,28 @@ def test_seeds_two_savings_goals_moved_every_payday_from_the_next_one(db_session
         ("Emergency fund", "Savings: Emergency fund", date(2026, 11, 13)),
         ("Vacation", "Savings: Vacation", date(2026, 11, 13)),
     ]
+
+
+@pytest.mark.parametrize(
+    ("label", "load", "limit"),
+    [
+        ("calendar month", lambda s: list_occurrences(s, date(2026, 11, 1), date(2026, 12, 12), MONDAY), 3),
+        ("overdue", lambda s: list_overdue(s, MONDAY), 3),
+        ("debts", lambda s: build_overview(s, MONDAY), 5),
+        ("savings", lambda s: savings_overview(s, MONDAY), 4),
+    ],
+)
+def test_pages_load_in_a_fixed_number_of_queries(db_session, label, load, limit):
+    """The query count doesn't grow with the number of bills, debts or goals."""
+    seed(db_session, MONDAY)
+    db_session.expire_all()
+    statements = []
+    bind = db_session.connection()
+    listener = lambda *args: statements.append(args[2])  # noqa: E731
+    event.listen(bind, "before_cursor_execute", listener)
+    try:
+        load(db_session)
+    finally:
+        event.remove(bind, "before_cursor_execute", listener)
+
+    assert len(statements) <= limit, f"{label}: {len(statements)} queries"

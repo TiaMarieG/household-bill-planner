@@ -11,11 +11,9 @@ from app.clock import get_today
 from app.config import get_settings
 from app.db import SessionLocal
 from app.domain.budget import BillStatus
+from app.domain.debt import DebtKind
 from app.domain.pay import PayType
 from app.domain.recurrence import Frequency, occurrences_between
-from app.services.auth import hash_password
-from app.services.savings import bill_name
-from app.domain.debt import DebtKind
 from app.models import (
     BalanceSnapshot,
     Bill,
@@ -30,6 +28,8 @@ from app.models import (
     User,
     WorkWeek,
 )
+from app.services.auth import hash_password
+from app.services.savings import bill_name
 
 SEEDED_MODELS = (
     SavingsBalance,
@@ -162,8 +162,8 @@ def _debts(bills: list[Bill], today: date) -> list[Debt]:
         ("Student loan", DebtKind.LOAN, "6.80", "18400.00", "Student loan", {"original_balance": Decimal("21000.00")}),
     ]
     debts = []
-    for name, kind, apr, balance, bill_name, extra in specs:
-        debt = Debt(name=name, kind=kind, apr=Decimal(apr), bill=by_name[bill_name], **extra)
+    for name, kind, apr, balance, paid_by, extra in specs:
+        debt = Debt(name=name, kind=kind, apr=Decimal(apr), bill=by_name[paid_by], **extra)
         debt.balances.append(DebtBalance(amount=Decimal(balance), as_of_date=statement_date))
         debts.append(debt)
     return debts

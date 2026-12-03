@@ -1,31 +1,31 @@
-from datetime import date, timedelta
+from datetime import date
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.errors import Invalid, NotFound, check_not_future
 from app.models import BalanceSnapshot
 from app.schemas import BalanceCreate
 from app.services.earners import list_earners
-
-MAX_DAYS_AHEAD = 1
 
 
 class NoBalanceRecorded(Exception):
     """Raised when a balance is needed but none has been entered yet."""
 
 
-class BalanceNotFound(Exception):
+class BalanceNotFound(NotFound):
     """Raised when a balance id does not exist."""
 
+    what = "Balance"
 
-class InvalidBalance(Exception):
+
+class InvalidBalance(Invalid):
     """Raised when a balance reading is missing information or cannot be right."""
 
 
 def record_balance(session: Session, data: BalanceCreate, today: date) -> BalanceSnapshot:
     """Save a balance reading, requiring an answer about same-day pay only when it is a payday."""
-    if data.as_of_date > today + timedelta(days=MAX_DAYS_AHEAD):
-        raise InvalidBalance("as_of_date cannot be in the future")
+    check_not_future(data.as_of_date, today, "as_of_date cannot be in the future")
 
     paid_today = [e.name for e in list_earners(session) if e.schedule().is_payday(data.as_of_date)]
     if paid_today and data.includes_same_day_pay is None:

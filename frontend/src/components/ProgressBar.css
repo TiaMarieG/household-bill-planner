@@ -1,0 +1,20 @@
+.progress {
+  margin-top: 0.5rem;
+}
+
+.progress-bar {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--success);
+}
+
+.progress p {
+  margin: 0.25rem 0 0;
+}

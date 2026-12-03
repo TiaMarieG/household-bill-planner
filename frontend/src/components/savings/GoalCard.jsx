@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { formatMonthYear } from "../../lib/debts.js";
 import { formatDate, formatMoney } from "../../lib/format.js";
+import ProgressBar from "../ProgressBar.jsx";
 
 /** How the goal is doing against its target: when it gets there, or what it takes to get there in time. */
 function targetLine(goal) {
@@ -39,21 +40,9 @@ export default function GoalCard({ goal, onUpdateBalance, onEdit, onArchive, onD
             }.`}
       </p>
       {goal.target_amount !== null && (
-        <div className="debt-progress">
-          <div
-            className="debt-progress-bar"
-            role="progressbar"
-            aria-label={`${goal.name} toward its target`}
-            aria-valuenow={Number(goal.progress_percent)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <span style={{ width: `${goal.progress_percent}%` }} />
-          </div>
-          <p className="muted small">
-            {goal.progress_percent}% of {formatMoney(goal.target_amount)}
-          </p>
-        </div>
+        <ProgressBar percent={goal.progress_percent} label={`${goal.name} toward its target`}>
+          {goal.progress_percent}% of {formatMoney(goal.target_amount)}
+        </ProgressBar>
       )}
       {target && <p className={goal.on_track === false ? "goal-target is-behind" : "goal-target"}>{target}</p>}
       {goal.bill_name && <p className="muted small">Mark the “{goal.bill_name}” bill paid on the calendar once it's moved.</p>}

@@ -1,10 +1,9 @@
 import { addDays, weekday } from "./calendar.js";
 import { formatMoney } from "./format.js";
-import { normalizeMoneyInput, toCents } from "./money.js";
+import { isMoney, normalizeMoneyInput, toCents } from "./money.js";
 
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const SCHEDULE_FIELDS = ["anchor_payday", "weeks_per_period", "days_from_period_end_to_payday"];
-const MONEY = /^\d{1,10}(\.\d{1,2})?$/;
 const DECIMAL = /^\d{1,3}(\.\d{1,2})?$/;
 
 /** Day of the week for an ISO date, e.g. "Friday". */
@@ -44,7 +43,7 @@ export function describePay(earner) {
  */
 export function withholdingFromPaystub(gross, net) {
   const [grossText, netText] = [normalizeMoneyInput(gross), normalizeMoneyInput(net)];
-  if (!MONEY.test(grossText) || !MONEY.test(netText)) return null;
+  if (!isMoney(grossText) || !isMoney(netText)) return null;
   const g = BigInt(toCents(grossText));
   const n = BigInt(toCents(netText));
   if (n <= 0n || n >= g) return null;
@@ -96,7 +95,7 @@ export function validateEarner(form) {
 
   if (form.pay_type === "hourly") {
     const rate = normalizeMoneyInput(form.hourly_rate);
-    if (!MONEY.test(rate) || Number(rate) <= 0) {
+    if (!isMoney(rate) || Number(rate) <= 0) {
       errors.hourly_rate = "Enter an hourly rate like 23.50.";
     }
     const hours = form.default_weekly_hours.trim();
@@ -111,7 +110,7 @@ export function validateEarner(form) {
     }
   } else {
     const salary = normalizeMoneyInput(form.annual_salary);
-    if (!MONEY.test(salary) || Number(salary) <= 0) errors.annual_salary = "Enter a yearly salary like 60000.";
+    if (!isMoney(salary) || Number(salary) <= 0) errors.annual_salary = "Enter a yearly salary like 60000.";
   }
 
   const percent = form.withholding_percent.trim();

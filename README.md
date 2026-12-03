@@ -10,11 +10,11 @@ answers the question that matters on payday: **after this week's bills, what's l
 > their own account, and a separate demo site runs on sample data. The repository
 > contains **no real financial data**; the screenshots use generated sample data.
 
-![Calendar with this week's bank balance, expected pay and bills, and the weeks ahead beside it](docs/screenshots/calendar-light.png)
+![Calendar with the weeks ahead beside it: the bank balance, then each week's pay, total, bills and what's left](docs/screenshots/calendar-light.png)
 
 <p>
   <img src="docs/screenshots/calendar-dark.png" alt="Calendar in dark mode with a chosen week highlighted and its paychecks beside it" width="68%">
-  <img src="docs/screenshots/calendar-mobile.png" alt="This week and the calendar at phone width" width="27%">
+  <img src="docs/screenshots/calendar-mobile.png" alt="The calendar at phone width, with the overdue bill flagged" width="27%">
 </p>
 
 ![Bills panel beside the calendar with plain-English schedules and next due dates](docs/screenshots/bills-panel-light.png)
@@ -128,6 +128,9 @@ answers the question that matters on payday: **after this week's bills, what's l
   passwords lock that email for 15 minutes; and unknown emails get the same answer and
   timing as wrong passwords. A test walks the API's route list and fails if any private
   route answers without a sign-in, so a new route can't be left open by accident.
+- **Each screen loads in a fixed number of database queries,** however many bills, debts
+  or goals there are (three for a calendar month). A test counts the queries, so a lookup
+  that quietly runs once per bill fails the build.
 - **Payoff math is simulated, not approximated.** Month by month: interest, a card's
   annual fee in its fee month, each debt's own payment, then freed-up money rolled into
   the next debt in order. A test pins down a non-obvious result: with two debts and no

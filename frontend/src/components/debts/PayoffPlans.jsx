@@ -4,6 +4,7 @@ import { formatDate, formatMoney } from "../../lib/format.js";
 import { CUSHION } from "../../lib/suggest.js";
 import { sumMoney, toCents } from "../../lib/money.js";
 import Field from "../Field.jsx";
+import MoneyInput from "../MoneyInput.jsx";
 
 /** Interest plus fees for a plan, in cents. */
 function costCents(plan) {
@@ -100,12 +101,7 @@ export default function PayoffPlans({
         hint="On top of each debt's own payment. It goes to the first debt in the order, then rolls down the list."
         error={extraError}
       >
-        {(props) => (
-          <div className="input-prefix extra-input">
-            <span aria-hidden="true">$</span>
-            <input {...props} type="text" inputMode="decimal" value={extra} onChange={(event) => onExtraChange(event.target.value)} />
-          </div>
-        )}
+        {(props) => <MoneyInput {...props} className="extra-input" value={extra} onChange={(event) => onExtraChange(event.target.value)} />}
       </Field>
       <Suggestion
         suggestion={suggestion}

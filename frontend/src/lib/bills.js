@@ -1,10 +1,9 @@
 import { weekday } from "./calendar.js";
 import { parseISODate } from "./format.js";
-import { normalizeMoneyInput } from "./money.js";
+import { isMoney, normalizeMoneyInput } from "./money.js";
 
 const WEEKDAY_NAMES = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 const SCHEDULE_FIELDS = ["frequency", "interval_count", "anchor_date", "until_date"];
-const AMOUNT_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 
 /** Common schedules offered as one choice; anything else is entered as Custom. */
 export const SCHEDULE_PRESETS = [
@@ -105,7 +104,7 @@ export function validateBill(form) {
   else if (name.length > 100) errors.name = "Use 100 characters or fewer.";
 
   const amount = normalizeMoneyInput(form.amount);
-  if (!AMOUNT_PATTERN.test(amount)) errors.amount = "Enter an amount like 85 or 85.50.";
+  if (!isMoney(amount)) errors.amount = "Enter an amount like 85 or 85.50.";
   else if (Number(amount) <= 0) errors.amount = "Amount must be more than $0.";
 
   if (form.frequency !== "once") {
