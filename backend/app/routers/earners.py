@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
+from app.clock import get_today
 from app.db import get_session
 from app.schemas import (
     EarnerCreate,
@@ -11,14 +12,16 @@ from app.schemas import (
     EarnerUpdate,
     PaycheckAmountRead,
     PaycheckAmountWrite,
+    SavingsAmounts,
     WorkWeekRead,
     WorkWeekWrite,
 )
 from app.services import earners as service
+from app.services import weeks
 
 router = APIRouter(prefix="/api/earners", tags=["earners"])
 SessionDep = Annotated[Session, Depends(get_session)]
-
+TodayDep = Annotated[date, Depends(get_today)]
 
 
 @router.get("", response_model=list[EarnerRead])
@@ -28,9 +31,11 @@ def list_earners(session: SessionDep, include_inactive: bool = False):
 
 
 @router.post("", response_model=EarnerRead, status_code=status.HTTP_201_CREATED)
-def create_earner(data: EarnerCreate, session: SessionDep):
-    """Add a person and their pay settings."""
-    return service.create_earner(session, data)
+def create_earner(data: EarnerCreate, session: SessionDep, today: TodayDep):
+    """Add a person and their pay settings; the first person added also sets where budget weeks start."""
+    earner = service.create_earner(session, data)
+    weeks.person_changed(session, earner, today)
+    return earner
 
 
 @router.get("/{earner_id}", response_model=EarnerRead)
@@ -40,9 +45,20 @@ def get_earner(earner_id: int, session: SessionDep):
 
 
 @router.patch("/{earner_id}", response_model=EarnerRead)
-def update_earner(earner_id: int, data: EarnerUpdate, session: SessionDep):
-    """Change pay settings; schedule changes drop hours for weeks that no longer line up."""
-    return service.update_earner(session, earner_id, data)
+def update_earner(
+    earner_id: int,
+    data: EarnerUpdate,
+    session: SessionDep,
+    today: TodayDep,
+    savings_amounts: SavingsAmounts = "per_transfer",
+):
+    """Change pay settings; schedule changes drop hours for weeks that no longer line up.
+
+    When the budget weeks follow this person, they take the new payday; savings_amounts works as it does for settings.
+    """
+    earner = service.update_earner(session, earner_id, data)
+    weeks.person_changed(session, earner, today, savings_amounts)
+    return earner
 
 
 @router.delete("/{earner_id}", status_code=status.HTTP_204_NO_CONTENT)

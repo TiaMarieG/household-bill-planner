@@ -54,6 +54,8 @@ def update_bill(session: Session, bill_id: int, data: BillUpdate) -> Bill:
     """Apply the provided fields to a bill, dropping statuses for dates the new schedule no longer has."""
     bill = get_bill(session, bill_id)
     changes = data.model_dump(exclude_unset=True)
+    if bill.savings_goal is not None and any(getattr(bill, field) != changes[field] for field in SCHEDULE_FIELDS & changes.keys()):
+        raise InvalidBillChange("A savings transfer follows your payday, so its schedule can't be changed")
     for field, value in changes.items():
         if value is None and field != "until_date":
             raise InvalidBillChange(f"{field} cannot be null")

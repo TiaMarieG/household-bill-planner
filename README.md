@@ -23,6 +23,8 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ![Savings goals with what moves in each payday, progress to each target and when it gets there](docs/screenshots/savings-light.png)
 
+![Settings: each person's pay, and the weeks starting on their shared Friday payday](docs/screenshots/settings-light.png)
+
 ## Features
 
 **Built**
@@ -56,7 +58,7 @@ answers the question that matters on payday: **after this week's bills, what's l
   a "+N more" panel listing everything due that day, and a phone layout with one colored
   stripe per bill. The Weeks ahead panel beside it (toggled, and remembered per browser)
   shows whole dollars with exact amounts on hover; choosing a week highlights its
-  Friday-to-Thursday days on the grid.
+  days on the grid.
 - **Autopay bills:** marked with a circular-arrows symbol everywhere they appear. Upcoming
   due dates show as *Scheduled* (a dashed purple outline); on the day it's due a payment
   turns to Processing (purple) and waits there until you confirm the money left, so autopay
@@ -64,10 +66,15 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **Bill management:** from the Bills panel, add, edit, archive and restore bills, with the
   next due date and the schedule in plain English. Deleting asks for confirmation and
   offers archiving instead, since deletion also erases payment history.
-- **Settings:** the household payday that defines budget weeks, each person's pay
-  (hourly or salary, withholding, usual hours, overtime, pay schedule) with a plain-English
-  preview of the pay period, and the light/dark/system appearance choice. A paystub calculator works out the withholding percentage
-  exactly, and a banner points to Settings until setup is complete.
+- **Settings:** each person's pay (hourly or salary, withholding, usual hours, overtime,
+  pay schedule) with a plain-English preview of the pay period; where the weeks start; and
+  the light/dark/system appearance choice. A paystub calculator works out the withholding
+  percentage exactly, and a banner points to Settings until setup is complete.
+- **Weeks start on someone's payday:** the first person added sets it. When everyone is
+  paid on the same days it's a single line; when paydays differ (say weekly and every other
+  week), you pick whose payday the weeks follow, and the app recommends whoever is paid
+  most often because that checks the balance every week. If that person's payday changes,
+  the weeks and savings transfers follow; "Another day" sets one of your own.
 - **Dark mode:** follows the system setting or a saved choice, with no flash on load.
 - **Scales to big screens:** the calendar fills wide monitors and text grows smoothly from
   16px on a laptop to 26px on a 4K display, so nothing looks tiny.
@@ -95,7 +102,9 @@ answers the question that matters on payday: **after this week's bills, what's l
   payday and in each week's equation as "− Savings", so it comes out of what's left like a
   bill. Marking it moved adds it to the goal; each goal shows its balance, progress to an
   optional target, the month it gets there, and what each payday would need to be to hit
-  a target date. Change the household payday and the transfers move with it.
+  a target date. Transfers always land on the day the weeks start on, so their schedule
+  is locked; when paydays change spacing, the app asks whether to keep about the same
+  going in each month (each transfer doubles or halves) or keep each transfer's amount.
 
 **Planned**
 
@@ -144,8 +153,9 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in
-  both directions, and every test is rolled back afterwards. In CI, a missing test
-  database fails the build rather than quietly skipping 100+ tests.
+  both directions, and every test is rolled back afterwards. Migrations that fill in
+  data are tested too, by stepping back to the old schema, adding rows and upgrading. In
+  CI, a missing test database fails the build rather than quietly skipping 100+ tests.
 - **Frontend (Vitest + Testing Library):** components are queried by role and accessible
   name, the way a screen-reader user finds them. Date logic is tested in time zones from
   UTC−11 to UTC+14.

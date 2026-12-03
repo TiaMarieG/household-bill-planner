@@ -13,6 +13,7 @@ import {
 import Field from "../Field.jsx";
 import FormActions from "../FormActions.jsx";
 import MoneyInput from "../MoneyInput.jsx";
+import SavingsSpacingChoice from "./SavingsSpacingChoice.jsx";
 
 /** Gross and net from one paystub turned into a withholding percent the user can apply. */
 function PaystubCalculator({ onUse }) {
@@ -68,10 +69,13 @@ function PaystubCalculator({ onUse }) {
 /**
  * Add or edit a person's pay settings. For a new person, onSubmit gets the full payload; for an edit, only
  * the fields that changed. Warns before saving a pay schedule change, because that can remove saved hours.
+ * When the budget weeks follow this person (setsWeeks) and their paydays change spacing, it asks whether
+ * savings transfers keep about the same each month; onSubmit gets that answer second.
  */
-export default function EarnerForm({ earner, saving, serverError, onSubmit, onCancel }) {
+export default function EarnerForm({ earner, setsWeeks = false, savingsGoals = [], saving, serverError, onSubmit, onCancel }) {
   const [form, setForm] = useState(() => (earner ? earnerToForm(earner) : emptyEarnerForm()));
   const [submitted, setSubmitted] = useState(false);
+  const [savingsAmounts, setSavingsAmounts] = useState("per_month");
   const prefix = useId();
   const id = (name) => `${prefix}-${name}`;
 
@@ -79,6 +83,8 @@ export default function EarnerForm({ earner, saving, serverError, onSubmit, onCa
   const errors = submitted ? validateEarner(form) : {};
   const changes = earner ? changedEarnerFields(earner, form) : null;
   const scheduleWarning = earner && changesPaySchedule(changes);
+  const spacingChanges =
+    Boolean(earner) && setsWeeks && savingsGoals.length > 0 && Number(form.weeks_per_period) !== earner.weeks_per_period;
   const lag = Number(form.days_from_period_end_to_payday);
   const schedulePreview =
     form.anchor_payday && Number.isInteger(lag) && lag >= 0 && lag <= 31
@@ -100,7 +106,7 @@ export default function EarnerForm({ earner, saving, serverError, onSubmit, onCa
       onCancel();
       return;
     }
-    onSubmit(earner ? changes : earnerPayload(form));
+    onSubmit(earner ? changes : earnerPayload(form), spacingChanges ? savingsAmounts : "per_transfer");
   };
 
   return (
@@ -252,6 +258,16 @@ export default function EarnerForm({ earner, saving, serverError, onSubmit, onCa
         <p className="form-warning" role="status">
           Changing this pay schedule removes saved hours for weeks that no longer line up with it.
         </p>
+      )}
+      {spacingChanges && (
+        <SavingsSpacingChoice
+          name={id("savings")}
+          goals={savingsGoals}
+          oldWeeks={earner.weeks_per_period}
+          newWeeks={Number(form.weeks_per_period)}
+          value={savingsAmounts}
+          onChange={setSavingsAmounts}
+        />
       )}
       <FormActions error={serverError} saving={saving} submitLabel={earner ? "Save changes" : "Add person"} onCancel={onCancel} />
     </form>

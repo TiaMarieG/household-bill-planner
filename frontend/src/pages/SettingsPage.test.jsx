@@ -20,12 +20,11 @@ const earner = (id, name, overrides = {}) => ({
   ...overrides,
 });
 
-function setup({
-  settings = { budget_anchor_payday: "2026-11-06", budget_weeks_per_period: 1 },
-  earners,
-  path,
-  routes: extra = {},
-} = {}) {
+const FOLLOWING_ALEX = { budget_anchor_payday: "2026-11-06", budget_weeks_per_period: 1, follows_earner_id: 1 };
+const EVERY_OTHER_THURSDAY = { anchor_payday: "2026-11-12", weeks_per_period: 2 };
+const EMERGENCY_FUND = { id: 7, name: "Emergency fund", per_payday: "100.00", per_month: "433.33" };
+
+function setup({ settings = FOLLOWING_ALEX, earners, goals = [], path, routes: extra = {} } = {}) {
   const state = {
     settings,
     earners: earners ?? [earner(1, "Alex"), earner(2, "Sam", { pay_type: "salary", annual_salary: "52000.00" })],
@@ -49,6 +48,7 @@ function setup({
     },
     "GET /occurrences": { body: [] },
     "GET /bills": { body: [] },
+    "GET /savings": { body: { goals, archived: [], total_saved: "0.00", per_payday: "0.00", per_month: "0.00" } },
   };
   for (const id of [1, 2]) {
     routes[`PATCH /earners/${id}`] = ({ body }) => {
@@ -67,43 +67,143 @@ function setup({
 
 const setDate = (field, value) => fireEvent.change(field, { target: { value } });
 
-describe("budget week", () => {
-  it("starts empty with a prompt when nothing is saved yet", async () => {
-    const { writes } = setup({ settings: null });
+describe("weeks start on", () => {
+  const card = () => screen.findByRole("region", { name: "Weeks start on" });
+  const chooser = () => screen.findByRole("form", { name: "Weeks start on" });
+  const differentPaydays = () => [earner(1, "Alex"), earner(2, "Sam", EVERY_OTHER_THURSDAY)];
 
-    const form = await screen.findByRole("form", { name: "Budget week" });
-    await userEvent.click(within(form).getByRole("button", { name: "Save and continue" }));
+  it("is one line when everyone is paid on the same days", async () => {
+    setup();
 
-    expect(within(form).getByText("Choose one of your paydays.")).toBeInTheDocument();
+    const region = await card();
+
+    expect(region).toHaveTextContent("Payday, every Friday. Matches Alex and Sam.");
+    expect(region).toHaveTextContent("Weeks run Friday to Thursday.");
+  });
+
+  it("opens the choices from Change and closes them again with Cancel", async () => {
+    setup();
+
+    await userEvent.click(within(await card()).getByRole("button", { name: "Change" }));
+    const form = await chooser();
+    expect(within(form).getByRole("radio", { name: /Alex's payday/ })).toBeChecked();
+    await userEvent.click(within(form).getByRole("button", { name: "Cancel" }));
+
+    expect(await card()).toHaveTextContent("Matches Alex and Sam.");
+  });
+
+  it("recommends the person paid most often when paydays differ", async () => {
+    setup({ settings: null, earners: differentPaydays() });
+
+    const form = await chooser();
+
+    expect(within(form).getByRole("radio", { name: /Alex's payday/ })).toBeChecked();
+    expect(within(form).getByText(/Every other Thursday · two-week rows run Thursday to Wednesday/)).toBeInTheDocument();
+    expect(
+      within(form).getByText(/Recommended: Alex's payday, because it checks your balance every week/)
+    ).toBeInTheDocument();
+  });
+
+  it("follows the chosen person", async () => {
+    const { writes } = setup({ earners: differentPaydays() });
+    const form = await chooser();
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+
+    await userEvent.click(within(form).getByRole("radio", { name: /Sam's payday/ }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(writes()).toEqual([
+      expect.objectContaining({ method: "PUT", path: "/settings", query: {}, body: { follows_earner_id: 2 } }),
+    ]);
+  });
+
+  it("saves another day of your own", async () => {
+    const { writes } = setup({ earners: differentPaydays() });
+    const form = await chooser();
+
+    await userEvent.click(within(form).getByRole("radio", { name: /Another day/ }));
+    setDate(within(form).getByLabelText("One payday"), "2026-11-13");
+    await userEvent.selectOptions(within(form).getByLabelText("Comes"), "2");
+    expect(within(form).getByText("Two-week rows run Friday to Thursday.")).toBeInTheDocument();
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(writes()).toEqual([
+      expect.objectContaining({ body: { budget_anchor_payday: "2026-11-13", budget_weeks_per_period: 2 } }),
+    ]);
+  });
+
+  it("asks for a person first when there is no one yet", async () => {
+    setup({ settings: null, earners: [earner(1, "Alex", { is_active: false })] });
+
+    expect(await screen.findByText("Add a person above. The weeks start on their payday.")).toBeInTheDocument();
+  });
+
+  it("needs a date for another day", async () => {
+    const { writes } = setup({ settings: null, earners: differentPaydays() });
+    const form = await chooser();
+
+    await userEvent.click(within(form).getByRole("radio", { name: /Another day/ }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(within(form).getByText("Choose a payday.")).toBeInTheDocument();
     expect(writes()).toEqual([]);
   });
 
-  it("saves the payday and cycle and confirms", async () => {
-    const { writes } = setup({ settings: null });
-    const form = await screen.findByRole("form", { name: "Budget week" });
+  it("offers to keep savings about the same each month when paydays change spacing", async () => {
+    const { writes } = setup({ earners: differentPaydays(), goals: [EMERGENCY_FUND] });
+    const form = await chooser();
+    expect(within(form).queryByText(/Savings transfers will come/)).not.toBeInTheDocument();
 
-    setDate(within(form).getByLabelText("A household payday"), "2026-11-13");
-    await userEvent.selectOptions(within(form).getByLabelText("Paydays come"), "2");
-    expect(within(form).getByText("Budget weeks start every 2 weeks on Friday.")).toBeInTheDocument();
-    await userEvent.click(within(form).getByRole("button", { name: "Save and continue" }));
+    await userEvent.click(within(form).getByRole("radio", { name: /Sam's payday/ }));
+    const savings = within(form).getByRole("group", { name: "Savings transfers will come every 2 weeks instead of every week" });
+    expect(within(savings).getByRole("radio", { name: /Keep about the same each month/ })).toBeChecked();
+    expect(within(savings).getByText("Emergency fund: $200.00 each")).toBeInTheDocument();
+    expect(within(savings).getByText("Emergency fund: about $216.67 a month instead of $433.33")).toBeInTheDocument();
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(writes()).toEqual([
+      expect.objectContaining({ path: "/settings", query: { savings_amounts: "per_month" }, body: { follows_earner_id: 2 } }),
+    ]);
+  });
+
+  it("can keep each transfer's amount instead", async () => {
+    const { writes } = setup({ earners: differentPaydays(), goals: [EMERGENCY_FUND] });
+    const form = await chooser();
+
+    await userEvent.click(within(form).getByRole("radio", { name: /Sam's payday/ }));
+    await userEvent.click(within(form).getByRole("radio", { name: /Keep each transfer's amount/ }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(writes()).toEqual([expect.objectContaining({ query: {} })]);
+  });
+
+  it("asks the same when the person the weeks follow changes how often they're paid", async () => {
+    const { writes } = setup({ goals: [EMERGENCY_FUND] });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Alex" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit Alex" });
+    await userEvent.selectOptions(within(dialog).getByLabelText("Paid"), "2");
+    expect(within(dialog).getByRole("radio", { name: /Keep about the same each month/ })).toBeChecked();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
 
     expect(writes()).toEqual([
       expect.objectContaining({
-        method: "PUT",
-        path: "/settings",
-        body: { budget_anchor_payday: "2026-11-13", budget_weeks_per_period: 2 },
+        method: "PATCH",
+        path: "/earners/1",
+        query: { savings_amounts: "per_month" },
+        body: { weeks_per_period: 2 },
       }),
     ]);
-    expect(await within(form).findByRole("status")).toHaveTextContent("Saved");
   });
 
-  it("keeps Save disabled until something changes", async () => {
-    setup();
+  it("does not ask when the person changing isn't the one the weeks follow", async () => {
+    setup({ goals: [EMERGENCY_FUND] });
 
-    const form = await screen.findByRole("form", { name: "Budget week" });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Sam" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit Sam" });
+    await userEvent.selectOptions(within(dialog).getByLabelText("Paid"), "2");
 
-    expect(within(form).getByLabelText("A household payday")).toHaveValue("2026-11-06");
-    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(dialog).queryByText(/Savings transfers will come/)).not.toBeInTheDocument();
   });
 });
 
@@ -252,14 +352,14 @@ describe("setup banner", () => {
   it("points to Settings from other pages until setup is done", async () => {
     setup({ settings: null, earners: [], path: "/bills" });
 
-    const banner = await screen.findByText(/Finish setting up: add your payday and each person's pay/);
+    const banner = await screen.findByText(/Finish setting up: add each person's pay/);
     expect(within(banner).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
   });
 
-  it("names only what is still missing", async () => {
-    setup({ earners: [], path: "/bills" });
+  it("asks for the day the weeks start on when there are people but no weeks yet", async () => {
+    setup({ settings: null, path: "/bills" });
 
-    expect(await screen.findByText(/Finish setting up: add each person's pay in/)).toBeInTheDocument();
+    expect(await screen.findByText(/Finish setting up: choose the day your weeks start on in/)).toBeInTheDocument();
   });
 
   it("is hidden once setup is complete", async () => {
@@ -271,7 +371,7 @@ describe("setup banner", () => {
 
   it("does not repeat itself on the Settings page", async () => {
     setup({ settings: null, earners: [] });
-    await screen.findByRole("form", { name: "Budget week" });
+    await screen.findByRole("region", { name: "Weeks start on" });
 
     expect(screen.queryByText(/Finish setting up/)).not.toBeInTheDocument();
   });

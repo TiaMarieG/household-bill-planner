@@ -108,7 +108,11 @@ class BillOccurrence(Base):
 
 
 class HouseholdSettings(Base):
-    """The single row of household-wide settings: the payday cycle that defines budget weeks."""
+    """The single row of household-wide settings: the payday cycle that defines budget weeks.
+
+    follows_earner_id names the person whose payday the weeks follow; their schedule is copied into
+    budget_anchor_payday and budget_weeks_per_period. It is null when the weeks use a payday of their own.
+    """
 
     __tablename__ = "household_settings"
     __table_args__ = (
@@ -119,6 +123,7 @@ class HouseholdSettings(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False, default=1)
     budget_anchor_payday: Mapped[date]
     budget_weeks_per_period: Mapped[int] = mapped_column(default=1, server_default="1")
+    follows_earner_id: Mapped[int | None] = mapped_column(ForeignKey("earners.id", ondelete="SET NULL"))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

@@ -4,6 +4,7 @@ import {
   useDeleteEarner,
   useEarners,
   useHouseholdSettings,
+  useSavings,
   useUpdateEarner,
 } from "../api/hooks.js";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
@@ -11,15 +12,21 @@ import Modal from "../components/Modal.jsx";
 import AccountCard from "../components/settings/AccountCard.jsx";
 import AppearanceCard from "../components/settings/AppearanceCard.jsx";
 import EarnerForm from "../components/settings/EarnerForm.jsx";
-import HouseholdForm from "../components/settings/HouseholdForm.jsx";
+import WeeksStartCard from "../components/settings/WeeksStartCard.jsx";
 import { describePay, describePayPeriod, describePayday } from "../lib/earners.js";
 import "./SettingsPage.css";
 
-/** Household budget week, each person's pay settings with add, edit, archive and delete, appearance, and your own account. */
+/** "1:2026-11-27:1,2:2026-12-03:2": changes when anyone active is added, archived or paid on new days. */
+function peopleKey(people) {
+  return people.map((person) => `${person.id}:${person.anchor_payday}:${person.weeks_per_period}`).join(",");
+}
+
+/** Each person's pay settings with add, edit, archive and delete, where weeks start, appearance, and your own account. */
 export default function SettingsPage() {
   const settings = useHouseholdSettings();
   const [showArchived, setShowArchived] = useState(false);
   const earners = useEarners(showArchived);
+  const savings = useSavings();
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const createEarner = useCreateEarner();
@@ -27,6 +34,8 @@ export default function SettingsPage() {
   const deleteEarner = useDeleteEarner();
 
   const editingEarner = editing === "new" ? null : editing;
+  const activePeople = earners.isSuccess ? earners.data.filter((earner) => earner.is_active) : [];
+  const savingsGoals = savings.data?.goals.filter((goal) => goal.per_payday !== null) ?? [];
   const saveError = (editingEarner ? updateEarner.error : createEarner.error)?.message;
 
   const openForm = (earner) => {
@@ -35,9 +44,9 @@ export default function SettingsPage() {
     setEditing(earner ?? "new");
   };
 
-  const save = (payload) => {
+  const save = (payload, savingsAmounts) => {
     const options = { onSuccess: () => setEditing(null) };
-    if (editingEarner) updateEarner.mutate({ id: editingEarner.id, changes: payload }, options);
+    if (editingEarner) updateEarner.mutate({ id: editingEarner.id, changes: payload, savingsAmounts }, options);
     else createEarner.mutate(payload, options);
   };
 
@@ -47,17 +56,6 @@ export default function SettingsPage() {
   return (
     <section className="settings-page">
       <h1>Settings</h1>
-
-      {settings.isPending && <p className="muted">Loading settings…</p>}
-      {settings.isError && (
-        <div className="form-error" role="alert">
-          <p>Couldn't load settings: {settings.error.message}</p>
-          <button type="button" className="button" onClick={() => settings.refetch()}>
-            Try again
-          </button>
-        </div>
-      )}
-      {settings.isSuccess && <HouseholdForm settings={settings.data} />}
 
       <section className="settings-card" aria-labelledby="people-title">
         <header className="page-header">
@@ -148,6 +146,24 @@ export default function SettingsPage() {
         )}
       </section>
 
+      {settings.isPending && <p className="muted">Loading settings…</p>}
+      {settings.isError && (
+        <div className="form-error" role="alert">
+          <p>Couldn't load settings: {settings.error.message}</p>
+          <button type="button" className="button" onClick={() => settings.refetch()}>
+            Try again
+          </button>
+        </div>
+      )}
+      {settings.isSuccess && earners.isSuccess && (
+        <WeeksStartCard
+          key={`${settings.data ? "set" : "unset"}|${peopleKey(activePeople)}`}
+          settings={settings.data}
+          people={activePeople}
+          goals={savingsGoals}
+        />
+      )}
+
       <AppearanceCard />
 
       <AccountCard />
@@ -160,6 +176,8 @@ export default function SettingsPage() {
         >
           <EarnerForm
             earner={editingEarner}
+            setsWeeks={Boolean(editingEarner) && settings.data?.follows_earner_id === editingEarner.id}
+            savingsGoals={savingsGoals}
             saving={createEarner.isPending || updateEarner.isPending}
             serverError={saveError}
             onSubmit={save}

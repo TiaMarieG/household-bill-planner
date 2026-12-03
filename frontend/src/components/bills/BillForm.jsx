@@ -23,6 +23,7 @@ const CUSTOM_UNITS = [
 /**
  * Add or edit a bill. For a new bill, onSubmit gets the full payload; for an edit, only the fields
  * that changed. Warns before saving a schedule change, because that can remove saved payment statuses.
+ * A savings transfer's schedule follows the household payday, so its schedule fields are replaced by a note.
  */
 export default function BillForm({ bill, saving, serverError, onSubmit, onCancel }) {
   const [form, setForm] = useState(() => (bill ? formFromBill(bill) : emptyForm()));
@@ -34,6 +35,7 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
   const id = (name) => `${prefix}-${name}`;
 
   const once = form.frequency === "once";
+  const transfer = Boolean(bill?.savings_goal_id);
   const errors = submitted ? validateBill(form) : {};
   const changes = bill ? changedFields(bill, form) : null;
   const scheduleWarning = bill && changesSchedule(changes);
@@ -77,66 +79,75 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
         {(props) => <MoneyInput {...props} value={form.amount} onChange={update("amount")} />}
       </Field>
 
-      <Field id={id("repeats")} label="Repeats">
-        {(props) => (
-          <select {...props} value={selectedRepeat} onChange={chooseRepeat}>
-            {SCHEDULE_PRESETS.map((preset) => (
-              <option key={preset.id} value={preset.id}>
-                {preset.label}
-              </option>
-            ))}
-            <option value={CUSTOM}>Custom…</option>
-          </select>
-        )}
-      </Field>
-
-      {selectedRepeat === CUSTOM && (
-        <fieldset className="custom-repeat">
-          <legend>Repeats every</legend>
-          <div className="field-row">
-            <Field id={id("interval")} label="Number" error={errors.interval_count}>
-              {(props) => (
-                <input
-                  {...props}
-                  type="number"
-                  min="1"
-                  max="366"
-                  step="1"
-                  value={form.interval_count}
-                  onChange={update("interval_count")}
-                />
-              )}
-            </Field>
-            <Field id={id("unit")} label="Unit">
-              {(props) => (
-                <select {...props} value={form.frequency} onChange={update("frequency")}>
-                  {CUSTOM_UNITS.map((unit) => (
-                    <option key={unit.value} value={unit.value}>
-                      {unit.label}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          </div>
-        </fieldset>
-      )}
-
-      <div className="field-row">
-        <Field id={id("anchor")} label={once ? "Due date" : "First due date"} error={errors.anchor_date}>
-          {(props) => <input {...props} type="date" value={form.anchor_date} onChange={update("anchor_date")} />}
+      {transfer ? (
+        <p className="form-note">
+          Goes in every payday. It follows the day your weeks start on in Settings, so its schedule can't be
+          changed here. Change the amount here or on the Savings tab.
+        </p>
+      ) : (
+        <>
+        <Field id={id("repeats")} label="Repeats">
+          {(props) => (
+            <select {...props} value={selectedRepeat} onChange={chooseRepeat}>
+              {SCHEDULE_PRESETS.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.label}
+                </option>
+              ))}
+              <option value={CUSTOM}>Custom…</option>
+            </select>
+          )}
         </Field>
-        {!once && (
-          <Field
-            id={id("until")}
-            label="Last due date (optional)"
-            hint="Leave blank if it doesn't end."
-            error={errors.until_date}
-          >
-            {(props) => <input {...props} type="date" value={form.until_date} onChange={update("until_date")} />}
-          </Field>
+
+        {selectedRepeat === CUSTOM && (
+          <fieldset className="custom-repeat">
+            <legend>Repeats every</legend>
+            <div className="field-row">
+              <Field id={id("interval")} label="Number" error={errors.interval_count}>
+                {(props) => (
+                  <input
+                    {...props}
+                    type="number"
+                    min="1"
+                    max="366"
+                    step="1"
+                    value={form.interval_count}
+                    onChange={update("interval_count")}
+                  />
+                )}
+              </Field>
+              <Field id={id("unit")} label="Unit">
+                {(props) => (
+                  <select {...props} value={form.frequency} onChange={update("frequency")}>
+                    {CUSTOM_UNITS.map((unit) => (
+                      <option key={unit.value} value={unit.value}>
+                        {unit.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            </div>
+          </fieldset>
         )}
-      </div>
+
+        <div className="field-row">
+          <Field id={id("anchor")} label={once ? "Due date" : "First due date"} error={errors.anchor_date}>
+            {(props) => <input {...props} type="date" value={form.anchor_date} onChange={update("anchor_date")} />}
+          </Field>
+          {!once && (
+            <Field
+              id={id("until")}
+              label="Last due date (optional)"
+              hint="Leave blank if it doesn't end."
+              error={errors.until_date}
+            >
+              {(props) => <input {...props} type="date" value={form.until_date} onChange={update("until_date")} />}
+            </Field>
+          )}
+        </div>
+        </>
+      )}
 
       <div className="checkbox-field">
         <label className="checkbox">

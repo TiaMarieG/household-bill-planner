@@ -134,7 +134,7 @@ export default function SavingsPage() {
         <Modal title={goal ? `Edit ${goal.name}` : "Add savings goal"} onClose={close}>
           {needsPayday && (
             <p className="form-warning">
-              Set your household payday in <Link to="/settings">Settings</Link> first, so savings know when to move.
+              Add a person in <Link to="/settings">Settings</Link> first, so savings know which payday to move on.
             </p>
           )}
           <GoalForm

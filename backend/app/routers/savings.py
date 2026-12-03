@@ -33,7 +33,7 @@ def create_goal(data: SavingsGoalCreate, session: SessionDep, today: TodayDep) -
     try:
         goal = service.create_goal(session, data, today)
     except SettingsNotConfigured:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Set the household payday in Settings first")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Add a person in Settings first, so savings know which payday to move on")
     return {"id": goal.id, "bill_id": goal.bill_id}
 
 

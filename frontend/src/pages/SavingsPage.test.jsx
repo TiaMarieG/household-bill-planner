@@ -107,6 +107,14 @@ describe("goals", () => {
     expect(within(card("Emergency fund")).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "27");
   });
 
+  it("leaves out the monthly amount when there isn't one", async () => {
+    setup({ body: overview([goal(1, "Emergency fund", { per_month: null, next_transfer_on: null })]) });
+
+    await screen.findByText("Emergency fund");
+    expect(card("Emergency fund")).toHaveTextContent("$100.00 every payday.");
+    expect(card("Emergency fund")).not.toHaveTextContent("about");
+  });
+
   it("says what each payday needs to be to hit a target date", async () => {
     setup();
 
@@ -144,7 +152,7 @@ describe("adding and changing goals", () => {
   });
 
   it("points to Settings when there's no household payday yet", async () => {
-    setup({ routes: { "POST /savings": { status: 409, body: { detail: "Set the household payday in Settings first" } } } });
+    setup({ routes: { "POST /savings": { status: 409, body: { detail: "Add a person in Settings first, so savings know which payday to move on" } } } });
     await screen.findByText("Emergency fund");
     await userEvent.click(screen.getByRole("button", { name: "Add goal" }));
     const dialog = screen.getByRole("dialog", { name: "Add savings goal" });

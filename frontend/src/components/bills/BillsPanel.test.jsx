@@ -267,6 +267,22 @@ describe("editing a bill", () => {
     expect(within(dialog).queryByRole("status")).not.toBeInTheDocument();
   });
 
+  it("shows a savings transfer's schedule as following payday instead of editable fields", async () => {
+    const { writes } = setup({
+      bills: [bill(1, "Savings: Emergency fund", { frequency: "weeks", interval_count: 1, savings_goal_id: 7 })],
+    });
+    const dialog = await openEdit("Savings: Emergency fund");
+
+    expect(within(dialog).getByText(/Goes in every payday/)).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Repeats")).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("First due date")).not.toBeInTheDocument();
+    await userEvent.clear(within(dialog).getByLabelText("Amount"));
+    await userEvent.type(within(dialog).getByLabelText("Amount"), "125");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+
+    expect(writes()).toEqual([expect.objectContaining({ method: "PATCH", path: "/bills/1", body: { amount: "125" } })]);
+  });
+
   it("warns before a schedule change removes saved statuses", async () => {
     const { writes } = setup();
     const dialog = await openEdit("Medicine");

@@ -30,7 +30,7 @@ export default function CalendarWeeksAhead({ summary, today, selectedStart, onSe
     if (missing === "settings") {
       return notice(
         <p className="muted">
-          Set your household payday in <Link to="/settings">Settings</Link> to see what's left each week.
+          Add each person's pay in <Link to="/settings">Settings</Link> to see what's left each week.
         </p>
       );
     }

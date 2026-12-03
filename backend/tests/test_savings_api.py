@@ -258,3 +258,26 @@ class TestFollowingPaydayChanges:
         household.put("/api/settings", json={"budget_anchor_payday": "2026-11-26", "budget_weeks_per_period": 2})
 
         assert household.get(f"/api/bills/{rent['id']}").json()["anchor_date"] == "2026-12-01"
+
+
+class TestTransferScheduleIsLocked:
+    def test_its_schedule_cannot_be_edited_on_the_bill(self, household):
+        goal = created(add_goal(household))
+
+        for change in ({"frequency": "months"}, {"interval_count": 2}, {"anchor_date": "2026-12-11"}, {"until_date": "2027-01-01"}):
+            response = household.patch(f"/api/bills/{goal['bill_id']}", json=change)
+            assert response.status_code == 422, change
+            assert "follows your payday" in response.json()["detail"]
+
+    def test_its_amount_can_change_and_an_unchanged_schedule_can_be_sent_back(self, household):
+        goal = created(add_goal(household))
+        bill = household.get(f"/api/bills/{goal['bill_id']}").json()
+
+        response = household.patch(
+            f"/api/bills/{goal['bill_id']}",
+            json={"amount": "125.00", "frequency": bill["frequency"], "interval_count": bill["interval_count"],
+                  "anchor_date": bill["anchor_date"], "until_date": bill["until_date"]},
+        )
+
+        assert response.status_code == 200, response.text
+        assert goal_status(household, goal["id"])["per_payday"] == "125.00"

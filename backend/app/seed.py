@@ -210,7 +210,8 @@ def seed(session: Session, today: date, reset: bool = False) -> dict[str, int]:
             session.execute(delete(model))
 
     payday = most_recent_friday(today)
-    session.add(HouseholdSettings(id=1, budget_anchor_payday=payday))
+    settings = HouseholdSettings(id=1, budget_anchor_payday=payday)
+    session.add(settings)
 
     people = [
         Earner(
@@ -233,6 +234,7 @@ def seed(session: Session, today: date, reset: bool = False) -> dict[str, int]:
     bills = _bills(today.replace(day=1))
     session.add_all(bills)
     session.flush()
+    settings.follows_earner_id = people[0].id
 
     last_full_week = people[0].schedule().workweek_starts(payday + timedelta(days=7))[0]
     people[0].work_weeks.append(WorkWeek(week_start=last_full_week, hours=Decimal("44.5")))

@@ -75,6 +75,12 @@ def follow_payday(session: Session, today: date) -> int:
     return moved
 
 
+def rescale_transfers(session: Session, old_weeks: int, new_weeks: int) -> None:
+    """Scale every savings transfer for paydays new_weeks apart instead of old_weeks, so each month stays about the same."""
+    for goal in session.scalars(select(SavingsGoal).where(SavingsGoal.bill_id.is_not(None))):
+        goal.bill.amount = (goal.bill.amount * new_weeks / old_weeks).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
 def create_goal(session: Session, data: SavingsGoalCreate, today: date) -> SavingsGoal:
     """Add a goal with today's balance, and the bill that moves money into it every household payday.
 

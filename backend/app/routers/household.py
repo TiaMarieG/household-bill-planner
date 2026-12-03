@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.clock import get_today
 from app.db import get_session
-from app.schemas import HouseholdSettingsRead, HouseholdSettingsWrite
+from app.schemas import HouseholdSettingsRead, HouseholdSettingsWrite, SavingsAmounts
 from app.services import household as service
-from app.services import savings
+from app.services import weeks
 
 router = APIRouter(prefix="/api", tags=["household"])
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -24,9 +24,14 @@ def get_settings(session: SessionDep):
 
 
 @router.put("/settings", response_model=HouseholdSettingsRead)
-def save_settings(data: HouseholdSettingsWrite, session: SessionDep, today: Annotated[date, Depends(get_today)]):
-    """Create or replace the household settings; savings transfers move to the new payday schedule."""
-    settings = service.save_settings(session, data)
-    savings.follow_payday(session, today)
-    session.refresh(settings)
-    return settings
+def save_settings(
+    data: HouseholdSettingsWrite,
+    session: SessionDep,
+    today: Annotated[date, Depends(get_today)],
+    savings_amounts: SavingsAmounts = "per_transfer",
+):
+    """Choose where budget weeks start; savings transfers move to the new paydays.
+
+    savings_amounts=per_month scales each transfer when the paydays change spacing, so each month stays about the same.
+    """
+    return weeks.save_settings(session, data, today, savings_amounts)

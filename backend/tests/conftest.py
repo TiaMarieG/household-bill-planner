@@ -1,5 +1,5 @@
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import date
 from pathlib import Path
 
@@ -9,7 +9,7 @@ from alembic.config import Config
 from argon2 import PasswordHasher
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -61,6 +61,19 @@ def db_engine() -> Iterator[Engine]:
     _run_migrations(engine, "head", upgrade=True)
     yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def migrate_to(db_engine: Engine) -> Iterator[Callable[[str], None]]:
+    """Move the test database up or down to a revision; it goes back to head afterwards."""
+
+    def move(revision: str) -> None:
+        with db_engine.connect() as connection:
+            current = connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
+        _run_migrations(db_engine, revision, upgrade=revision == "head" or (current or "") < revision)
+
+    yield move
+    _run_migrations(db_engine, "head", upgrade=True)
 
 
 @pytest.fixture

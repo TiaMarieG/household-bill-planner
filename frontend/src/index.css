@@ -523,6 +523,14 @@ button {
   font-size: 0.875rem;
 }
 
+.form-note {
+  margin: 0 0 0.875rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  font-size: 0.875rem;
+}
+
 .form-actions {
   display: flex;
   flex-wrap: wrap;

@@ -124,11 +124,20 @@ export function useHouseholdSettings() {
   });
 }
 
-/** Create or replace the household settings; savings transfers move to the new paydays, so bills refresh too. */
+/** "?savings_amounts=per_month" when savings transfers should keep about the same each month, otherwise "". */
+function savingsQuery(savingsAmounts) {
+  return savingsAmounts === "per_month" ? "?savings_amounts=per_month" : "";
+}
+
+/**
+ * Choose where budget weeks start: { follows_earner_id } or { budget_anchor_payday, budget_weeks_per_period }.
+ * Savings transfers move to the new paydays, so bills refresh too.
+ */
 export function useSaveHouseholdSettings() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body) => apiFetch("/settings", { method: "PUT", body }),
+    mutationFn: ({ body, savingsAmounts }) =>
+      apiFetch(`/settings${savingsQuery(savingsAmounts)}`, { method: "PUT", body }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings"] });
       refreshAfterBillChange(queryClient);
@@ -136,11 +145,12 @@ export function useSaveHouseholdSettings() {
   });
 }
 
-/** Invalidate everything a change to someone's pay can affect. */
+/** Invalidate everything a change to someone's pay can affect, including weeks and savings transfers that follow them. */
 function refreshAfterEarnerChange(queryClient) {
-  for (const key of ["earners", "summary"]) {
+  for (const key of ["earners", "settings"]) {
     queryClient.invalidateQueries({ queryKey: [key] });
   }
+  refreshAfterBillChange(queryClient);
 }
 
 /** Add a person. */
@@ -152,11 +162,12 @@ export function useCreateEarner() {
   });
 }
 
-/** Change some of a person's settings (including archiving and restoring). */
+/** Change some of a person's settings (including archiving and restoring); savingsAmounts works as for settings. */
 export function useUpdateEarner() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, changes }) => apiFetch(`/earners/${id}`, { method: "PATCH", body: changes }),
+    mutationFn: ({ id, changes, savingsAmounts }) =>
+      apiFetch(`/earners/${id}${savingsQuery(savingsAmounts)}`, { method: "PATCH", body: changes }),
     onSuccess: () => refreshAfterEarnerChange(queryClient),
   });
 }

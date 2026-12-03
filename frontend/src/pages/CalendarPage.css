@@ -6,7 +6,7 @@
 }
 
 .calendar-page.has-aside {
-  grid-template-columns: minmax(0, 1fr) 21.25rem;
+  grid-template-columns: minmax(0, 1fr) 23rem;
 }
 
 .app-main:has(.calendar-page) {

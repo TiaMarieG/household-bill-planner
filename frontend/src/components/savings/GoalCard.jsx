@@ -35,7 +35,7 @@ export default function GoalCard({ goal, onUpdateBalance, onEdit, onArchive, onD
       <p className="goal-transfer">
         {goal.per_payday === null
           ? "No transfer each payday: its bill was deleted."
-          : `${formatMoney(goal.per_payday)} every payday (about ${formatMoney(goal.per_month)} a month)${
+          : `${formatMoney(goal.per_payday)} every payday${goal.per_month === null ? "" : ` (about ${formatMoney(goal.per_month)} a month)`}${
               goal.next_transfer_on ? `, next on ${formatDate(goal.next_transfer_on)}` : ""
             }.`}
       </p>

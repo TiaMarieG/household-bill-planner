@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -88,17 +88,32 @@ Hours = Annotated[Decimal, Field(ge=0, le=168, max_digits=5, decimal_places=2)]
 PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
 
-class HouseholdSettingsWrite(BaseModel):
-    """The payday cycle that defines payday-to-payday budget weeks."""
+SavingsAmounts = Literal["per_transfer", "per_month"]
 
-    budget_anchor_payday: date
+
+class HouseholdSettingsWrite(BaseModel):
+    """Where budget weeks start: on a person's payday (follows_earner_id), or on a payday cycle of your own."""
+
+    follows_earner_id: int | None = None
+    budget_anchor_payday: date | None = None
     budget_weeks_per_period: int = Field(default=1, ge=1, le=4)
 
+    @model_validator(mode="after")
+    def needs_a_payday(self) -> "HouseholdSettingsWrite":
+        """Either a person to follow or a payday to start from is required."""
+        if self.follows_earner_id is None and self.budget_anchor_payday is None:
+            raise ValueError("Choose whose payday the weeks follow, or a payday to start from")
+        return self
 
-class HouseholdSettingsRead(HouseholdSettingsWrite):
-    """Household settings as returned by the API."""
+
+class HouseholdSettingsRead(BaseModel):
+    """Household settings as returned by the API; the payday cycle is the followed person's when there is one."""
 
     model_config = ConfigDict(from_attributes=True)
+
+    budget_anchor_payday: date
+    budget_weeks_per_period: int
+    follows_earner_id: int | None
 
 
 class EarnerCreate(BaseModel):

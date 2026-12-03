@@ -125,3 +125,70 @@
   margin: 1rem 0 0.75rem;
   font-size: 1rem;
 }
+
+.option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 0.875rem;
+  padding: 0;
+  border: 0;
+}
+
+.option-list legend {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.option.is-chosen {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.option input {
+  margin: 0.25rem 0 0;
+  accent-color: var(--accent);
+}
+
+.option-label {
+  display: block;
+  font-weight: 600;
+}
+
+.option-detail {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.savings-spacing {
+  margin-top: 0.5rem;
+}
+
+.weeks-summary {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.weeks-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.weeks-summary-row .schedule-preview {
+  margin: 0;
+}
