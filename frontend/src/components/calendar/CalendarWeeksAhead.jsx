@@ -1,9 +1,22 @@
 import { Link } from "react-router";
+import { formatMoney } from "../../lib/format.js";
 import { WEEKS_AHEAD_SHOWN, currentWindowIndex, missingSetup } from "../../lib/week.js";
+import UpdateBalanceButton from "../week/UpdateBalanceButton.jsx";
 import WeeksAhead from "../week/WeeksAhead.jsx";
+import BankBalance from "./BankBalance.jsx";
 
-/** The weeks-ahead table beside the calendar, or what's needed before it can be shown. */
-export default function CalendarWeeksAhead({ summary, today, selectedStart, onSelect }) {
+/** One plain line about money in this week's Bills that a bank app wouldn't show the same way. */
+function thisWeekNote(window) {
+  const parts = [];
+  if (Number(window.pending_withdrawal) > 0) {
+    parts.push(`${formatMoney(window.pending_withdrawal)} you've paid that hasn't left your bank account yet`);
+  }
+  if (Number(window.overdue) > 0) parts.push(`${formatMoney(window.overdue)} overdue from earlier weeks`);
+  return parts.length > 0 ? `This week's bills include ${parts.join(", and ")}.` : null;
+}
+
+/** The weeks-ahead table beside the calendar with the bank balance it starts from, or what's needed first. */
+export default function CalendarWeeksAhead({ summary, today, selectedStart, onSelect, earners }) {
   const notice = (body) => (
     <section className="week-card weeks-ahead-card" aria-label="Weeks ahead">
       <h2>Weeks ahead</h2>
@@ -23,9 +36,10 @@ export default function CalendarWeeksAhead({ summary, today, selectedStart, onSe
     }
     if (missing === "balance") {
       return notice(
-        <p className="muted">
-          Enter your bank balance above the calendar to see what's left each week.
-        </p>
+        <>
+          <p className="muted">Enter what's in your bank account now. Everything here is worked out from it.</p>
+          <UpdateBalanceButton hasBalance={false} primary today={today} earners={earners} />
+        </>
       );
     }
     return notice(
@@ -42,20 +56,25 @@ export default function CalendarWeeksAhead({ summary, today, selectedStart, onSe
   const current = currentWindowIndex(windows, today);
   if (current === -1) {
     return notice(
-      <p className="muted">
-        Your bank balance is too old to project from. Update it above the calendar.
-      </p>
+      <BankBalance data={summary.data} tooOld today={today} earners={earners} />
     );
   }
 
   return (
     <WeeksAhead
-      compact
       windows={windows.slice(current, current + WEEKS_AHEAD_SHOWN)}
       currentStart={windows[current].start}
       selectedStart={selectedStart}
       onSelect={onSelect}
-      hint="Out is bills plus savings. Choose a week to highlight its days and see its numbers and paychecks."
-    />
+      hint="Total is last week's Left plus Pay. Bills include savings transfers. Choose a week to highlight its days and see its paychecks."
+      footnote={thisWeekNote(windows[current])}
+    >
+      <BankBalance
+        data={summary.data}
+        stale={summary.data.balance.as_of_date < windows[current].start}
+        today={today}
+        earners={earners}
+      />
+    </WeeksAhead>
   );
 }

@@ -31,10 +31,12 @@ answers the question that matters on payday: **after this week's bills, what's l
   4 weeks, every 30 days for a prescription, quarterly, yearly, one-time) and anything else
   is "Custom" (every N days, weeks or months). A bill due on the 31st lands on Feb 28, then
   back on Mar 31.
-- **This week, as an equation:** above the calendar, bank balance + expected pay − bills =
-  what's left, shown as "Short by" when it goes negative; it follows whichever week you
-  choose in "Weeks ahead". Update the balance right there (on a payday it asks whether
-  that day's pay is already included).
+- **Every week as one line:** the Weeks ahead panel starts from your bank balance (update
+  it right there; on a payday it asks whether that day's pay is already included) and reads
+  each payday-to-payday week left to right: Pay, Total (last week's Left plus Pay), Bills
+  (including savings transfers), Left, with short weeks in red. One plain sentence
+  explains anything in this week's bills a bank app shows differently, like payments
+  that haven't left the account yet.
 - **Everything on one screen:** beside the calendar, toggle panels (each remembered per
   browser) for the weeks ahead, paychecks (enter hours worked per person and week, which
   count as an estimate until then, or the exact take-home amount for a bonus, holiday pay
@@ -52,9 +54,8 @@ answers the question that matters on payday: **after this week's bills, what's l
   Paydays, an overdue count covering every month (with the total; one click jumps to the
   oldest overdue bill), the most urgent bills first on busy days, savings transfers in green,
   a "+N more" panel listing everything due that day, and a phone layout with one colored
-  stripe per bill. A "Weeks ahead" panel beside it (toggled, and
-  remembered per browser) shows pay, money out (bills and savings) and what's left for each payday-to-payday week
-  in whole dollars (exact amounts on hover); choosing a week highlights its
+  stripe per bill. The Weeks ahead panel beside it (toggled, and remembered per browser)
+  shows whole dollars with exact amounts on hover; choosing a week highlights its
   Friday-to-Thursday days on the grid.
 - **Autopay bills:** marked with a circular-arrows symbol everywhere they appear. Upcoming
   due dates show as *Scheduled* (a dashed purple outline); on the day it's due a payment

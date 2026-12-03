@@ -77,14 +77,6 @@
   cursor: default;
 }
 
-.calendar-main > .week-summary {
-  margin-bottom: 1rem;
-}
-
-.calendar-funds-note {
-  margin: 0 0 0.75rem;
-}
-
 .overdue-stat {
   display: inline-flex;
   flex-wrap: wrap;

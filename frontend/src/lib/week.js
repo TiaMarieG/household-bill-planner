@@ -21,10 +21,9 @@ export function formatRange(startIso, endIso) {
   return `${formatDate(startIso)} – ${formatDate(endIso)}`;
 }
 
-/** Compact range for tables: "Nov 27 – Dec 3". */
-export function formatShortRange(startIso, endIso) {
-  const short = (iso) => parseISODate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  return `${short(startIso)} – ${short(endIso)}`;
+/** Compact date for tables: "Nov 27". */
+export function formatShortDate(iso) {
+  return parseISODate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 /** How long ago a date was, in words: "today", "yesterday", "3 days ago", or the date itself after a week. */

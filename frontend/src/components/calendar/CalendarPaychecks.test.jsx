@@ -114,7 +114,7 @@ afterEach(() => {
 });
 
 const paychecks = () => screen.getByRole("region", { name: "Paychecks" });
-const funds = () => screen.getByRole("region", { name: /^(This week|Week ahead)$/ });
+const weeksPanel = () => screen.getByRole("region", { name: "Weeks ahead" });
 
 describe("paychecks panel", () => {
   const takeHomeFields = () => within(paychecks()).queryAllByLabelText("Take-home this check");
@@ -141,14 +141,13 @@ describe("paychecks panel", () => {
     expect(within(paychecks()).getByRole("button", { name: "Earlier week" })).toBeDisabled();
   });
 
-  it("moves through weeks on its own and keeps Weeks ahead and the equation in step", async () => {
+  it("moves through weeks on its own and keeps Weeks ahead in step", async () => {
     setup();
     await waitFor(() => expect(takeHomeFields()).toHaveLength(2));
 
     await userEvent.click(within(paychecks()).getByRole("button", { name: "Later week" }));
 
     expect(paychecks()).toHaveTextContent("Week aheadFri, Dec 4 – Thu, Dec 10");
-    expect(funds()).toHaveTextContent("Fri, Dec 4 – Thu, Dec 10");
     expect(screen.getByRole("button", { name: "Fri, Dec 4 – Thu, Dec 10" })).toHaveAttribute("aria-pressed", "true");
     expect(within(paychecks()).getByRole("button", { name: "Later week" })).toBeDisabled();
   });
@@ -161,7 +160,8 @@ describe("paychecks panel", () => {
     await userEvent.click(within(paychecks()).getByRole("button", { name: "Later week" }));
 
     expect(paychecks()).toHaveTextContent("Fri, Dec 4 – Thu, Dec 10");
-    expect(funds()).toHaveTextContent("Fri, Dec 4 – Thu, Dec 10");
+    const highlighted = screen.getAllByRole("button", { name: /in the week you chose/ });
+    expect(highlighted.map((day) => day.getAttribute("aria-label").split(":")[0])).toEqual(["Friday, December 4", "Saturday, December 5"]);
   });
 
   it("follows the week chosen in Weeks ahead", async () => {
@@ -170,7 +170,7 @@ describe("paychecks panel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Fri, Dec 4 – Thu, Dec 10" }));
 
     expect(paychecks()).toHaveTextContent("Fri, Dec 4 – Thu, Dec 10");
-    expect(funds()).toHaveAccessibleName("Week ahead");
+    expect(screen.getByRole("button", { name: "Fri, Dec 4 – Thu, Dec 10" }).closest("tr")).toHaveClass("is-selected");
   });
 
   it("closes with its toggle and stays closed on the next visit", async () => {
@@ -359,16 +359,16 @@ describe("bank balance", () => {
     stale.windows.unshift({ ...stale.windows[0], start: "2026-11-13", end: "2026-11-19", paychecks: [], bills: [] });
     setup({ summaryResponse: { body: stale } });
 
-    await waitFor(() => expect(funds()).toHaveTextContent("entered for Thu, Nov 19, before this week started"));
-    expect(within(funds()).getByRole("button", { name: "Update balance" })).toHaveClass("button-primary");
+    await waitFor(() => expect(weeksPanel()).toHaveTextContent("Entered for Thu, Nov 19, before this week started"));
+    expect(within(weeksPanel()).getByRole("button", { name: "Update balance" })).toHaveClass("button-primary");
   });
 });
 
 describe("setup and errors", () => {
-  it("asks for a first balance above the calendar when none exists", async () => {
+  it("asks for a first balance in Weeks ahead when none exists", async () => {
     setup({ summaryResponse: { status: 409, body: { detail: "Enter a bank balance first" } } });
 
-    expect(await screen.findByText(/Enter what's in your account now/)).toBeInTheDocument();
+    expect(await screen.findByText(/Enter what's in your bank account now/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Enter balance" })).toBeInTheDocument();
     expect(paychecks()).toHaveTextContent("once your payday and bank balance are set up");
   });
@@ -378,8 +378,7 @@ describe("setup and errors", () => {
     tomorrow.windows = tomorrow.windows.slice(1);
     setup({ summaryResponse: { body: tomorrow } });
 
-    expect(await screen.findByRole("region", { name: "Week ahead" })).toHaveTextContent("Fri, Nov 27 – Thu, Dec 3");
-    expect(paychecks()).toHaveTextContent("Fri, Nov 27 – Thu, Dec 3");
+    await waitFor(() => expect(paychecks()).toHaveTextContent("Week aheadFri, Nov 27 – Thu, Dec 3"));
   });
 
   it("asks for a new balance, shown in red when overdrawn, when it's too old to reach this week", async () => {
@@ -387,10 +386,9 @@ describe("setup and errors", () => {
     old.windows = old.windows.map((window, i) => ({ ...window, start: `2026-10-0${2 + i}`, end: `2026-10-0${2 + i}` }));
     setup({ summaryResponse: { body: old } });
 
-    expect(await screen.findByText(/from before this budget week started/)).toBeInTheDocument();
-    const card = screen.getByRole("region", { name: "Bank balance" });
-    expect(within(card).getByText("-$42.17")).toHaveClass("is-negative");
-    expect(within(card).getByRole("button", { name: "Update balance" })).toHaveClass("button-primary");
+    expect(await screen.findByText(/too long ago to work out this week/)).toBeInTheDocument();
+    expect(within(weeksPanel()).getByText("-$42.17")).toHaveClass("is-negative");
+    expect(within(weeksPanel()).getByRole("button", { name: "Update balance" })).toHaveClass("button-primary");
     expect(paychecks()).toHaveTextContent("Update your bank balance");
   });
 });

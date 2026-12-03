@@ -347,9 +347,18 @@ describe("weeks ahead beside the calendar", () => {
     budgetWeek("2026-12-11", "2026-12-17", "700.00"),
   ];
 
+  const summaryBody = (overrides = {}) => ({
+    balance: { id: 1, amount: "1000.00", as_of_date: "2026-11-03", includes_same_day_pay: null, recorded_at: "x" },
+    current_balance: "1000.00",
+    cleared_since_balance: "0.00",
+    cleared_since_count: 0,
+    windows: WINDOWS,
+    ...overrides,
+  });
+
   function weeksSetup({
     path = "/?month=2026-11",
-    summaryResponse = { body: { balance: {}, windows: WINDOWS } },
+    summaryResponse = { body: summaryBody() },
   } = {}) {
     return setup({ path, routes: { "GET /summary": summaryResponse } });
   }
@@ -359,8 +368,6 @@ describe("weeks ahead beside the calendar", () => {
     await screen.findByText("This week", { selector: ".this-week" });
     return screen.getByRole("region", { name: "Weeks ahead" });
   };
-  const funds = () => screen.getByRole("region", { name: /^(This week|Week ahead)$/ });
-  const amount = (term) => within(funds()).getByText(term).nextElementSibling;
   const highlighted = () =>
     screen
       .getAllByRole("button", { name: /in the week you chose/ })
@@ -376,94 +383,87 @@ describe("weeks ahead beside the calendar", () => {
     globalThis.localStorage.clear();
   });
 
-  it("shows six weeks from this one by default, compact, with short weeks flagged", async () => {
+  it("shows six weeks from this one by default, with short weeks flagged", async () => {
     weeksSetup();
 
     const weeks = await loadedPanel();
-    expect(within(weeks).queryByText("Starting")).not.toBeInTheDocument();
-    expect(within(weeks).getByRole("columnheader", { name: "Pay" })).toBeInTheDocument();
+    expect(within(weeks).getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Week",
+      "Pay",
+      "Total",
+      "Bills",
+      "Left",
+    ]);
     expect(within(weeks).getAllByRole("row")).toHaveLength(7);
     const thisWeek = within(weeks).getByText("This week").closest("tr");
     expect(within(thisWeek).getByText("$800")).toHaveAttribute("title", "$800.00");
     expect(within(thisWeek).getByText("$412")).toHaveAttribute("title", "$412.00");
-    expect(within(weeks).getByText("This week").closest("tr")).toHaveTextContent("Oct 30 – Nov 5");
-    expect(within(weeks).getByText("(short)").closest("tr")).toHaveTextContent("Nov 13 – Nov 19");
+    expect(within(weeks).getByText("This week").closest("tr")).toHaveTextContent("Oct 30");
+    expect(within(weeks).getByText("(short)").closest("tr")).toHaveTextContent("Nov 13");
     expect(screen.getByRole("button", { name: "Weeks ahead" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("shows this week's funds above the calendar", async () => {
+  it("reads each week as one line: Pay, Total (last week's Left plus Pay), Bills, Left", async () => {
     weeksSetup();
 
-    await loadedPanel();
-    expect(funds()).toHaveTextContent("Fri, Oct 30 – Thu, Nov 5");
-    expect(amount("Bank balance")).toHaveTextContent("$1,000.00");
-    expect(amount("Expected pay")).toHaveTextContent("$800.00");
-    expect(amount("Bills")).toHaveTextContent("$300.00");
-    expect(amount("Left after bills")).toHaveTextContent("$412.00");
+    const row = (await loadedPanel()).querySelector("tbody tr");
+    expect([...row.querySelectorAll("td")].map((cell) => [cell.textContent, cell.querySelector("span").title])).toEqual([
+      ["$800", "$800.00"],
+      ["$1,800", "$1,800.00"],
+      ["$300", "$300.00"],
+      ["$412", "$412.00"],
+    ]);
+    expect(within(row).getByRole("button", { name: "Fri, Oct 30 – Thu, Nov 5" })).toHaveTextContent("Oct 30");
   });
 
-  it("follows the week you choose, saying when it runs short", async () => {
+  it("shows the bank balance the weeks start from, with a way to update it", async () => {
     weeksSetup();
 
-    await userEvent.click(within(await loadedPanel()).getByRole("button", { name: /Nov 13 – Thu, Nov 19/ }));
-
-    expect(screen.getByRole("region", { name: "Week ahead" })).toHaveTextContent("Fri, Nov 13 – Thu, Nov 19");
-    expect(amount("Left from last week")).toHaveTextContent("$1,000.00");
-    expect(amount("Short by")).toHaveTextContent("$96.40");
+    const weeks = await loadedPanel();
+    expect(weeks).toHaveTextContent("Bank balance $1,000.00");
+    expect(weeks).toHaveTextContent("As of today.");
+    expect(within(weeks).getByRole("button", { name: "Update balance" })).not.toHaveClass("button-primary");
   });
 
-  it("shows savings transfers as their own line, taken out of the week's bills", async () => {
-    const windows = [{ ...WINDOWS[0], unpaid: "300.00", savings: "100.00" }, ...WINDOWS.slice(1)];
-    weeksSetup({ summaryResponse: { body: { balance: {}, windows } } });
+  it("says how much has come off the entered balance since", async () => {
+    weeksSetup({
+      summaryResponse: {
+        body: summaryBody({
+          balance: { id: 1, amount: "1300.00", as_of_date: "2026-11-03", recorded_at: "x" },
+          current_balance: "1000.00",
+          cleared_since_balance: "300.00",
+          cleared_since_count: 2,
+        }),
+      },
+    });
 
-    await loadedPanel();
-    expect(amount("Bills")).toHaveTextContent("$200.00");
-    expect(amount("Savings")).toHaveTextContent("$100.00");
-    expect(amount("Left after bills")).toHaveTextContent("$412.00");
+    const weeks = await loadedPanel();
+    expect(weeks).toHaveTextContent("Bank balance $1,000.00");
+    expect(weeks).toHaveTextContent("$1,300.00 entered today, minus $300.00 marked Paid – cleared since.");
   });
 
-  it("explains money that's still processing in the week's bills", async () => {
-    const windows = [{ ...WINDOWS[0], unpaid: "275.00", pending_withdrawal: "25.00" }, ...WINDOWS.slice(1)];
-    weeksSetup({ summaryResponse: { body: { balance: {}, windows } } });
+  it("explains in plain words what's in this week's bills that the bank doesn't show yet", async () => {
+    const windows = [{ ...WINDOWS[0], pending_withdrawal: "190.00", overdue: "18.50" }, ...WINDOWS.slice(1)];
+    weeksSetup({ summaryResponse: { body: summaryBody({ windows }) } });
 
-    await loadedPanel();
-    expect(amount("Bills")).toHaveTextContent("$300.00");
-    expect(within(funds()).getByText(/\$25.00 still processing/)).toBeInTheDocument();
-  });
-
-  it("says when the bank balance already has bills cleared since it was entered", async () => {
-    const body = {
-      balance: { amount: "1300.00" },
-      current_balance: "1000.00",
-      cleared_since_balance: "300.00",
-      cleared_since_count: 2,
-      windows: WINDOWS,
-    };
-    weeksSetup({ summaryResponse: { body } });
-
-    await loadedPanel();
-    expect(funds()).toHaveTextContent(
-      "Bank balance is the $1,300.00 you entered, minus $300.00 marked Paid – cleared since."
+    const weeks = await loadedPanel();
+    expect(weeks).toHaveTextContent(
+      "This week's bills include $190.00 you've paid that hasn't left your bank account yet, and $18.50 overdue from earlier weeks."
     );
   });
 
-  it("keeps showing this week's funds with the weeks-ahead panel hidden", async () => {
-    globalThis.localStorage.setItem("calendar.weeksAhead", "hidden");
+  it("says Bills include savings transfers", async () => {
     weeksSetup();
 
-    expect(await screen.findByRole("region", { name: "This week" })).toHaveTextContent("$412.00");
+    expect(await loadedPanel()).toHaveTextContent("Bills include savings transfers.");
   });
 
-  it("points to setup above the calendar only while the weeks-ahead panel is hidden", async () => {
-    globalThis.localStorage.setItem("calendar.weeksAhead", "hidden");
-    weeksSetup({ summaryResponse: { status: 409, body: { detail: "Set the household payday first" } } });
+  it("asks for a first bank balance in the panel when there isn't one", async () => {
+    weeksSetup({ summaryResponse: { status: 409, body: { detail: "Record a bank balance first" } } });
 
-    const note = await screen.findByText(/to see what's left this week/);
-    expect(within(note).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
-    await userEvent.click(screen.getByRole("button", { name: "Weeks ahead" }));
-
-    expect(await within(await panel()).findByRole("link", { name: "Settings" })).toBeInTheDocument();
-    expect(screen.queryByText(/to see what's left this week/)).not.toBeInTheDocument();
+    const weeks = await panel();
+    expect(await within(weeks).findByText(/Enter what's in your bank account now/)).toBeInTheDocument();
+    expect(within(weeks).getByRole("button", { name: "Enter balance" })).toHaveClass("button-primary");
   });
 
   it("highlights the seven days of the week you choose, Friday through Thursday", async () => {
@@ -542,14 +542,6 @@ describe("weeks ahead beside the calendar", () => {
     expect(await within(weeks).findByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
   });
 
-  it("asks for a bank balance above the calendar when there isn't one", async () => {
-    weeksSetup({ summaryResponse: { status: 409, body: { detail: "Record a bank balance first" } } });
-
-    const weeks = await panel();
-    expect(await within(weeks).findByText(/Enter your bank balance above the calendar/)).toBeInTheDocument();
-    const card = screen.getByRole("region", { name: "Bank balance" });
-    expect(within(card).getByRole("button", { name: "Enter balance" })).toHaveClass("button-primary");
-  });
 });
 
 describe("changing a status from the calendar with a modifier key", () => {

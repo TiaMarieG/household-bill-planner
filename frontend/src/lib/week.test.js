@@ -3,7 +3,7 @@ import {
   balancePayload,
   currentWindowIndex,
   formatRange,
-  formatShortRange,
+  formatShortDate,
   peoplePaidOn,
   relativeDay,
   validateBalance,
@@ -35,7 +35,7 @@ describe("currentWindowIndex", () => {
 describe("formatting", () => {
   it("formats ranges", () => {
     expect(formatRange("2026-11-27", "2026-12-03")).toBe("Fri, Nov 27 – Thu, Dec 3");
-    expect(formatShortRange("2026-11-27", "2026-12-03")).toBe("Nov 27 – Dec 3");
+    expect(formatShortDate("2026-11-27")).toBe("Nov 27");
   });
 
   it.each([

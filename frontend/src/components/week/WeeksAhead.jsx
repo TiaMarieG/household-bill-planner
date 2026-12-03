@@ -1,38 +1,40 @@
 import { useId } from "react";
 import { formatMoney, formatWholeDollars } from "../../lib/format.js";
 import { sumMoney } from "../../lib/money.js";
-import { formatRange, formatShortRange } from "../../lib/week.js";
+import { formatRange, formatShortDate } from "../../lib/week.js";
 import "./WeeksAhead.css";
 
+/** Whole dollars, with the exact amount on hover; roundDown never overstates money left. */
+function Money({ amount, roundDown = false }) {
+  return <span title={formatMoney(amount)}>{formatWholeDollars(amount, { roundDown })}</span>;
+}
+
 /**
- * Upcoming payday-to-payday weeks with what's left after bills; short weeks are flagged in red.
- * Choosing a week calls onSelect; compact drops the starting-balance column and shows whole dollars
- * (exact amounts on hover) for narrow spaces.
+ * Upcoming payday-to-payday weeks, each read as one line: Pay arrives, Total is what's there once it
+ * lands (last week's Left plus Pay), Bills (with savings transfers) go out, and Left is what remains.
+ * Short weeks are flagged; choosing a week calls onSelect. children sit between the title and the table.
  */
-export default function WeeksAhead({ windows, selectedStart, onSelect, currentStart, hint, compact = false }) {
+export default function WeeksAhead({ windows, selectedStart, onSelect, currentStart, hint, footnote, children }) {
   const titleId = useId();
-  const money = (amount, options) =>
-    compact ? <span title={formatMoney(amount)}>{formatWholeDollars(amount, options)}</span> : formatMoney(amount);
 
   return (
     <section className="week-card weeks-ahead-card" aria-labelledby={titleId}>
       <h2 id={titleId}>Weeks ahead</h2>
+      {children}
       {hint && <p className="muted small weeks-ahead-hint">{hint}</p>}
       <div className="weeks-ahead-scroll">
-        <table className={compact ? "weeks-ahead is-compact" : "weeks-ahead"}>
+        <table className="weeks-ahead">
           <thead>
             <tr>
               <th scope="col">Week</th>
-              {!compact && (
-                <th scope="col" className="numeric hide-narrow">
-                  Starting
-                </th>
-              )}
-              <th scope="col" className={compact ? "numeric" : "numeric hide-narrow"}>
-                {compact ? "Pay" : "Pay in"}
+              <th scope="col" className="numeric">
+                Pay
+              </th>
+              <th scope="col" className="numeric" title="Last week's Left plus Pay">
+                Total
               </th>
               <th scope="col" className="numeric" title="Bills and savings transfers">
-                Out
+                Bills
               </th>
               <th scope="col" className="numeric">
                 Left
@@ -52,16 +54,23 @@ export default function WeeksAhead({ windows, selectedStart, onSelect, currentSt
                       aria-pressed={selected}
                       onClick={() => onSelect(window.start)}
                       aria-label={formatRange(window.start, window.end)}
+                      title={formatRange(window.start, window.end)}
                     >
-                      {formatShortRange(window.start, window.end)}
+                      {formatShortDate(window.start)}
                     </button>
                     {window.start === currentStart && <span className="this-week">This week</span>}
                   </th>
-                  {!compact && <td className="numeric hide-narrow">{formatMoney(window.starting_balance)}</td>}
-                  <td className={compact ? "numeric" : "numeric hide-narrow"}>{money(window.incoming)}</td>
-                  <td className="numeric">{money(sumMoney([window.unpaid, window.pending_withdrawal]))}</td>
+                  <td className="numeric">
+                    <Money amount={window.incoming} />
+                  </td>
+                  <td className="numeric">
+                    <Money amount={sumMoney([window.starting_balance, window.incoming])} roundDown />
+                  </td>
+                  <td className="numeric">
+                    <Money amount={sumMoney([window.unpaid, window.pending_withdrawal])} />
+                  </td>
                   <td className={short ? "numeric is-short" : "numeric"}>
-                    {money(window.remaining, { roundDown: true })}
+                    <Money amount={window.remaining} roundDown />
                     {short && <span className="visually-hidden"> (short)</span>}
                   </td>
                 </tr>
@@ -70,6 +79,7 @@ export default function WeeksAhead({ windows, selectedStart, onSelect, currentSt
           </tbody>
         </table>
       </div>
+      {footnote && <p className="muted small weeks-ahead-footnote">{footnote}</p>}
     </section>
   );
 }

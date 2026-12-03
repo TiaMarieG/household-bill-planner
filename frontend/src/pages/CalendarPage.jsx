@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router";
 import { useEarners, useOccurrences, useOverdue, useSetBillStatus, useSummary } from "../api/hooks.js";
 import BillsPanel from "../components/bills/BillsPanel.jsx";
 import CalendarPaychecks from "../components/calendar/CalendarPaychecks.jsx";
-import CalendarWeekFunds from "../components/calendar/CalendarWeekFunds.jsx";
 import CalendarWeeksAhead from "../components/calendar/CalendarWeeksAhead.jsx";
 import DayCell from "../components/calendar/DayCell.jsx";
 import DayPanel from "../components/calendar/DayPanel.jsx";
@@ -80,7 +79,7 @@ function savePanelPreference(panel, shown) {
   }
 }
 
-/** Month view of every bill due date with the week's funds above it, and panels beside it for a day, the weeks ahead, paychecks and bills. */
+/** Month view of every bill due date, with panels beside it for a day, the weeks ahead and bank balance, paychecks and bills. */
 export default function CalendarPage() {
   const [params, setParams] = useSearchParams();
   const today = toISODate(new Date());
@@ -194,13 +193,6 @@ export default function CalendarPage() {
           </div>
         </header>
 
-        <CalendarWeekFunds
-          summary={summary}
-          today={today}
-          chosenStart={chosenWeek?.start ?? null}
-          explainedElsewhere={showWeeks}
-          earners={earners.data ?? []}
-        />
 
         {overdueBills.length > 0 && (
           <button type="button" className="overdue-stat" onClick={showOldestOverdue}>
@@ -296,6 +288,7 @@ export default function CalendarPage() {
               <CalendarWeeksAhead
                 summary={summary}
                 today={today}
+                earners={earners.data ?? []}
                 selectedStart={chosenWeek?.start ?? null}
                 onSelect={chooseWeek}
               />
