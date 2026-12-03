@@ -261,6 +261,20 @@
   color: currentColor;
 }
 
+.day-bill.is-saving {
+  opacity: 0.65;
+}
+
+.calendar-tip {
+  margin: 0.5rem 0 0;
+}
+
+@media (hover: none) {
+  .calendar-tip {
+    display: none;
+  }
+}
+
 .day-bill-name {
   flex: 1;
   min-width: 0;

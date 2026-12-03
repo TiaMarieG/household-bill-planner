@@ -6,6 +6,7 @@ import {
   isMonthKey,
   monthGrid,
   monthLabel,
+  nextStatus,
   paydaysBetween,
   shiftMonth,
   sortByUrgency,
@@ -109,6 +110,18 @@ describe("billState", () => {
     ["paid_pending", "2026-11-20", "pending"],
   ])("autopay %s due %s is %s on Nov 9", (status, due, expected) => {
     expect(billState(status, due, "2026-11-09", true)).toBe(expected);
+  });
+});
+
+describe("nextStatus", () => {
+  it.each([
+    ["unpaid", false, "paid_pending"],
+    ["paid_pending", false, "paid_cleared"],
+    ["paid_cleared", false, "unpaid"],
+    ["unpaid", true, "paid_cleared"],
+    ["paid_cleared", true, "paid_pending"],
+  ])("%s, going back %s, is %s", (status, backwards, expected) => {
+    expect(nextStatus(status, backwards)).toBe(expected);
   });
 });
 

@@ -95,6 +95,22 @@ export function occurrenceState(bill, todayIso) {
   return billState(bill.status, bill.due_date, todayIso, bill.autopay);
 }
 
+const STATUS_CYCLE = ["unpaid", "paid_pending", "paid_cleared"];
+
+export const STATUS_LABELS = { unpaid: "Unpaid", paid_pending: "Processing", paid_cleared: "Paid – cleared" };
+
+/** The status after this one in Unpaid → Processing → Paid – cleared → Unpaid, or before it when going back. */
+export function nextStatus(status, backwards = false) {
+  const index = STATUS_CYCLE.indexOf(status);
+  const step = backwards ? -1 : 1;
+  return STATUS_CYCLE[(index + step + STATUS_CYCLE.length) % STATUS_CYCLE.length];
+}
+
+/** True for a click meant to change a bill's status: Alt, Ctrl or Cmd held (Option, or ⌘, on a Mac). */
+export function isStatusClick(event) {
+  return event.altKey || event.ctrlKey || event.metaKey;
+}
+
 export const STATE_LABELS = {
   cleared: "Paid – cleared",
   pending: "Processing",

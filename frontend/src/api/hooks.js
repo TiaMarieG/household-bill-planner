@@ -19,10 +19,17 @@ export function useEarners(includeInactive = false) {
   });
 }
 
-/** Change one due date's status, keeping any one-off amount it already has. */
+/**
+ * Change one due date's status, keeping any one-off amount. The calendar shows it at once and reverts if saving
+ * fails; changes are saved one at a time in order, and data reloads once the last one is done.
+ */
 export function useSetBillStatus() {
   const queryClient = useQueryClient();
+  const sameDate = (item, occurrence) =>
+    item.bill_id === occurrence.bill_id && item.due_date === occurrence.due_date;
   return useMutation({
+    mutationKey: ["bill-status"],
+    scope: { id: "bill-status" },
     mutationFn: ({ occurrence, status }) =>
       apiFetch(`/bills/${occurrence.bill_id}/occurrences/${occurrence.due_date}`, {
         method: "PUT",
@@ -31,7 +38,19 @@ export function useSetBillStatus() {
           amount_override: occurrence.amount_overridden ? occurrence.amount : null,
         },
       }),
-    onSuccess: () => {
+    onMutate: async ({ occurrence, status }) => {
+      await queryClient.cancelQueries({ queryKey: ["occurrences"] });
+      const previous = queryClient.getQueriesData({ queryKey: ["occurrences"] });
+      queryClient.setQueriesData({ queryKey: ["occurrences"] }, (items) =>
+        items?.map((item) => (sameDate(item, occurrence) ? { ...item, status } : item))
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      for (const [key, data] of context?.previous ?? []) queryClient.setQueryData(key, data);
+    },
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: ["bill-status"] }) > 1) return;
       for (const key of ["occurrences", "summary", "alerts"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }

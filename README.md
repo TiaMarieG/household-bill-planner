@@ -36,7 +36,9 @@ answers the question that matters on payday: **after this week's bills, what's l
   and week, which count as an estimate until then, or the exact take-home amount for a
   bonus, holiday pay or a short week), and the full bill list.
 - **Three payment states per due date:** Unpaid, *Processing* (payment sent, money still
-  in the account), and Paid – cleared.
+  in the account), and Paid – cleared. On the calendar, Alt- or Ctrl-click (Option or ⌘ on
+  a Mac) a bill to step it to the next state, with Shift to step back; the change shows
+  instantly and is saved in order however fast you click.
 - **A bank balance that keeps itself current:** enter what the bank shows, and each bill
   marked Paid – cleared afterwards comes off it automatically. Unpaid and Processing bills
   never touch the balance; they're subtracted from what's left each week instead.

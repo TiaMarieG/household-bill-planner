@@ -1,4 +1,4 @@
-import { occurrenceState } from "../../lib/calendar.js";
+import { isStatusClick, occurrenceState } from "../../lib/calendar.js";
 import { formatCompactMoney, formatLongDate, formatMoney } from "../../lib/format.js";
 import { sumMoney } from "../../lib/money.js";
 import AutopayMark from "../AutopayMark.jsx";
@@ -22,18 +22,45 @@ function describeDay(iso, bills, paidPeople, today, inWeek) {
   return details.length > 0 ? `${date}: ${details.join(", ")}` : date;
 }
 
-/** One day in the month grid: date band, payday marker, up to three bills as status-colored bars, and "+N more". */
-export default function DayCell({ iso, inMonth, bills, paidPeople, today, inWeek = false, onOpen, ref }) {
+/**
+ * One day in the month grid: date band, payday marker, up to three bills as status-colored bars, and "+N more".
+ * A click opens the day; Alt, Ctrl or Cmd + click on a bar moves that bill to its next status (Shift goes back).
+ * onLeave tells the page when the pointer leaves, so it can stop holding the bars in place for repeated clicks.
+ */
+export default function DayCell({
+  iso,
+  inMonth,
+  bills,
+  paidPeople,
+  today,
+  inWeek = false,
+  onOpen,
+  onCycle,
+  onLeave,
+  savingKey,
+  ref,
+}) {
   const visible = bills.slice(0, MAX_VISIBLE_BILLS);
   const hidden = bills.length - visible.length;
   const classes = ["day-cell", !inMonth && "is-outside", iso === today && "is-today"].filter(Boolean).join(" ");
+
+  const handleClick = (event) => {
+    const bar = event.target.closest?.("[data-bill-index]");
+    if (bar && onCycle && isStatusClick(event)) {
+      event.preventDefault();
+      onCycle(visible[Number(bar.dataset.billIndex)], event.shiftKey);
+      return;
+    }
+    onOpen(iso);
+  };
 
   return (
     <button
       ref={ref}
       type="button"
       className={classes}
-      onClick={() => onOpen(iso)}
+      onClick={handleClick}
+      onPointerLeave={() => onLeave?.(iso)}
       aria-label={describeDay(iso, bills, paidPeople, today, inWeek)}
     >
       <span className="day-header" aria-hidden="true">
@@ -41,10 +68,15 @@ export default function DayCell({ iso, inMonth, bills, paidPeople, today, inWeek
         {paidPeople.length > 0 && <span className="payday-tag">Payday</span>}
       </span>
       <span className="day-bills" aria-hidden="true">
-        {visible.map((bill) => {
+        {visible.map((bill, index) => {
           const state = occurrenceState(bill, today);
+          const saving = savingKey === `${bill.bill_id}-${bill.due_date}`;
           return (
-            <span key={bill.bill_id} className={`day-bill bill-${state}`}>
+            <span
+              key={bill.bill_id}
+              className={`day-bill bill-${state}${saving ? " is-saving" : ""}`}
+              data-bill-index={index}
+            >
               {state === "overdue" && <StatusIcon state={state} />}
               <span className="day-bill-name">{bill.name}</span>
               {bill.autopay && <AutopayMark decorative />}

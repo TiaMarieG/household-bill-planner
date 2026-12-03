@@ -512,3 +512,100 @@ describe("weeks ahead beside the calendar", () => {
     expect(within(card).getByRole("button", { name: "Enter balance" })).toHaveClass("button-primary");
   });
 });
+
+describe("changing a status from the calendar with a modifier key", () => {
+  const RENT = occurrence(1, "Rent", "2026-11-20", "1450.00");
+  const WATER = occurrence(2, "Water", "2026-11-20", "40.00");
+
+  function cycleSetup({ fail = false } = {}) {
+    const result = setup({
+      bills: [RENT, WATER],
+      routes: {
+        "PUT /bills/1/occurrences/2026-11-20": ({ body }) => {
+          if (fail) return { status: 500, body: { detail: "Database down" } };
+          result.state.bills = result.state.bills.map((bill) => (bill.bill_id === 1 ? { ...bill, ...body } : bill));
+          return { body: { ...RENT, status: body.status } };
+        },
+      },
+    });
+    return result;
+  }
+
+  const bars = () => [...dayButton("Friday, November 20").querySelectorAll(".day-bill")];
+  const bar = (name) => bars().find((element) => element.textContent.startsWith(name));
+  const puts = (calls) => calls.filter((call) => call.method === "PUT").map((call) => call.body.status);
+
+  async function modifierClick(user, key, element) {
+    await user.keyboard(`{${key}>}`);
+    await user.click(element);
+    await user.keyboard(`{/${key}}`);
+  }
+
+  it("moves a bill to its next status with Alt + click, without opening the day", async () => {
+    const user = userEvent.setup();
+    const { calls } = cycleSetup();
+    await screen.findByText("Water");
+
+    await modifierClick(user, "Alt", bar("Rent"));
+
+    expect(puts(calls)).toEqual(["paid_pending"]);
+    expect(bar("Rent")).toHaveClass("bill-pending");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Rent, Processing");
+  });
+
+  it("goes back a step with Shift added, and accepts Ctrl", async () => {
+    const user = userEvent.setup();
+    const { calls } = cycleSetup();
+    await screen.findByText("Water");
+
+    await user.keyboard("{Shift>}");
+    await modifierClick(user, "Control", bar("Rent"));
+    await user.keyboard("{/Shift}");
+
+    expect(puts(calls)).toEqual(["paid_cleared"]);
+  });
+
+  it("keeps the bars in place so repeated clicks keep changing the same bill", async () => {
+    const user = userEvent.setup();
+    const { calls } = cycleSetup();
+    await screen.findByText("Water");
+    const first = bars()[0];
+    expect(first).toHaveTextContent("Rent");
+
+    await modifierClick(user, "Alt", first);
+    await modifierClick(user, "Alt", bars()[0]);
+
+    await waitFor(() => expect(puts(calls)).toEqual(["paid_pending", "paid_cleared"]));
+    expect(bars()[0]).toHaveTextContent("Rent");
+    expect(bars()[0]).toHaveClass("bill-cleared");
+  });
+
+  it("still opens the day on a plain click", async () => {
+    const user = userEvent.setup();
+    const { calls } = cycleSetup();
+    await screen.findByText("Water");
+
+    await user.click(bar("Rent"));
+
+    expect(screen.getByRole("dialog", { name: "Friday, November 20" })).toBeInTheDocument();
+    expect(puts(calls)).toEqual([]);
+  });
+
+  it("puts the bill back and says why when saving fails", async () => {
+    const user = userEvent.setup();
+    cycleSetup({ fail: true });
+    await screen.findByText("Water");
+
+    await modifierClick(user, "Alt", bar("Rent"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't change Rent: Database down");
+    await waitFor(() => expect(bar("Rent")).toHaveClass("bill-due"));
+  });
+
+  it("explains the shortcut under the calendar", async () => {
+    cycleSetup();
+
+    expect(await screen.findByText(/hold Alt or Ctrl/)).toHaveTextContent("Add Shift to go back.");
+  });
+});

@@ -1,6 +1,6 @@
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { useEarners, useOccurrences, useSummary } from "../api/hooks.js";
+import { useEarners, useOccurrences, useSetBillStatus, useSummary } from "../api/hooks.js";
 import BillsPanel from "../components/bills/BillsPanel.jsx";
 import CalendarPaychecks from "../components/calendar/CalendarPaychecks.jsx";
 import CalendarWeekFunds from "../components/calendar/CalendarWeekFunds.jsx";
@@ -14,6 +14,8 @@ import {
   monthGrid,
   monthKeyOf,
   monthLabel,
+  STATUS_LABELS,
+  nextStatus,
   occurrenceState,
   paydaysBetween,
   shiftMonth,
@@ -95,6 +97,9 @@ export default function CalendarPage() {
   const occurrences = useOccurrences(start, end);
   const earners = useEarners();
   const summary = useSummary(WINDOWS_FETCHED);
+  const setStatus = useSetBillStatus();
+  const [announcement, setAnnouncement] = useState("");
+  const [pinned, setPinned] = useState(null);
   const chosenWeek = showWeeks ? (summary.data?.windows.find((window) => window.start === weekParam) ?? null) : null;
   const billsByDate = useMemo(() => byDate(occurrences.data ?? [], today), [occurrences.data, today]);
   const paydays = useMemo(() => paydaysByDate(earners.data ?? [], start, end), [earners.data, start, end]);
@@ -126,6 +131,21 @@ export default function CalendarPage() {
     const visible = windowOverlaps(window, start, end);
     go({ month: visible ? month : monthKeyOf(window.start), day: visible ? selected : null, week: weekStart });
   };
+
+  const billsOn = (iso) => {
+    const bills = billsByDate.get(iso) ?? [];
+    if (pinned?.day !== iso) return bills;
+    return [...bills].sort((a, b) => pinned.order.indexOf(a.bill_id) - pinned.order.indexOf(b.bill_id));
+  };
+
+  const cycleStatus = (bill, backwards) => {
+    setPinned({ day: bill.due_date, order: billsOn(bill.due_date).map((item) => item.bill_id) });
+    const status = nextStatus(bill.status, backwards);
+    setStatus.mutate({ occurrence: bill, status });
+    setAnnouncement(`${bill.name}, ${STATUS_LABELS[status]}`);
+  };
+  const savingOccurrence = setStatus.isPending ? setStatus.variables.occurrence : null;
+  const savingKey = savingOccurrence ? `${savingOccurrence.bill_id}-${savingOccurrence.due_date}` : null;
 
   const togglePanel = (panel) => {
     setShown((current) => {
@@ -186,6 +206,14 @@ export default function CalendarPage() {
         )}
 
         {occurrences.isPending && <p className="muted">Loading bills…</p>}
+        {setStatus.isError && (
+          <p className="form-error" role="alert">
+            Couldn't change {setStatus.variables.occurrence.name}: {setStatus.error.message}
+          </p>
+        )}
+        <p className="visually-hidden" role="status">
+          {announcement}
+        </p>
         {occurrences.isError && (
           <div className="form-error" role="alert">
             <p>Couldn't load bills: {occurrences.error.message}</p>
@@ -220,11 +248,14 @@ export default function CalendarPage() {
                         ref={(node) => dayRefs.current.set(cell.iso, node)}
                         iso={cell.iso}
                         inMonth={cell.inMonth}
-                        bills={billsByDate.get(cell.iso) ?? []}
+                        bills={billsOn(cell.iso)}
                         paidPeople={paydays.get(cell.iso) ?? []}
                         today={today}
                         inWeek={inWeek}
                         onOpen={openDay}
+                        onCycle={cycleStatus}
+                        onLeave={(iso) => setPinned((current) => (current?.day === iso ? null : current))}
+                        savingKey={savingKey}
                       />
                     </td>
                   );
@@ -233,6 +264,10 @@ export default function CalendarPage() {
             ))}
           </tbody>
         </table>
+        <p className="muted small calendar-tip">
+          Tip: hold Alt or Ctrl (Option or ⌘ on a Mac) and click a bill to move it to the next status: Unpaid,
+          Processing, Paid – cleared. Add Shift to go back.
+        </p>
       </div>
 
       {hasAside && (
