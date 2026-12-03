@@ -8,8 +8,7 @@ from app.clock import get_today
 from app.db import get_session
 from app.domain.recurrence import next_occurrence
 from app.models import Bill
-from app.schemas import AlertsRead, BillCreate, BillRead, BillUpdate, OccurrenceRead, OccurrenceUpdate
-from app.services import alerts
+from app.schemas import BillCreate, BillRead, BillUpdate, OccurrenceRead, OccurrenceUpdate
 from app.services import bills as service
 
 MAX_RANGE_DAYS = 400
@@ -90,10 +89,10 @@ def list_occurrences(
     return service.list_occurrences(session, start, end, today)
 
 
-@router.get("/alerts", response_model=AlertsRead)
-def list_alerts(session: SessionDep, today: TodayDep):
-    """Unpaid bills that are overdue or still due this pay period, and payments still processing."""
-    return alerts.build_alerts(session, today)
+@router.get("/overdue", response_model=list[OccurrenceRead])
+def list_overdue(session: SessionDep, today: TodayDep):
+    """Unpaid bills due in the last 60 days, oldest first, for the calendar's overdue count."""
+    return service.list_overdue(session, today)
 
 
 @router.put("/bills/{bill_id}/occurrences/{due_date}", response_model=OccurrenceRead)

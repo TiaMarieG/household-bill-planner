@@ -41,6 +41,7 @@ function setup({ path = "/?month=2026-11", bills = novemberBills(), occurrenceSt
     "/health": { body: { status: "ok" } },
     "/earners": { body: [ALEX] },
     "GET /occurrences": () => ({ status: occurrenceStatus, body: state.bills }),
+    "GET /overdue": () => ({ body: state.bills.filter((bill) => bill.status === "unpaid" && bill.due_date < "2026-11-09") }),
     "GET /summary": { status: 409, body: { detail: "Record a bank balance first" } },
     ...routes,
   });
@@ -71,19 +72,33 @@ describe("month grid", () => {
     });
   });
 
-  it("shows only the overdue count above the month, and only when something is overdue", async () => {
+  it("counts every overdue bill above the month, with the total and the oldest date", async () => {
     setup();
 
-    expect(await screen.findByText("1 bill")).toBeInTheDocument();
+    const stat = await screen.findByRole("button", { name: /^Overdue/ });
+    expect(stat).toHaveTextContent("Overdue1 bill · $85.00Oldest due Sun, Nov 1. Show it");
     expect(screen.queryByText("Due this month")).not.toBeInTheDocument();
-    expect(screen.queryByText("Still unpaid")).not.toBeInTheDocument();
   });
 
-  it("shows no summary above the month when nothing is overdue", async () => {
+  it("counts overdue bills from earlier months and jumps to the oldest", async () => {
+    const october = occurrence(9, "Dentist", "2026-10-20", "120.00");
+    setup({
+      path: "/?month=2026-12",
+      bills: [],
+      routes: { "GET /overdue": { body: [october, occurrence(4, "Phone plan", "2026-11-01", "85.00")] } },
+    });
+
+    await userEvent.click(await screen.findByRole("button", { name: /^Overdue2 bills · \$205\.00/ }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "October 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Tuesday, October 20" })).toBeInTheDocument();
+  });
+
+  it("shows nothing above the month when nothing is overdue", async () => {
     setup({ bills: [occurrence(7, "Electric", "2026-11-12", "96.40")] });
 
     await screen.findByText("Electric");
-    expect(screen.queryByText("Overdue")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Overdue/ })).not.toBeInTheDocument();
   });
 
   it("shows the three most urgent bills on a crowded day, then +N more", async () => {

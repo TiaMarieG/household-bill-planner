@@ -45,13 +45,10 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **A bank balance that keeps itself current:** enter what the bank shows, and each bill
   marked Paid – cleared afterwards comes off it automatically. Unpaid and Processing bills
   never touch the balance; they're subtracted from what's left each week instead.
-- **Alerts on every page:** overdue bills (red), the bills left in the current pay period
-  (through the day before the next payday, in a calm grey), and payments still processing
-  (purple), each with a count and total. It expands to mark bills paid right there, and the
-  browser tab shows how many bills still need paying by hand.
 - **Month calendar:** each bill is a bar colored by status (red unpaid, dark red with "!"
   overdue, purple processing, grey once cleared), with its amount when the day has room.
-  Paydays, an overdue count when there is one, the most urgent bills first on busy days,
+  Paydays, an overdue count covering every month (with the total; one click jumps to the
+  oldest overdue bill), the most urgent bills first on busy days,
   a "+N more" panel listing everything due that day, and a phone layout with one colored
   stripe per bill. A "Weeks ahead" panel beside it (toggled, and
   remembered per browser) shows pay, bills and what's left for each payday-to-payday week
@@ -203,7 +200,7 @@ background; stop it with `npm run db:stop`.
 
 There is one `.env` in the repo root, read by both Docker Compose and the backend.
 `HOUSEHOLD_TIMEZONE` (for example `America/Los_Angeles`) sets which time zone "today"
-means for due dates and alerts; left blank, it uses your computer's time zone, which is
+means for due dates and what counts as overdue; left blank, it uses your computer's time zone, which is
 right for local use. A hosted server runs on UTC, so set it there.
 You never need to activate the virtual environment; the scripts call its Python directly.
 

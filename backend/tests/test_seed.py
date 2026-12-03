@@ -7,9 +7,8 @@ from app.domain.budget import BillStatus
 from app.models import Bill, BillOccurrence, Debt, User
 from app.seed import DEMO_EMAIL, DEMO_PASSWORD, SeedRefused, most_recent_friday, seed
 from app.services import auth
-from app.services.alerts import build_alerts
 from app.services.debts import build_overview
-from app.services.bills import list_occurrences
+from app.services.bills import list_occurrences, list_overdue
 from app.services.summary import build_summary
 
 MONDAY = date(2026, 11, 9)
@@ -107,10 +106,10 @@ def test_sample_data_always_shows_one_overdue_manual_bill_and_some_autopay(db_se
     today = MONDAY + timedelta(days=offset)
     seed(db_session, today)
 
-    alerts = build_alerts(db_session, today)
+    overdue = list_overdue(db_session, today)
 
-    assert len(alerts.overdue) == 1
-    assert alerts.overdue[0].autopay is False
+    assert len(overdue) == 1
+    assert overdue[0].autopay is False
     autopay = db_session.scalars(select(Bill.name).where(Bill.autopay.is_(True)).order_by(Bill.name)).all()
     assert autopay == ["Gym", "Internet", "Phone plan", "Streaming bundle"]
 

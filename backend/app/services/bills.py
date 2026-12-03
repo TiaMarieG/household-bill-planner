@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import delete, func, select
@@ -11,6 +11,7 @@ from app.models import Bill, BillOccurrence
 from app.schemas import BillCreate, BillUpdate, OccurrenceRead
 
 SCHEDULE_FIELDS = {"frequency", "interval_count", "anchor_date", "until_date"}
+OVERDUE_LOOKBACK_DAYS = 60
 
 
 class BillNotFound(Exception):
@@ -97,22 +98,14 @@ def list_occurrences(session: Session, start: date, end: date, today: date) -> l
     return sorted(results, key=lambda item: (item.due_date, item.name.lower(), item.bill_id))
 
 
-def list_pending_withdrawals(session: Session, since: date, today: date) -> list[OccurrenceRead]:
-    """Payments waiting to leave the bank account.
+def list_overdue(session: Session, today: date) -> list[OccurrenceRead]:
+    """Unpaid due dates from the last OVERDUE_LOOKBACK_DAYS up to yesterday, oldest first.
 
-    That is every due date someone marked paid but not yet withdrawn, whatever its date, plus autopay
-    due dates from since through today that nobody has marked: the bank pays those on the day they're due.
+    Autopay dates are never overdue: they turn to processing on the day they are due.
     """
-    rows = session.execute(
-        select(Bill, BillOccurrence)
-        .join(BillOccurrence.bill)
-        .where(Bill.is_active.is_(True), BillOccurrence.status == BillStatus.PAID_PENDING)
-    )
-    results = {(bill.id, row.due_date): _to_read(bill, row.due_date, row, today) for bill, row in rows}
-    for item in list_occurrences(session, since, today, today):
-        if item.autopay and item.status is BillStatus.PAID_PENDING:
-            results.setdefault((item.bill_id, item.due_date), item)
-    return sorted(results.values(), key=lambda item: (item.due_date, item.name.lower(), item.bill_id))
+    since = today - timedelta(days=OVERDUE_LOOKBACK_DAYS)
+    window = list_occurrences(session, since, today - timedelta(days=1), today)
+    return [item for item in window if item.status is BillStatus.UNPAID]
 
 
 def cleared_since(session: Session, since: datetime) -> tuple[Decimal, int]:

@@ -14,7 +14,7 @@ function DemoEntry() {
       <p className="login-app-name">Household Bill Planner</p>
       <h1 id="login-title">Try the demo</h1>
       <p>
-        A two-person household with recurring bills, paychecks, a bank balance and alerts, all fake. Change anything
+        A two-person household with recurring bills, paychecks, debts and a bank balance, all fake. Change anything
         you like; the data resets every night.
       </p>
       {enter.isError && (

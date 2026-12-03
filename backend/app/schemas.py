@@ -74,21 +74,6 @@ class OccurrenceRead(BaseModel):
     autopay: bool
 
 
-class AlertsRead(BaseModel):
-    """Bills that need attention as of today: overdue, still due this pay period, and processing.
-
-    left_this_period runs from today through period_end, the last day of the current pay period;
-    is_pay_period is false when no household payday is set and period_end is a few days ahead instead.
-    """
-
-    today: date
-    period_end: date
-    is_pay_period: bool
-    overdue: list[OccurrenceRead]
-    left_this_period: list[OccurrenceRead]
-    pending: list[OccurrenceRead]
-
-
 class OccurrenceUpdate(BaseModel):
     """New status for one due date, plus an optional one-off amount (null uses the bill's amount)."""
 

@@ -51,25 +51,25 @@ export function useSetBillStatus() {
     },
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey: ["bill-status"] }) > 1) return;
-      for (const key of ["occurrences", "summary", "alerts", "debts"]) {
+      for (const key of ["occurrences", "summary", "overdue", "debts"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
     },
   });
 }
 
-/** Overdue bills, bills left this pay period, and payments still processing; rechecked every few minutes so a new day shows up. */
-export function useAlerts() {
+/** Unpaid bills due in the last 60 days, for the calendar's overdue count; rechecked every few minutes so a new day shows up. */
+export function useOverdue() {
   return useQuery({
-    queryKey: ["alerts"],
-    queryFn: ({ signal }) => apiFetch("/alerts", { signal }),
+    queryKey: ["overdue"],
+    queryFn: ({ signal }) => apiFetch("/overdue", { signal }),
     refetchInterval: 5 * 60_000,
   });
 }
 
-/** Invalidate everything a bill change can affect: the bill list, calendar, weekly summary and alerts. */
+/** Invalidate everything a bill change can affect: the bill list, calendar, weekly summary, overdue count and debts. */
 function refreshAfterBillChange(queryClient) {
-  for (const key of ["bills", "occurrences", "summary", "alerts", "debts"]) {
+  for (const key of ["bills", "occurrences", "summary", "overdue", "debts"]) {
     queryClient.invalidateQueries({ queryKey: [key] });
   }
 }

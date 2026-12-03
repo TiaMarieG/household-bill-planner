@@ -1,5 +1,4 @@
 import { NavLink, Outlet } from "react-router";
-import AlertBanner from "./AlertBanner.jsx";
 import ApiStatus from "./ApiStatus.jsx";
 import DemoBanner from "./DemoBanner.jsx";
 import SetupBanner from "./SetupBanner.jsx";
@@ -10,7 +9,7 @@ export const NAV_ITEMS = [
   { to: "/settings", label: "Settings" },
 ];
 
-/** App shell: navigation, status and alert banners, and the current page. */
+/** App shell: navigation, status banners, and the current page. */
 export default function Layout() {
   return (
     <div className="app-shell">
@@ -33,7 +32,6 @@ export default function Layout() {
       </header>
       <ApiStatus />
       <DemoBanner />
-      <AlertBanner />
       <SetupBanner />
       <main id="main" className="app-main" tabIndex={-1}>
         <Outlet />

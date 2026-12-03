@@ -85,26 +85,41 @@
   margin: 0 0 0.75rem;
 }
 
-.month-stats {
-  display: flex;
+.overdue-stat {
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.75rem;
+  align-items: baseline;
+  gap: 0.125rem 0.75rem;
   margin: 0 0 1rem;
-}
-
-.month-stats dt {
-  color: var(--text-muted);
-  font-size: 0.8125rem;
-}
-
-.month-stats dd {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-.month-stats .stat-overdue dd {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-surface);
   color: var(--danger);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.overdue-stat:hover .overdue-stat-hint {
+  text-decoration: underline;
+}
+
+.overdue-stat-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.overdue-stat-value {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.overdue-stat-hint {
+  font-size: 0.875rem;
 }
 
 .month-grid {

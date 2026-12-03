@@ -1,6 +1,6 @@
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { useEarners, useOccurrences, useSetBillStatus, useSummary } from "../api/hooks.js";
+import { useEarners, useOccurrences, useOverdue, useSetBillStatus, useSummary } from "../api/hooks.js";
 import BillsPanel from "../components/bills/BillsPanel.jsx";
 import CalendarPaychecks from "../components/calendar/CalendarPaychecks.jsx";
 import CalendarWeekFunds from "../components/calendar/CalendarWeekFunds.jsx";
@@ -16,12 +16,12 @@ import {
   monthLabel,
   STATUS_LABELS,
   nextStatus,
-  occurrenceState,
   paydaysBetween,
   shiftMonth,
   sortByUrgency,
 } from "../lib/calendar.js";
-import { toISODate } from "../lib/format.js";
+import { formatDate, formatMoney, toISODate } from "../lib/format.js";
+import { sumMoney } from "../lib/money.js";
 import { WINDOWS_FETCHED, windowOverlaps } from "../lib/week.js";
 import "./CalendarPage.css";
 
@@ -106,9 +106,8 @@ export default function CalendarPage() {
   const paydays = useMemo(() => paydaysByDate(earners.data ?? [], start, end), [earners.data, start, end]);
 
   const monthBills = (occurrences.data ?? []).filter((bill) => monthKeyOf(bill.due_date) === month);
-  const overdueCount = (occurrences.data ?? []).filter(
-    (bill) => occurrenceState(bill, today) === "overdue"
-  ).length;
+  const overdue = useOverdue();
+  const overdueBills = overdue.data ?? [];
 
   const go = useCallback(
     ({ month: nextMonth = month, day = null, week = weekParam }) =>
@@ -116,6 +115,10 @@ export default function CalendarPage() {
     [month, weekParam, setParams]
   );
   const goToMonth = (key) => go({ month: key });
+  const showOldestOverdue = () => {
+    const oldest = overdueBills[0];
+    go({ month: monthKeyOf(oldest.due_date), day: oldest.due_date });
+  };
   const openDay = (iso) => go({ day: iso });
   const closeDay = useCallback(() => {
     const returnTo = selected;
@@ -199,15 +202,17 @@ export default function CalendarPage() {
           earners={earners.data ?? []}
         />
 
-        {occurrences.isSuccess && overdueCount > 0 && (
-          <dl className="month-stats">
-            <div className="stat-overdue">
-              <dt>Overdue</dt>
-              <dd>
-                {overdueCount} {overdueCount === 1 ? "bill" : "bills"}
-              </dd>
-            </div>
-          </dl>
+        {overdueBills.length > 0 && (
+          <button type="button" className="overdue-stat" onClick={showOldestOverdue}>
+            <span className="overdue-stat-label">Overdue</span>
+            <span className="overdue-stat-value">
+              {overdueBills.length} {overdueBills.length === 1 ? "bill" : "bills"} ·{" "}
+              {formatMoney(sumMoney(overdueBills.map((bill) => bill.amount)))}
+            </span>
+            <span className="overdue-stat-hint">
+              Oldest due {formatDate(overdueBills[0].due_date)}. Show it
+            </span>
+          </button>
         )}
 
         {occurrences.isPending && <p className="muted">Loading bills…</p>}

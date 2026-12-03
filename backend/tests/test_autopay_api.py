@@ -26,10 +26,6 @@ def stored_rows(db_session) -> int:
     return db_session.scalar(select(func.count()).select_from(BillOccurrence))
 
 
-def names(items) -> list[tuple[str, str]]:
-    return [(item["name"], item["due_date"]) for item in items]
-
-
 def test_bills_are_not_autopay_unless_asked(client):
     bill = add_bill(client, "Rent", "2026-12-01", autopay=False)
 
@@ -75,57 +71,18 @@ def test_marking_a_past_autopay_date_stores_only_what_differs_from_its_default(c
     assert occurrences(client, "2026-11-05", "2026-11-05")[0]["status"] == "unpaid"
 
 
-def test_autopay_bills_are_never_overdue_and_upcoming_ones_are_left_this_period(client):
+def test_past_and_todays_autopay_dates_are_processing_and_later_ones_unpaid(client):
     for name, anchor in [("Past", "2026-11-20"), ("Today", "2026-11-30"), ("Soon", "2026-12-02")]:
         add_bill(client, name, anchor)
 
-    result = client.get("/api/alerts").json()
+    items = occurrences(client, "2026-11-01", "2026-12-31")
 
-    assert result["overdue"] == []
-    assert names(result["left_this_period"]) == [("Soon", "2026-12-02")]
-    assert names(result["pending"]) == [("Past", "2026-11-20"), ("Today", "2026-11-30")]
-
-
-def test_autopay_waits_under_processing_once_its_date_arrives(client):
-    for name, anchor in [("Too old", "2026-09-30"), ("Past", "2026-11-20"), ("Today", "2026-11-30")]:
-        add_bill(client, name, anchor)
-    add_bill(client, "Tomorrow", "2026-12-01")
-
-    assert names(client.get("/api/alerts").json()["pending"]) == [
-        ("Past", "2026-11-20"),
-        ("Today", "2026-11-30"),
+    assert [(item["name"], item["status"]) for item in items] == [
+        ("Past", "paid_pending"),
+        ("Today", "paid_pending"),
+        ("Soon", "unpaid"),
     ]
-
-
-def test_cleared_autopay_dates_leave_the_alerts(client):
-    bill = add_bill(client, "Internet", "2026-11-20")
-
-    set_status(client, bill, "2026-11-20", "paid_cleared")
-
-    assert client.get("/api/alerts").json()["pending"] == []
-
-
-def test_an_autopay_date_marked_unpaid_is_overdue_like_any_other(client):
-    bill = add_bill(client, "Internet", "2026-11-20")
-
-    set_status(client, bill, "2026-11-20", "unpaid")
-
-    result = client.get("/api/alerts").json()
-    assert names(result["overdue"]) == [("Internet", "2026-11-20")]
-    assert result["pending"] == []
-
-
-def test_a_manually_marked_pending_date_is_listed_once(client):
-    bill = add_bill(client, "Internet", "2026-11-20")
-    set_status(client, bill, "2026-11-20", "paid_cleared")
-    set_status(client, bill, "2026-11-20", "paid_pending")
-    manual = add_bill(client, "Water", "2026-12-15", autopay=False)
-    set_status(client, manual, "2026-12-15", "paid_pending")
-
-    assert names(client.get("/api/alerts").json()["pending"]) == [
-        ("Internet", "2026-11-20"),
-        ("Water", "2026-12-15"),
-    ]
+    assert client.get("/api/overdue").json() == []
 
 
 def test_turning_on_autopay_applies_to_dates_nobody_marked(client):
