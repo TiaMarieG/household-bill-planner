@@ -52,6 +52,10 @@
   color: var(--danger);
 }
 
+.summary-balance-note {
+  margin: 0.625rem 0 0;
+}
+
 .summary-note {
   margin: 0.75rem 0 0;
   padding: 0.5rem 0.75rem;

@@ -73,7 +73,8 @@ class BillOccurrence(Base):
     """Status (and optional one-off amount) for a single due date of a bill.
 
     Rows exist only for due dates that differ from the bill's default status at its normal amount;
-    every other due date is generated from the bill's recurrence rule.
+    every other due date is generated from the bill's recurrence rule. cleared_at is when a date was
+    marked cleared, so clearing it after a balance was entered can come off that balance.
     """
 
     __tablename__ = "bill_occurrences"
@@ -94,6 +95,7 @@ class BillOccurrence(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+    cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     bill: Mapped[Bill] = relationship(back_populates="occurrences")
 

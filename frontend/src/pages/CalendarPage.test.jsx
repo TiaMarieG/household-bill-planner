@@ -392,6 +392,22 @@ describe("weeks ahead beside the calendar", () => {
     expect(within(funds()).getByText(/\$25.00 still processing/)).toBeInTheDocument();
   });
 
+  it("says when the bank balance already has bills cleared since it was entered", async () => {
+    const body = {
+      balance: { amount: "1300.00" },
+      current_balance: "1000.00",
+      cleared_since_balance: "300.00",
+      cleared_since_count: 2,
+      windows: WINDOWS,
+    };
+    weeksSetup({ summaryResponse: { body } });
+
+    await loadedPanel();
+    expect(funds()).toHaveTextContent(
+      "Bank balance is the $1,300.00 you entered, minus $300.00 marked Paid – cleared since."
+    );
+  });
+
   it("keeps showing this week's funds with the weeks-ahead panel hidden", async () => {
     globalThis.localStorage.setItem("calendar.weeksAhead", "hidden");
     weeksSetup();

@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import BalanceSnapshot
@@ -38,6 +38,7 @@ def record_balance(session: Session, data: BalanceCreate, today: date) -> Balanc
         amount=data.amount,
         as_of_date=data.as_of_date,
         includes_same_day_pay=data.includes_same_day_pay if paid_today else None,
+        recorded_at=func.clock_timestamp(),
     )
     session.add(snapshot)
     session.commit()

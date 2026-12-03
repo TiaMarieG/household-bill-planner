@@ -269,9 +269,12 @@ class WindowRead(BaseModel):
 
 
 class SummaryRead(BaseModel):
-    """The balance the projection starts from and the windows that follow it."""
+    """The entered balance, the balance now after bills cleared since, and the windows that follow it."""
 
     balance: BalanceRead
+    current_balance: Decimal
+    cleared_since_balance: Decimal
+    cleared_since_count: int
     windows: list[WindowRead]
 
 

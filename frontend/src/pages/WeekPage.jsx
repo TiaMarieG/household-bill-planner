@@ -58,7 +58,7 @@ export default function WeekPage() {
     );
   }
 
-  const { balance, windows } = summary.data;
+  const { balance, windows, current_balance, cleared_since_balance, cleared_since_count } = summary.data;
   const currentIndex = currentWindowIndex(windows, today);
 
   if (currentIndex === -1) {
@@ -115,6 +115,9 @@ export default function WeekPage() {
         <aside className="week-aside">
           <BalanceCard
             balance={balance}
+            current={current_balance}
+            clearedTotal={cleared_since_balance}
+            clearedCount={cleared_since_count}
             stale={balance.as_of_date < current.start}
             today={today}
             earners={earnerList}

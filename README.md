@@ -36,6 +36,9 @@ answers the question that matters on payday: **after this week's bills, what's l
   at a glance.
 - **Three payment states per due date:** Unpaid, *Processing* (payment sent, money still
   in the account), and Paid – cleared.
+- **A bank balance that keeps itself current:** enter what the bank shows, and each bill
+  marked Paid – cleared afterwards comes off it automatically. Unpaid and Processing bills
+  never touch the balance; they're subtracted from what's left each week instead.
 - **Alerts on every page:** overdue bills (red), the bills left in the current pay period
   (through the day before the next payday, in a calm grey), and payments still processing
   (purple), each with a count and total. It expands to mark bills paid right there, and the

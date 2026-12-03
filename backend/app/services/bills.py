@@ -1,7 +1,7 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -115,6 +115,17 @@ def list_pending_withdrawals(session: Session, since: date, today: date) -> list
     return sorted(results.values(), key=lambda item: (item.due_date, item.name.lower(), item.bill_id))
 
 
+def cleared_since(session: Session, since: datetime) -> tuple[Decimal, int]:
+    """Total and count of due dates marked cleared after a moment: money that has left the account since then."""
+    rows = session.execute(
+        select(Bill.amount, BillOccurrence.amount_override)
+        .join(BillOccurrence.bill)
+        .where(BillOccurrence.status == BillStatus.PAID_CLEARED, BillOccurrence.cleared_at > since)
+    ).all()
+    amounts = [override if override is not None else amount for amount, override in rows]
+    return sum(amounts, Decimal("0.00")), len(amounts)
+
+
 def set_occurrence(
     session: Session,
     bill_id: int,
@@ -137,12 +148,24 @@ def set_occurrence(
         session.commit()
         return _to_read(bill, due_date, None, today)
 
+    cleared = status is BillStatus.PAID_CLEARED
     upsert = (
         insert(BillOccurrence)
-        .values(bill_id=bill_id, due_date=due_date, status=status, amount_override=amount_override)
+        .values(
+            bill_id=bill_id,
+            due_date=due_date,
+            status=status,
+            amount_override=amount_override,
+            cleared_at=func.clock_timestamp() if cleared else None,
+        )
         .on_conflict_do_update(
             constraint="uq_bill_occurrences_bill_id_due_date",
-            set_={"status": status, "amount_override": amount_override},
+            set_={
+                "status": status,
+                "amount_override": amount_override,
+                "updated_at": func.now(),
+                "cleared_at": func.coalesce(BillOccurrence.cleared_at, func.clock_timestamp()) if cleared else None,
+            },
         )
         .returning(BillOccurrence)
     )

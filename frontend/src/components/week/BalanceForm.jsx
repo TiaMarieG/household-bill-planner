@@ -31,7 +31,7 @@ export default function BalanceForm({ earners, today, onDone, onCancel }) {
       <Field
         id={`${prefix}-amount`}
         label="Current bank balance"
-        hint="What your bank shows right now. Use a minus sign if overdrawn."
+        hint="What your bank shows right now. Use a minus sign if overdrawn. Mark bills that have already left your account as Paid – cleared first, so they aren't taken off twice."
         error={errors.amount}
       >
         {(props) => (

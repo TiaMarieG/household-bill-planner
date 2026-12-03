@@ -377,6 +377,16 @@ describe("bank balance", () => {
 
     expect(within(card).getByText("-$42.17")).toHaveClass("is-negative");
   });
+
+  it("shows the balance now, after bills marked cleared since it was entered", async () => {
+    const body = { ...summary(), current_balance: "390.27", cleared_since_balance: "1450.00", cleared_since_count: 1 };
+    setup({ summaryResponse: { body } });
+
+    const card = (await screen.findByRole("heading", { name: "Bank balance" })).closest("section");
+
+    expect(within(card).getByText("$390.27")).toBeInTheDocument();
+    expect(card).toHaveTextContent("$1,840.27 entered today, minus $1,450.00 for 1 bill marked Paid – cleared since.");
+  });
 });
 
 describe("setup and errors", () => {

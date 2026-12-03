@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { formatMoney } from "../../lib/format.js";
 import { currentWindowIndex, formatRange, missingSetup } from "../../lib/week.js";
 import WeekSummary from "../week/WeekSummary.jsx";
 
@@ -27,7 +28,7 @@ export default function CalendarWeekFunds({ summary, today, chosenStart, explain
     );
   }
 
-  const { windows } = summary.data;
+  const { windows, balance, cleared_since_balance, cleared_since_count } = summary.data;
   const current = currentWindowIndex(windows, today);
   if (current === -1) {
     if (explainedElsewhere) return null;
@@ -49,6 +50,11 @@ export default function CalendarWeekFunds({ summary, today, chosenStart, explain
       isFirst={index === 0}
       title={containsToday ? "This week" : "Week ahead"}
       range={formatRange(window.start, window.end)}
+      balanceNote={
+        cleared_since_count > 0
+          ? `Bank balance is the ${formatMoney(balance.amount)} you entered, minus ${formatMoney(cleared_since_balance)} marked Paid – cleared since.`
+          : null
+      }
     />
   );
 }
