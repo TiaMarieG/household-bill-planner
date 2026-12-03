@@ -378,3 +378,53 @@ describe("paying off and deleting", () => {
     expect(writes()[0]).toMatchObject({ method: "DELETE", path: "/debts/2" });
   });
 });
+
+describe("suggested extra from the weekly numbers", () => {
+  const window = (start, end, remaining) => ({ start, end, remaining, starting_balance: "0", incoming: "0", unpaid: "0", pending_withdrawal: "0", overdue: "0", paychecks: [], bills: [] });
+  const summary = (remainings) => ({
+    balance: { amount: "1500.00" },
+    windows: [
+      window("2026-11-27", "2026-12-03", remainings[0]),
+      window("2026-12-04", "2026-12-10", remainings[1]),
+      window("2026-12-11", "2026-12-17", remainings[2]),
+    ],
+  });
+
+  it("offers a monthly amount that keeps every week above $500, and fills it in", async () => {
+    const { calls } = setup({ routes: { "GET /summary": { body: summary(["1500.00", "1700.00", "1900.00"]) } } });
+    await screen.findByText("Rewards Visa");
+
+    expect(await screen.findByText(/keeping every week above \$500\.00 through Thu, Dec 17/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Use $2,022.00 a month" }));
+
+    expect(screen.getByLabelText("Extra per month")).toHaveValue("2022");
+    await waitFor(() => expect(calls.some((call) => call.query.extra === "2022")).toBe(true));
+  });
+
+  it("offers a one-time payment to the first debt, opening Log payment with it filled in", async () => {
+    setup({ routes: { "GET /summary": { body: summary(["1500.00", "1700.00", "1900.00"]) } } });
+    await screen.findByText("Rewards Visa");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Or pay $1,000.00 toward Rewards Visa now" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Log a payment for Rewards Visa" });
+    expect(within(dialog).getByLabelText("Payment")).toHaveValue("1000");
+  });
+
+  it("says there's no room when a coming week dips below the cushion", async () => {
+    setup({ routes: { "GET /summary": { body: summary(["1000.00", "40.00", "900.00"]) } } });
+    await screen.findByText("Rewards Visa");
+
+    expect(
+      await screen.findByText(/No room for extra right now: the week of Fri, Dec 4 is projected at \$40\.00/)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /a month$/ })).not.toBeInTheDocument();
+  });
+
+  it("asks for a bank balance when there are no weekly numbers", async () => {
+    setup({ routes: { "GET /summary": { status: 409, body: { detail: "Record a bank balance first" } } } });
+    await screen.findByText("Rewards Visa");
+
+    expect(await screen.findByText(/Enter your bank balance on the calendar to get a suggestion/)).toBeInTheDocument();
+  });
+});

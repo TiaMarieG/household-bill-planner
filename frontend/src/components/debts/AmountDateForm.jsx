@@ -6,10 +6,23 @@ const AMOUNT_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 
 /**
  * An amount and a date, used for a new statement balance and for a payment. allowZero accepts $0 (a
- * statement can show a paid-off card); onSubmit gets { amount, date } with the amount cleaned up.
+ * statement can show a paid-off card); initialAmount pre-fills a suggested amount; onSubmit gets
+ * { amount, date } with the amount cleaned up.
  */
-export default function AmountDateForm({ amountLabel, dateLabel, hint, allowZero, submitLabel, today, saving, serverError, onSubmit, onCancel }) {
-  const [amount, setAmount] = useState("");
+export default function AmountDateForm({
+  amountLabel,
+  dateLabel,
+  hint,
+  allowZero,
+  submitLabel,
+  today,
+  saving,
+  serverError,
+  initialAmount = "",
+  onSubmit,
+  onCancel,
+}) {
+  const [amount, setAmount] = useState(initialAmount);
   const [date, setDate] = useState(today);
   const [submitted, setSubmitted] = useState(false);
   const prefix = useId();

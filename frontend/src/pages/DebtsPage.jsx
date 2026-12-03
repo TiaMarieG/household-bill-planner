@@ -6,6 +6,7 @@ import {
   useCreateDebt,
   useDebtOverview,
   useDeleteDebt,
+  useSummary,
   useUpdateDebt,
 } from "../api/hooks.js";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
@@ -17,6 +18,8 @@ import PayoffPlans from "../components/debts/PayoffPlans.jsx";
 import { DEFAULT_ORDER, ORDERS, inPlanOrder, kindLabel, payoffReason } from "../lib/debts.js";
 import { formatDate, formatMoney, toISODate } from "../lib/format.js";
 import { normalizeMoneyInput } from "../lib/money.js";
+import { suggestExtra } from "../lib/suggest.js";
+import { WINDOWS_FETCHED } from "../lib/week.js";
 import "./DebtsPage.css";
 
 const ORDER_KEY = "debts.order";
@@ -65,6 +68,7 @@ export default function DebtsPage() {
   const { settled, valid: extraValid } = useSettledExtra(extra);
   const overview = useDebtOverview(settled);
   const bills = useBills(false);
+  const summary = useSummary(WINDOWS_FETCHED);
   const [dialog, setDialog] = useState(null);
 
   const createDebt = useCreateDebt();
@@ -73,9 +77,9 @@ export default function DebtsPage() {
   const addBalance = useAddDebtBalance();
   const addPayment = useAddDebtPayment();
 
-  const open = (kind, debt = null) => {
+  const open = (kind, debt = null, amount = "") => {
     for (const mutation of [createDebt, updateDebt, deleteDebt, addBalance, addPayment]) mutation.reset();
-    setDialog({ kind, debt });
+    setDialog({ kind, debt, amount });
   };
   const close = () => setDialog(null);
 
@@ -165,6 +169,9 @@ export default function DebtsPage() {
             onExtraChange={changeExtra}
             extraError={extraValid ? undefined : "Enter an amount, like 150 or 150.00."}
             extraIsZero={Number(settled) === 0}
+            suggestion={summary.isSuccess ? suggestExtra(summary.data.windows, today) : null}
+            firstDebtName={ordered.find((item) => item.in_repayment)?.name}
+            onPayNow={(amount) => open("payment", ordered.find((item) => item.in_repayment), amount)}
           />
 
           <section aria-labelledby="pay-first-title">
@@ -284,6 +291,7 @@ export default function DebtsPage() {
                 : "A payment toward this debt."
             }
             submitLabel="Log payment"
+            initialAmount={dialog.amount}
             today={today}
             saving={addPayment.isPending}
             serverError={addPayment.error?.message}

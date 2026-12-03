@@ -83,7 +83,9 @@ answers the question that matters on payday: **after this week's bills, what's l
   interest). Debts are listed in payoff order, with the reason for each place: cards
   with an annual fee first ("$95 fee posts in March; paying $747 a month clears it
   first"), then the smallest balance, or the highest APR. Add an extra amount per month
-  to compare both orders' total interest, fees and debt-free month. Each debt shows its
+  to compare both orders' total interest, fees and debt-free month; the app suggests one
+  from the weekly numbers (after bills and savings) that keeps every coming week at least
+  $500 in the bank, or a one-time payment to the first debt. Each debt shows its
   payment, payoff month, interest over the next year, how much of a card's limit is in
   use, and warnings when a payment doesn't cover the interest or a statement is old.
 
@@ -96,8 +98,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 **Planned**
 
-- Suggesting an extra debt payment from each week's "Left after bills"
-- A balance history chart for each debt
+- A balance history chart for each debt and savings goal
 
 ## Engineering highlights
 

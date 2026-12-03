@@ -161,6 +161,20 @@
   font-size: 0.875rem;
 }
 
+.suggestion {
+  margin: -0.25rem 0 0;
+}
+
+.suggestion p {
+  margin: 0 0 0.375rem;
+}
+
+.suggestion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
 .plan-choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -348,11 +362,39 @@
 
 @media (max-width: 760px) {
   .debt-totals,
-  .plan-choices {
+  .suggestion {
+  margin: -0.25rem 0 0;
+}
+
+.suggestion p {
+  margin: 0 0 0.375rem;
+}
+
+.suggestion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.plan-choices {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .plan-choices {
+  .suggestion {
+  margin: -0.25rem 0 0;
+}
+
+.suggestion p {
+  margin: 0 0 0.375rem;
+}
+
+.suggestion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.plan-choices {
     grid-template-columns: minmax(0, 1fr);
   }
 }

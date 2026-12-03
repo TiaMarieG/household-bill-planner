@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { ORDERS, formatMonthYear } from "../../lib/debts.js";
-import { formatMoney } from "../../lib/format.js";
+import { formatDate, formatMoney } from "../../lib/format.js";
+import { CUSHION } from "../../lib/suggest.js";
 import { sumMoney, toCents } from "../../lib/money.js";
 import Field from "../Field.jsx";
 
@@ -26,10 +27,66 @@ function comparison(plans, extraIsZero) {
 }
 
 /**
- * Choose the payoff order and an extra amount each month; shows each order's total interest, fees and
- * debt-free month side by side.
+ * What the weekly numbers leave room for: a monthly amount to use as the extra, or a one-time payment to
+ * the first debt in order, keeping every coming week above the cushion. Explains when there's no room.
  */
-export default function PayoffPlans({ plans, order, onOrderChange, extra, onExtraChange, extraError, extraIsZero }) {
+function Suggestion({ suggestion, firstDebtName, onUseMonthly, onPayNow }) {
+  const cushion = formatMoney(CUSHION);
+  if (suggestion === null) {
+    return (
+      <p className="muted small suggestion">
+        Enter your bank balance on the calendar to get a suggestion from your weekly numbers.
+      </p>
+    );
+  }
+  const monthly = Number(suggestion.monthly);
+  const oneTime = Number(suggestion.oneTime);
+  if (monthly === 0 && oneTime === 0) {
+    return (
+      <p className="muted small suggestion">
+        No room for extra right now: the week of {formatDate(suggestion.lowestWeekStart)} is projected at{" "}
+        {formatMoney(suggestion.lowestBalance)}, and {cushion} stays in the bank for bills and surprises.
+      </p>
+    );
+  }
+  return (
+    <div className="suggestion">
+      <p className="small">
+        From your weekly numbers, after bills and savings, keeping every week above {cushion} through{" "}
+        {formatDate(suggestion.throughDate)}:
+      </p>
+      <div className="suggestion-actions">
+        {monthly > 0 && (
+          <button type="button" className="button button-small" onClick={() => onUseMonthly(suggestion.monthly)}>
+            Use {formatMoney(suggestion.monthly)} a month
+          </button>
+        )}
+        {oneTime > 0 && firstDebtName && (
+          <button type="button" className="button button-small" onClick={() => onPayNow(suggestion.oneTime)}>
+            {monthly > 0 ? "Or pay" : "Pay"} {formatMoney(suggestion.oneTime)} toward {firstDebtName} now
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Choose the payoff order and an extra amount each month, with a suggested amount from the weekly
+ * numbers; shows each order's total interest, fees and debt-free month side by side.
+ */
+export default function PayoffPlans({
+  plans,
+  order,
+  onOrderChange,
+  extra,
+  onExtraChange,
+  extraError,
+  extraIsZero,
+  suggestion,
+  firstDebtName,
+  onPayNow,
+}) {
   const titleId = useId();
   const extraId = useId();
   const ordered = ORDERS.map((option) => plans.find((plan) => plan.order === option.id));
@@ -50,6 +107,12 @@ export default function PayoffPlans({ plans, order, onOrderChange, extra, onExtr
           </div>
         )}
       </Field>
+      <Suggestion
+        suggestion={suggestion}
+        firstDebtName={firstDebtName}
+        onUseMonthly={onExtraChange}
+        onPayNow={onPayNow}
+      />
 
       <fieldset className="plan-choices">
         <legend className="visually-hidden">Payoff order</legend>

@@ -98,9 +98,23 @@ All under `/api/debts`, signed-in only.
 | GET, POST | `/{id}/payments` | Extra payments, log one |
 | DELETE | `/{id}/payments/{payment_id}` | Remove a mistake |
 
+## Suggested extra
+
+The weekly projection on the calendar already takes out bills and savings transfers, so its
+"Left after bills" for each coming week (13 weeks ahead) is the projected bank balance.
+From that, with $500 always left in the bank:
+
+- **One-time:** the lowest projected balance minus $500, offered as a payment to the first
+  debt in the order. If any week dips under $500, nothing is suggested.
+- **Monthly:** the most that can go every month, spread over the weeks, so the payments made
+  by each week still leave that week at $500 or more. It fills the Extra per month box.
+
+Both round down to whole dollars and are alternatives: paying one leaves less room for the
+other. They're only as good as the projection: paychecks still on usual hours are
+estimates, and a yearly bill more than 13 weeks out isn't in it yet.
+
 ## Not yet
 
 - A balance history chart.
-- Suggesting an extra amount from the weekly "Left after bills".
 - Promo APRs and balance transfers.
 - Variable-rate loans (the APR can be edited by hand when it changes).
