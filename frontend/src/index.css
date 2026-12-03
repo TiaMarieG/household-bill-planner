@@ -502,6 +502,15 @@ button {
   background: transparent;
 }
 
+.input-prefix:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.input-prefix input:focus-visible {
+  outline: none;
+}
+
 .form-warning {
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius);

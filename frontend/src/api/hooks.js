@@ -51,7 +51,7 @@ export function useSetBillStatus() {
     },
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey: ["bill-status"] }) > 1) return;
-      for (const key of ["occurrences", "summary", "alerts"]) {
+      for (const key of ["occurrences", "summary", "alerts", "debts"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
     },
@@ -69,7 +69,7 @@ export function useAlerts() {
 
 /** Invalidate everything a bill change can affect: the bill list, calendar, weekly summary and alerts. */
 function refreshAfterBillChange(queryClient) {
-  for (const key of ["bills", "occurrences", "summary", "alerts"]) {
+  for (const key of ["bills", "occurrences", "summary", "alerts", "debts"]) {
     queryClient.invalidateQueries({ queryKey: [key] });
   }
 }
@@ -270,4 +270,44 @@ export function useDemoSignIn() {
     mutationFn: () => apiFetch("/auth/demo", { method: "POST" }),
     onSuccess: (user) => queryClient.setQueryData(ME_KEY, user),
   });
+}
+
+/** The Debts tab: open debts with today's balances, totals, and both payoff orders with extra money each month. */
+export function useDebtOverview(extra) {
+  return useQuery({
+    queryKey: ["debts", "overview", extra],
+    queryFn: ({ signal }) => apiFetch(`/debts/overview?${new URLSearchParams({ extra })}`, { signal }),
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** A debt write that refreshes the Debts tab afterwards. */
+function useDebtMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: ["debts"] }) });
+}
+
+/** Add a debt with its latest statement balance. */
+export function useCreateDebt() {
+  return useDebtMutation((body) => apiFetch("/debts", { method: "POST", body }));
+}
+
+/** Change a debt, including marking it paid off, closed, or back to open. */
+export function useUpdateDebt() {
+  return useDebtMutation(({ id, changes }) => apiFetch(`/debts/${id}`, { method: "PATCH", body: changes }));
+}
+
+/** Permanently delete a debt and its history. */
+export function useDeleteDebt() {
+  return useDebtMutation((id) => apiFetch(`/debts/${id}`, { method: "DELETE" }));
+}
+
+/** Record a statement balance for a debt. */
+export function useAddDebtBalance() {
+  return useDebtMutation(({ id, body }) => apiFetch(`/debts/${id}/balances`, { method: "POST", body }));
+}
+
+/** Record a payment made outside the debt's linked bill. */
+export function useAddDebtPayment() {
+  return useDebtMutation(({ id, body }) => apiFetch(`/debts/${id}/payments`, { method: "POST", body }));
 }

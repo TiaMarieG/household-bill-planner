@@ -67,7 +67,22 @@ total fees, each debt's payoff month and the debt-free date for both orders.
 
 **Why extra money matters:** with no extra, each debt is paid only by its own payment
 until one is paid off. With two debts, or when the first payoffs come late, both orders
-can end up identical. Adding even $100 a month makes the difference between them visible.
+can end up identical. Adding even $100 a month makes the difference between them visible,
+so the Debts tab has an "Extra per month" box (remembered in each browser) and says when
+the two orders come out the same.
+
+## The Debts tab
+
+- Totals: total debt, monthly payments, interest and annual fees over the next 12 months.
+- Payoff order: the two orders side by side (interest, fees, debt-free month), the extra
+  amount, and one line saying which order saves more, or why they match.
+- Debts in the chosen order, each with its place and reason, today's balance and how it
+  was worked out, payment, payoff month in the chosen plan, interest over the next year,
+  annual fee, limit in use, a progress bar for loans with an original amount, warnings,
+  and actions: Update balance, Log payment, Edit, Paid off, Delete.
+- Marking a card paid off asks whether to keep it open or close it, and mentions that
+  closing can lower credit scores for a while. Paid-off debts move to their own list,
+  where a card can be closed later or a debt reopened.
 
 ## API
 

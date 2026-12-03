@@ -1,0 +1,283 @@
+.debts-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.debts-page .page-header {
+  margin-bottom: 0;
+}
+
+.debt-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.debt-totals > div {
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.debt-totals dt {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.debt-totals dd {
+  margin: 0.125rem 0 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.extra-input {
+  max-width: 12rem;
+}
+
+.input-suffix {
+  display: flex;
+  align-items: center;
+  max-width: 9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.field.has-error .input-suffix {
+  border-color: var(--danger);
+}
+
+.field .input-suffix input {
+  border: 0;
+  background: transparent;
+}
+
+.input-suffix span {
+  padding-right: 0.625rem;
+  color: var(--text-muted);
+}
+
+.input-suffix:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.input-suffix input:focus-visible {
+  outline: none;
+}
+
+.kind-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0 0 0.875rem;
+  padding: 0;
+  border: 0;
+}
+
+.kind-choice legend {
+  width: 100%;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.plan-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.plan-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.plan-choice.is-chosen {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.plan-choice input {
+  margin: 0.25rem 0 0;
+}
+
+.plan-name {
+  font-weight: 600;
+}
+
+.plan-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 0.125rem 1rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-comparison {
+  margin: 0.625rem 0 0;
+}
+
+.debts-list-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.0625rem;
+}
+
+.debt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.debt-card {
+  padding: 1rem 1.125rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.debt-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.debt-rank {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.debt-card-title {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.debt-card-title h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.debt-balance {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.debt-balance-note {
+  margin: 0.25rem 0 0;
+  text-align: right;
+}
+
+.debt-reason {
+  margin: 0.5rem 0 0;
+  font-weight: 500;
+}
+
+.debt-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.debt-facts dt {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.debt-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.debt-progress {
+  margin-top: 0.5rem;
+}
+
+.debt-progress-bar {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.debt-progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--success);
+}
+
+.debt-progress p {
+  margin: 0.25rem 0 0;
+}
+
+.debt-warnings {
+  margin: 0.625rem 0 0;
+  padding: 0.5rem 0.75rem 0.5rem 1.75rem;
+  border-radius: var(--radius);
+  background: var(--warning-surface);
+  color: var(--warning);
+  font-size: 0.875rem;
+}
+
+.debt-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-top: 0.75rem;
+}
+
+.paid-off-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paid-off-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 760px) {
+  .debt-totals,
+  .plan-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plan-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

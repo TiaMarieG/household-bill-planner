@@ -19,6 +19,8 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ![Bills panel beside the calendar with plain-English schedules and next due dates](docs/screenshots/bills-panel-light.png)
 
+![Debts tab: totals, two payoff orders compared with $100 extra a month, and the fee card first in line](docs/screenshots/debts-light.png)
+
 ## Features
 
 **Built**
@@ -76,14 +78,20 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **Private sign-in:** each person has their own account (created from the command line;
   there is no public sign-up), stays signed in for 30 days, and can change their password
   or sign out from Settings.
+- **Debt tracking** ([design](docs/DEBTS.md)): a Debts tab for credit cards and loans. Each
+  links to the bill that pays it, so marking that bill paid counts as a payment; the
+  balance comes from monthly statements minus payments since (loans add estimated
+  interest). Debts are listed in payoff order, with the reason for each place: cards
+  with an annual fee first ("$95 fee posts in March; paying $747 a month clears it
+  first"), then the smallest balance, or the highest APR. Add an extra amount per month
+  to compare both orders' total interest, fees and debt-free month. Each debt shows its
+  payment, payoff month, interest over the next year, how much of a card's limit is in
+  use, and warnings when a payment doesn't cover the interest or a statement is old.
 
-**In progress**
+**Planned**
 
-- **Debt tracking** ([design](docs/DEBTS.md)): the data, balances, payoff math and API are
-  built; the Debts tab is next. Each card or loan links to the bill that pays it, its
-  balance comes from monthly statements minus payments since, and the payoff order puts
-  cards with an annual fee first, then the smallest balance (or highest APR), comparing
-  total interest, fees and debt-free date with any extra money each month.
+- Suggesting an extra debt payment from each week's "Left after bills"
+- A balance history chart for each debt
 
 ## Engineering highlights
 
@@ -121,7 +129,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 ## Testing
 
-760+ automated tests run in CI on every push.
+800+ automated tests run in CI on every push.
 
 - **Backend (pytest):** runs against a real Postgres, not an in-memory substitute. Each
   run rebuilds the schema by migrating down and back up, which tests the migrations in
