@@ -4,7 +4,7 @@
   "description": "One-command setup, dev and test runners for the backend and frontend",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "setup": "node scripts/setup.mjs",

@@ -196,7 +196,7 @@ vercel.json   routes /api/* to the backend and everything else to the web app
 ## Running locally
 
 **Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running),
-Python 3.11+, Node.js 20+. Works in Git Bash, PowerShell and macOS/Linux terminals.
+Python 3.11+, Node.js 22.22+ or 24.15+ (check with `node --version`). Works in Git Bash, PowerShell and macOS/Linux terminals.
 
 ```bash
 npm run setup      # once, and again after pulling changes that add packages or migrations
