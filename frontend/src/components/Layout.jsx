@@ -3,16 +3,13 @@ import AlertBanner from "./AlertBanner.jsx";
 import ApiStatus from "./ApiStatus.jsx";
 import DemoBanner from "./DemoBanner.jsx";
 import SetupBanner from "./SetupBanner.jsx";
-import ThemeToggle from "./ThemeToggle.jsx";
 
 export const NAV_ITEMS = [
   { to: "/", label: "Calendar", end: true },
-  { to: "/week", label: "Week" },
-  { to: "/bills", label: "Bills" },
   { to: "/settings", label: "Settings" },
 ];
 
-/** App shell: navigation, theme control, status and alert banners, and the current page. */
+/** App shell: navigation, status and alert banners, and the current page. */
 export default function Layout() {
   return (
     <div className="app-shell">
@@ -32,7 +29,6 @@ export default function Layout() {
             ))}
           </ul>
         </nav>
-        <ThemeToggle />
       </header>
       <ApiStatus />
       <DemoBanner />

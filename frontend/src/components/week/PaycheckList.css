@@ -1,0 +1,85 @@
+.paychecks-range {
+  margin: -0.5rem 0 0.5rem;
+}
+
+.paycheck-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paycheck {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.paycheck-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.paycheck-header h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.paycheck-header .muted {
+  font-weight: 400;
+}
+
+.paycheck-net {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.paycheck > .small {
+  margin: 0.125rem 0 0.5rem;
+}
+
+.paycheck .tag {
+  margin: 0;
+}
+
+.paycheck-editors {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hours-editor label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.hours-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.hours-row input {
+  flex: 1 1 5rem;
+  min-width: 0;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.hours-editor .field-hint,
+.hours-editor .field-error {
+  margin: 0.25rem 0 0;
+}

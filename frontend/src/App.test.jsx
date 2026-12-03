@@ -10,22 +10,31 @@ beforeEach(() => {
 });
 
 describe("navigation", () => {
-  it("shows every main page link and marks the current one", async () => {
-    renderApp("/week");
+  it("shows the Calendar and Settings links and marks the current one", async () => {
+    renderApp("/settings");
 
     const nav = await screen.findByRole("navigation", { name: "Main" });
-    for (const label of ["Calendar", "Week", "Bills", "Settings"]) {
-      expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
-    }
-    expect(nav.querySelector('[aria-current="page"]')).toHaveTextContent("Week");
+    const links = [...nav.querySelectorAll("a")].map((link) => link.textContent);
+    expect(links).toEqual(["Calendar", "Settings"]);
+    expect(nav.querySelector('[aria-current="page"]')).toHaveTextContent("Settings");
   });
 
   it("moves between pages", async () => {
     renderApp("/");
 
-    await userEvent.click(await screen.findByRole("link", { name: "Bills" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Settings" }));
 
-    expect(screen.getByRole("heading", { level: 1, name: "Bills" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/week", "Paychecks"],
+    ["/bills", "Bills"],
+  ])("sends the old %s address to the calendar with its panel open", async (path, panel) => {
+    renderApp(path);
+
+    expect(await screen.findByRole("heading", { level: 2, name: panel })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: panel })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("shows a not-found page for unknown addresses", async () => {
@@ -36,10 +45,17 @@ describe("navigation", () => {
 });
 
 describe("theme", () => {
+  it("lives in Settings, not the page header", async () => {
+    renderApp("/");
+
+    const header = (await screen.findByRole("navigation", { name: "Main" })).closest("header");
+    expect(header.querySelector('[role="radiogroup"]')).toBeNull();
+  });
+
   it("follows the system preference by default", async () => {
     mockSystemTheme(true);
 
-    renderApp();
+    renderApp("/settings");
 
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(await screen.findByRole("radio", { name: "System" })).toBeChecked();
@@ -56,7 +72,7 @@ describe("theme", () => {
 
   it("saves an explicit choice and ignores the system after that", async () => {
     const system = mockSystemTheme(false);
-    renderApp();
+    renderApp("/settings");
 
     await userEvent.click(await screen.findByRole("radio", { name: "Dark" }));
     act(() => system.change(false));
@@ -69,7 +85,7 @@ describe("theme", () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, "light");
     mockSystemTheme(true);
 
-    renderApp();
+    renderApp("/settings");
 
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(await screen.findByRole("radio", { name: "Light" })).toBeChecked();
@@ -78,7 +94,7 @@ describe("theme", () => {
   it("falls back to system when the saved value is invalid", async () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, "purple");
 
-    renderApp();
+    renderApp("/settings");
 
     expect(await screen.findByRole("radio", { name: "System" })).toBeChecked();
   });

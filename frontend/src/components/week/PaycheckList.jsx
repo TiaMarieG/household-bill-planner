@@ -1,6 +1,7 @@
 import { formatDate, formatMoney } from "../../lib/format.js";
 import HoursEditor from "./HoursEditor.jsx";
 import PaycheckAmountEditor from "./PaycheckAmountEditor.jsx";
+import "./PaycheckList.css";
 
 /** Each expected paycheck in a week: take-home pay, how it was worked out, and hours and amount to adjust it. */
 export default function PaycheckList({ paychecks }) {

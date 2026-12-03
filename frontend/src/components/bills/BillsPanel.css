@@ -1,0 +1,57 @@
+.bills-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.bills-panel-header h2 {
+  margin: 0;
+}
+
+.bill-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bill-row {
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.bill-row.is-archived {
+  color: var(--text-muted);
+}
+
+.bill-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.bill-row-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.bill-row-amount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.bill-row-schedule {
+  margin: 0.125rem 0 0.375rem;
+}
+
+.bill-row .row-actions {
+  justify-content: flex-start;
+}

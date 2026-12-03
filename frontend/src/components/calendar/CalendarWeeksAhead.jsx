@@ -24,7 +24,7 @@ export default function CalendarWeeksAhead({ summary, today, selectedStart, onSe
     if (missing === "balance") {
       return notice(
         <p className="muted">
-          Enter your bank balance on the <Link to="/week">Week page</Link> to see what's left each week.
+          Enter your bank balance above the calendar to see what's left each week.
         </p>
       );
     }
@@ -43,7 +43,7 @@ export default function CalendarWeeksAhead({ summary, today, selectedStart, onSe
   if (current === -1) {
     return notice(
       <p className="muted">
-        Your bank balance is too old to project from. Update it on the <Link to="/week">Week page</Link>.
+        Your bank balance is too old to project from. Update it above the calendar.
       </p>
     );
   }
@@ -55,7 +55,7 @@ export default function CalendarWeeksAhead({ summary, today, selectedStart, onSe
       currentStart={windows[current].start}
       selectedStart={selectedStart}
       onSelect={onSelect}
-      hint="Choose a week to highlight its days on the calendar."
+      hint="Choose a week to highlight its days and see its numbers and paychecks."
     />
   );
 }

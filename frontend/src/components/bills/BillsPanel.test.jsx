@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { mockApi, renderApp } from "../test/render.jsx";
+import { mockApi, renderApp } from "../../test/render.jsx";
 
 const bill = (id, name, overrides = {}) => ({
   id,
@@ -43,7 +43,7 @@ function setup({ bills = defaultBills(), failWrites = false } = {}) {
     };
   }
   const calls = mockApi(routes);
-  renderApp("/bills");
+  renderApp("/?open=bills");
   return { calls, state, writes: () => calls.filter((call) => call.method !== "GET") };
 }
 
@@ -68,12 +68,11 @@ describe("bill list", () => {
   it("shows each active bill with its schedule and next due date", async () => {
     setup();
 
-    const rent = (await screen.findByRole("rowheader", { name: "Rent" })).closest("tr");
+    const rent = await screen.findByRole("listitem", { name: "Rent" });
 
     expect(within(rent).getByText("$1,450.00")).toBeInTheDocument();
-    expect(within(rent).getByText("Monthly on the 1st")).toBeInTheDocument();
-    expect(within(rent).getByText("Tue, Dec 1")).toBeInTheDocument();
-    expect(screen.getByText("Every 4 weeks on Fridays")).toBeInTheDocument();
+        expect(rent).toHaveTextContent("Monthly on the 1st · Next Tue, Dec 1");
+    expect(screen.getByRole("listitem", { name: "Medicine" })).toHaveTextContent("Every 4 weeks on Fridays");
     expect(screen.queryByText("Old gym")).not.toBeInTheDocument();
   });
 
@@ -83,7 +82,7 @@ describe("bill list", () => {
 
     await userEvent.click(screen.getByLabelText("Show archived bills"));
 
-    const gym = (await screen.findByRole("rowheader", { name: /Old gym/ })).closest("tr");
+    const gym = await screen.findByRole("listitem", { name: "Old gym" });
     expect(within(gym).getByText("Archived")).toBeInTheDocument();
     expect(within(gym).getByRole("button", { name: "Restore Old gym" })).toBeInTheDocument();
     expect(calls.at(-1).query).toEqual({ include_inactive: "true" });
@@ -124,7 +123,7 @@ describe("adding a bill", () => {
       }),
     ]);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await screen.findByRole("rowheader", { name: "Internet" })).toBeInTheDocument();
+    expect(await screen.findAllByRole("listitem", { name: "Internet" })).toHaveLength(2);
   });
 
   it("shows every problem at once and sends nothing until they are fixed", async () => {
@@ -329,9 +328,9 @@ describe("autopay", () => {
   it("marks autopay bills in the list", async () => {
     setup();
 
-    const row = (await screen.findByText("Internet")).closest("tr");
+    const row = await screen.findByRole("listitem", { name: "Internet" });
     expect(within(row).getByText("Autopay")).toBeInTheDocument();
-    expect(within(screen.getByText("Rent").closest("tr")).queryByText("Autopay")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("listitem", { name: "Rent" })).queryByText("Autopay")).not.toBeInTheDocument();
   });
 
   it("adds a bill on autopay", async () => {

@@ -6,18 +6,18 @@ A shared bill planner for a two-income household. It tracks recurring bills (inc
 ones that don't fit a monthly cycle), estimates take-home pay from hours worked, and
 answers the question that matters on payday: **after this week's bills, what's left?**
 
-> **Status: work in progress, local-only.** There is no login yet, so the app is not
-> meant to be deployed as-is. The repository contains **no real financial data**; the
-> screenshots use generated sample data.
+> **Status: in daily use by its two owners, still growing.** Each person signs in with
+> their own account, and a separate demo site runs on sample data. The repository
+> contains **no real financial data**; the screenshots use generated sample data.
 
-![This week: bank balance, expected pay and bills, with what's left after bills](docs/screenshots/week-light.png)
+![Calendar with this week's bank balance, expected pay and bills, and the weeks ahead beside it](docs/screenshots/calendar-light.png)
 
 <p>
-  <img src="docs/screenshots/calendar-dark.png" alt="Month calendar in dark mode with paydays and an overdue bill" width="68%">
-  <img src="docs/screenshots/week-mobile.png" alt="This week at phone width" width="27%">
+  <img src="docs/screenshots/calendar-dark.png" alt="Calendar in dark mode with a chosen week highlighted and its paychecks beside it" width="68%">
+  <img src="docs/screenshots/calendar-mobile.png" alt="This week and the calendar at phone width" width="27%">
 </p>
 
-![Bill list with plain-English schedules and next due dates](docs/screenshots/bills-light.png)
+![Bills panel beside the calendar with plain-English schedules and next due dates](docs/screenshots/bills-panel-light.png)
 
 ## Features
 
@@ -29,11 +29,12 @@ answers the question that matters on payday: **after this week's bills, what's l
   back on Mar 31.
 - **This week, as an equation:** above the calendar, bank balance + expected pay − bills =
   what's left, shown as "Short by" when it goes negative; it follows whichever week you
-  choose in "Weeks ahead". The Week page is where you update the balance (on a payday it
-  asks whether that day's pay is already included), enter hours worked per person and week
-  (usual hours count as an estimate until then) or the exact take-home amount for any
-  paycheck (a bonus, holiday pay, a short week), mark bills paid, and see the next six weeks
-  at a glance.
+  choose in "Weeks ahead". Update the balance right there (on a payday it asks whether
+  that day's pay is already included).
+- **Everything on one screen:** beside the calendar, toggle panels (each remembered per
+  browser) for the weeks ahead, the chosen week's paychecks (enter hours worked per person
+  and week, which count as an estimate until then, or the exact take-home amount for a
+  bonus, holiday pay or a short week), and the full bill list.
 - **Three payment states per due date:** Unpaid, *Processing* (payment sent, money still
   in the account), and Paid – cleared.
 - **A bank balance that keeps itself current:** enter what the bank shows, and each bill
@@ -55,14 +56,16 @@ answers the question that matters on payday: **after this week's bills, what's l
   due dates show as *Scheduled* (a dashed purple outline); on the day it's due a payment
   turns to Processing (purple) and waits there until you confirm the money left, so autopay
   never shows as overdue.
-- **Bill management:** add, edit, archive and restore bills, with the next due date and
-  the schedule in plain English. Deleting asks for confirmation and offers archiving
-  instead, since deletion also erases payment history.
-- **Settings:** the household payday that defines budget weeks, and each person's pay
-  (hourly or salary, withholding, usual hours, overtime, pay schedule), with a plain-English
-  preview of the pay period. A paystub calculator works out the withholding percentage
+- **Bill management:** from the Bills panel, add, edit, archive and restore bills, with the
+  next due date and the schedule in plain English. Deleting asks for confirmation and
+  offers archiving instead, since deletion also erases payment history.
+- **Settings:** the household payday that defines budget weeks, each person's pay
+  (hourly or salary, withholding, usual hours, overtime, pay schedule) with a plain-English
+  preview of the pay period, and the light/dark/system appearance choice. A paystub calculator works out the withholding percentage
   exactly, and a banner points to Settings until setup is complete.
 - **Dark mode:** follows the system setting or a saved choice, with no flash on load.
+- **Scales to big screens:** the calendar fills wide monitors and text grows smoothly from
+  16px on a laptop to 26px on a 4K display, so nothing looks tiny.
 - **Pay estimates:** hourly (with overtime calculated per workweek) or salary, a flat
   withholding rate, weekly or bi-weekly schedules, and the lag between the end of a pay
   period and payday.

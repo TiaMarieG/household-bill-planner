@@ -1,15 +1,13 @@
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { ApiError } from "./api/client.js";
 import { useMe } from "./api/hooks.js";
 import Layout from "./components/Layout.jsx";
-import BillsPage from "./pages/BillsPage.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
-import WeekPage from "./pages/WeekPage.jsx";
 
-/** The sign-in page until someone is signed in, then the page routes inside the shared layout. */
+/** The sign-in page until someone is signed in, then the page routes inside the shared layout; old Week and Bills links open those panels on the calendar. */
 export default function App() {
   const me = useMe();
 
@@ -34,8 +32,8 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<CalendarPage />} />
-        <Route path="week" element={<WeekPage />} />
-        <Route path="bills" element={<BillsPage />} />
+        <Route path="week" element={<Navigate to="/?open=paychecks" replace />} />
+        <Route path="bills" element={<Navigate to="/?open=bills" replace />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

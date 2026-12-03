@@ -1,21 +1,22 @@
-import { useState } from "react";
-import { useBills, useCreateBill, useDeleteBill, useUpdateBill } from "../api/hooks.js";
-import AutopayMark from "../components/AutopayMark.jsx";
-import BillForm from "../components/bills/BillForm.jsx";
-import ConfirmDialog from "../components/ConfirmDialog.jsx";
-import Modal from "../components/Modal.jsx";
-import { describeSchedule } from "../lib/bills.js";
-import { formatDate, formatMoney } from "../lib/format.js";
-import "./BillsPage.css";
+import { useId, useState } from "react";
+import { useBills, useCreateBill, useDeleteBill, useUpdateBill } from "../../api/hooks.js";
+import { describeSchedule } from "../../lib/bills.js";
+import { formatDate, formatMoney } from "../../lib/format.js";
+import AutopayMark from "../AutopayMark.jsx";
+import ConfirmDialog from "../ConfirmDialog.jsx";
+import Modal from "../Modal.jsx";
+import BillForm from "./BillForm.jsx";
+import "./BillsPanel.css";
 
-/** "Next due" column text: a date, "Ended", or nothing for archived bills. */
+/** "Next ..." text for a bill: its next due date, "Ended", or nothing for archived bills. */
 function nextDueText(bill) {
-  if (!bill.is_active) return "—";
-  return bill.next_due_date ? formatDate(bill.next_due_date) : "Ended";
+  if (!bill.is_active) return null;
+  return bill.next_due_date ? `Next ${formatDate(bill.next_due_date)}` : "Ended";
 }
 
-/** List of bills with add, edit, archive/restore and delete (with confirmation). */
-export default function BillsPage() {
+/** Every bill beside the calendar, with add, edit, archive/restore and delete (with confirmation). */
+export default function BillsPanel() {
+  const titleId = useId();
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -51,10 +52,10 @@ export default function BillsPage() {
   };
 
   return (
-    <section className="bills-page">
-      <header className="page-header">
-        <h1>Bills</h1>
-        <button type="button" className="button button-primary" onClick={() => openForm(null)}>
+    <section className="week-card bills-panel" aria-labelledby={titleId}>
+      <header className="bills-panel-header">
+        <h2 id={titleId}>Bills</h2>
+        <button type="button" className="button button-small button-primary" onClick={() => openForm(null)}>
           Add bill
         </button>
       </header>
@@ -74,9 +75,7 @@ export default function BillsPage() {
         </div>
       )}
       {bills.isSuccess && bills.data.length === 0 && (
-        <div className="empty-state">
-          <p>No bills yet. Add your first one to see it on the calendar.</p>
-        </div>
+        <p className="muted">No bills yet. Add your first one to see it on the calendar.</p>
       )}
       {!deleting && updateBill.isError && !formOpen && (
         <p className="form-error" role="alert">
@@ -85,76 +84,68 @@ export default function BillsPage() {
       )}
 
       {bills.isSuccess && bills.data.length > 0 && (
-        <table className="bills-table">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col" className="numeric">
-                Amount
-              </th>
-              <th scope="col">Repeats</th>
-              <th scope="col">Next due</th>
-              <th scope="col">
-                <span className="visually-hidden">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {bills.data.map((bill) => (
-              <tr key={bill.id} className={bill.is_active ? undefined : "is-archived"}>
-                <th scope="row">
-                  {bill.name}
-                  {bill.autopay && <AutopayMark />}
-                  {!bill.is_active && <span className="tag">Archived</span>}
-                </th>
-                <td className="numeric" data-label="Amount">
-                  {formatMoney(bill.amount)}
-                </td>
-                <td data-label="Repeats">{describeSchedule(bill)}</td>
-                <td data-label="Next due">{nextDueText(bill)}</td>
-                <td className="actions-cell">
-                  <div className="row-actions">
+        <ul className="bill-rows">
+          {bills.data.map((bill) => {
+            const next = nextDueText(bill);
+            return (
+              <li
+                key={bill.id}
+                className={bill.is_active ? "bill-row" : "bill-row is-archived"}
+                aria-labelledby={`bill-${bill.id}-name`}
+              >
+                <div className="bill-row-top">
+                  <span className="bill-row-name">
+                    <span id={`bill-${bill.id}-name`}>{bill.name}</span>
+                    {bill.autopay && <AutopayMark />}
+                    {!bill.is_active && <span className="tag">Archived</span>}
+                  </span>
+                  <span className="bill-row-amount">{formatMoney(bill.amount)}</span>
+                </div>
+                <p className="muted small bill-row-schedule">
+                  {describeSchedule(bill)}
+                  {next && <> · {next}</>}
+                </p>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="button button-small"
+                    onClick={() => openForm(bill)}
+                    aria-label={`Edit ${bill.name}`}
+                  >
+                    Edit
+                  </button>
+                  {bill.is_active ? (
                     <button
                       type="button"
                       className="button button-small"
-                      onClick={() => openForm(bill)}
-                      aria-label={`Edit ${bill.name}`}
+                      onClick={() => setActive(bill, false)}
+                      aria-label={`Archive ${bill.name}`}
                     >
-                      Edit
+                      Archive
                     </button>
-                    {bill.is_active ? (
-                      <button
-                        type="button"
-                        className="button button-small"
-                        onClick={() => setActive(bill, false)}
-                        aria-label={`Archive ${bill.name}`}
-                      >
-                        Archive
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="button button-small"
-                        onClick={() => setActive(bill, true)}
-                        aria-label={`Restore ${bill.name}`}
-                      >
-                        Restore
-                      </button>
-                    )}
+                  ) : (
                     <button
                       type="button"
-                      className="button button-small button-danger-text"
-                      onClick={() => openDelete(bill)}
-                      aria-label={`Delete ${bill.name}`}
+                      className="button button-small"
+                      onClick={() => setActive(bill, true)}
+                      aria-label={`Restore ${bill.name}`}
                     >
-                      Delete
+                      Restore
                     </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  )}
+                  <button
+                    type="button"
+                    className="button button-small button-danger-text"
+                    onClick={() => openDelete(bill)}
+                    aria-label={`Delete ${bill.name}`}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       {formOpen && (

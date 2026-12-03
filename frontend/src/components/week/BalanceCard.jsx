@@ -1,15 +1,12 @@
-import { useState } from "react";
 import { formatMoney } from "../../lib/format.js";
 import { relativeDay } from "../../lib/week.js";
-import Modal from "../Modal.jsx";
-import BalanceForm from "./BalanceForm.jsx";
+import UpdateBalanceButton from "./UpdateBalanceButton.jsx";
 
 /**
  * The bank balance as it stands now: what was entered, minus bills marked cleared since. Also warns
  * when it is out of date and offers a way to update it.
  */
 export default function BalanceCard({ balance, current, clearedTotal = "0.00", clearedCount = 0, stale, today, earners }) {
-  const [editing, setEditing] = useState(false);
   const amount = current ?? balance?.amount;
   const entered = balance && relativeDay(balance.as_of_date, today).replace(/^on /, "");
 
@@ -35,26 +32,9 @@ export default function BalanceCard({ balance, current, clearedTotal = "0.00", c
           )}
         </>
       ) : (
-        <p className="muted">Enter what's in your account now. Everything on this page is calculated from it.</p>
+        <p className="muted">Enter what's in your account now. Everything in the planner is calculated from it.</p>
       )}
-      <button
-        type="button"
-        className={balance && !stale ? "button" : "button button-primary"}
-        onClick={() => setEditing(true)}
-      >
-        {balance ? "Update balance" : "Enter balance"}
-      </button>
-
-      {editing && (
-        <Modal title="Update bank balance" onClose={() => setEditing(false)}>
-          <BalanceForm
-            earners={earners}
-            today={today}
-            onDone={() => setEditing(false)}
-            onCancel={() => setEditing(false)}
-          />
-        </Modal>
-      )}
+      <UpdateBalanceButton hasBalance={Boolean(balance)} primary={!balance || stale} today={today} earners={earners} />
     </section>
   );
 }

@@ -503,10 +503,12 @@ describe("weeks ahead beside the calendar", () => {
     expect(await within(weeks).findByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
   });
 
-  it("says to enter a balance when there isn't one", async () => {
+  it("asks for a bank balance above the calendar when there isn't one", async () => {
     weeksSetup({ summaryResponse: { status: 409, body: { detail: "Record a bank balance first" } } });
 
     const weeks = await panel();
-    expect(await within(weeks).findByRole("link", { name: "Week page" })).toHaveAttribute("href", "/week");
+    expect(await within(weeks).findByText(/Enter your bank balance above the calendar/)).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: "Bank balance" });
+    expect(within(card).getByRole("button", { name: "Enter balance" })).toHaveClass("button-primary");
   });
 });

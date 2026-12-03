@@ -14,6 +14,10 @@
   margin: 0;
 }
 
+.week-summary-action {
+  margin-left: auto;
+}
+
 .equation {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -4,7 +4,7 @@ import { sumMoney } from "../../lib/money.js";
 import "./WeekSummary.css";
 
 /** One week as an equation: starting balance + expected pay − bills = what's left, with notes on what's inside. */
-export default function WeekSummary({ window, isFirst, title, range, balanceNote }) {
+export default function WeekSummary({ window, isFirst, title, range, balanceNote, action }) {
   const titleId = useId();
   const bills = sumMoney([window.unpaid, window.pending_withdrawal]);
   const short = window.remaining.startsWith("-");
@@ -14,6 +14,7 @@ export default function WeekSummary({ window, isFirst, title, range, balanceNote
       <header className="week-summary-header">
         <h2 id={titleId}>{title}</h2>
         {range && <p className="muted small">{range}</p>}
+        {action && <div className="week-summary-action">{action}</div>}
       </header>
       <dl className="equation">
         <div>
@@ -37,7 +38,7 @@ export default function WeekSummary({ window, isFirst, title, range, balanceNote
           <dd>{formatMoney(window.remaining.replace(/^-/, ""))}</dd>
         </div>
       </dl>
-      {isFirst && balanceNote && <p className="muted small summary-balance-note">{balanceNote}</p>}
+      {balanceNote && <p className="muted small summary-balance-note">{balanceNote}</p>}
       {Number(window.pending_withdrawal) > 0 && (
         <p className="summary-note">
           Bills includes {formatMoney(window.pending_withdrawal)} still processing. It hasn't left your account

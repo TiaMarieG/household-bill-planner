@@ -1,6 +1,8 @@
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useEarners, useOccurrences, useSummary } from "../api/hooks.js";
+import BillsPanel from "../components/bills/BillsPanel.jsx";
+import CalendarPaychecks from "../components/calendar/CalendarPaychecks.jsx";
 import CalendarWeekFunds from "../components/calendar/CalendarWeekFunds.jsx";
 import CalendarWeeksAhead from "../components/calendar/CalendarWeeksAhead.jsx";
 import DayCell from "../components/calendar/DayCell.jsx";
@@ -44,36 +46,48 @@ function paydaysByDate(earners, start, end) {
   return groups;
 }
 
-const WEEKS_AHEAD_KEY = "calendar.weeksAhead";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Whether this browser last left the weeks-ahead panel open; open unless it was closed before. */
-function readWeeksAheadPreference() {
-  try {
-    return window.localStorage.getItem(WEEKS_AHEAD_KEY) !== "hidden";
-  } catch {
-    return true;
+export const PANELS = [
+  { id: "weeks", label: "Weeks ahead", storageKey: "calendar.weeksAhead", shownByDefault: true },
+  { id: "paychecks", label: "Paychecks", storageKey: "calendar.paychecks", shownByDefault: false },
+  { id: "bills", label: "Bills", storageKey: "calendar.bills", shownByDefault: false },
+];
+
+/** Which side panels this browser last left open, plus one the address asks to open (?open=bills). */
+function readPanelPreferences(openParam) {
+  const shown = {};
+  for (const panel of PANELS) {
+    let stored = null;
+    try {
+      stored = window.localStorage.getItem(panel.storageKey);
+    } catch {
+      stored = null;
+    }
+    shown[panel.id] = panel.id === openParam || (stored === null ? panel.shownByDefault : stored === "shown");
   }
+  return shown;
 }
 
-/** Remember the weeks-ahead panel choice for this browser; storage can be unavailable, which is fine. */
-function saveWeeksAheadPreference(shown) {
+/** Remember a side panel's open or closed state for this browser; storage can be unavailable, which is fine. */
+function savePanelPreference(panel, shown) {
   try {
-    window.localStorage.setItem(WEEKS_AHEAD_KEY, shown ? "shown" : "hidden");
+    window.localStorage.setItem(panel.storageKey, shown ? "shown" : "hidden");
   } catch {
     return;
   }
 }
 
-/** Month view of every bill due date, with the week's funds above it, paydays, a panel for each day, and the weeks ahead beside it. */
+/** Month view of every bill due date with the week's funds above it, and panels beside it for a day, the weeks ahead, paychecks and bills. */
 export default function CalendarPage() {
   const [params, setParams] = useSearchParams();
   const today = toISODate(new Date());
   const month = isMonthKey(params.get("month")) ? params.get("month") : monthKeyOf(today);
   const selected = ISO_DATE.test(params.get("day") ?? "") ? params.get("day") : null;
   const weekParam = ISO_DATE.test(params.get("week") ?? "") ? params.get("week") : null;
-  const [showWeeks, setShowWeeks] = useState(readWeeksAheadPreference);
-  const weeksPanelId = useId();
+  const [shown, setShown] = useState(() => readPanelPreferences(params.get("open")));
+  const panelIdPrefix = useId();
+  const showWeeks = shown.weeks;
   const { start, end } = gridRange(month);
   const weeks = useMemo(() => monthGrid(month), [month]);
   const dayRefs = useRef(new Map());
@@ -113,14 +127,14 @@ export default function CalendarPage() {
     go({ month: visible ? month : monthKeyOf(window.start), day: visible ? selected : null, week: weekStart });
   };
 
-  const toggleWeeks = () => {
-    setShowWeeks((shown) => {
-      saveWeeksAheadPreference(!shown);
-      return !shown;
+  const togglePanel = (panel) => {
+    setShown((current) => {
+      savePanelPreference(panel, !current[panel.id]);
+      return { ...current, [panel.id]: !current[panel.id] };
     });
   };
 
-  const hasAside = Boolean(selected) || showWeeks;
+  const hasAside = Boolean(selected) || PANELS.some((panel) => shown[panel.id]);
 
   return (
     <section className={hasAside ? "calendar-page has-aside" : "calendar-page"}>
@@ -128,15 +142,18 @@ export default function CalendarPage() {
         <header className="calendar-toolbar">
           <h1>{monthLabel(month)}</h1>
           <div className="calendar-nav">
-            <button
-              type="button"
-              className="weeks-toggle"
-              aria-pressed={showWeeks}
-              aria-controls={showWeeks ? weeksPanelId : undefined}
-              onClick={toggleWeeks}
-            >
-              Weeks ahead
-            </button>
+            {PANELS.map((panel) => (
+              <button
+                key={panel.id}
+                type="button"
+                className="panel-toggle"
+                aria-pressed={shown[panel.id]}
+                aria-controls={shown[panel.id] ? `${panelIdPrefix}-${panel.id}` : undefined}
+                onClick={() => togglePanel(panel)}
+              >
+                {panel.label}
+              </button>
+            ))}
             <button type="button" onClick={() => goToMonth(shiftMonth(month, -1))} aria-label="Previous month">
               ‹
             </button>
@@ -154,6 +171,7 @@ export default function CalendarPage() {
           today={today}
           chosenStart={chosenWeek?.start ?? null}
           explainedElsewhere={showWeeks}
+          earners={earners.data ?? []}
         />
 
         {occurrences.isSuccess && overdueCount > 0 && (
@@ -229,13 +247,23 @@ export default function CalendarPage() {
             />
           )}
           {showWeeks && (
-            <div id={weeksPanelId}>
+            <div id={`${panelIdPrefix}-weeks`}>
               <CalendarWeeksAhead
                 summary={summary}
                 today={today}
                 selectedStart={chosenWeek?.start ?? null}
                 onSelect={chooseWeek}
               />
+            </div>
+          )}
+          {shown.paychecks && (
+            <div id={`${panelIdPrefix}-paychecks`}>
+              <CalendarPaychecks summary={summary} today={today} chosenStart={chosenWeek?.start ?? null} />
+            </div>
+          )}
+          {shown.bills && (
+            <div id={`${panelIdPrefix}-bills`}>
+              <BillsPanel />
             </div>
           )}
         </div>

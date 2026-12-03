@@ -6,11 +6,11 @@
 }
 
 .calendar-page.has-aside {
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 21.25rem;
 }
 
-.app-main:has(.calendar-page.has-aside) {
-  max-width: 1460px;
+.app-main:has(.calendar-page) {
+  max-width: none;
 }
 
 .calendar-aside {
@@ -29,7 +29,7 @@
   overflow: visible;
 }
 
-.calendar-nav .weeks-toggle[aria-pressed="true"] {
+.calendar-nav .panel-toggle[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
@@ -58,6 +58,7 @@
 
 .calendar-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.375rem;
 }
 
@@ -277,7 +278,7 @@
   container-type: inline-size;
 }
 
-@container (max-width: 129px) {
+@container (max-width: 8.0625rem) {
   .day-bill-amount {
     display: none;
   }
