@@ -161,6 +161,10 @@ answers the question that matters on payday: **after this week's bills, what's l
   UTC−11 to UTC+14.
 - **CI also checks** that the migrations match the models (`alembic check`) and that the
   production build succeeds.
+- **Linting (`npm run lint`, also in CI):** ruff for Python (unused or undefined names,
+  import order, common bug patterns); ESLint for unused code and React hook rules;
+  stylelint for duplicated CSS selectors and properties; and knip for files, exports and
+  packages nothing uses, so dead code can't pile up again.
 
 ## Tech stack
 
@@ -171,6 +175,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 | Hosting  | Vercel (static site + Python function), Neon         |
 | Frontend | React 19, Vite, React Router, TanStack Query         |
 | Tests    | pytest, Vitest, Testing Library, GitHub Actions      |
+| Lint     | ruff, ESLint, stylelint, knip                        |
 
 ```
 backend/app/
@@ -218,6 +223,7 @@ background; stop it with `npm run db:stop`.
 | `npm run setup`   | Creates `.env` (random local DB password) if missing, creates `backend/.venv`, installs Python and npm packages (root and frontend), starts Postgres, creates the test database, applies migrations. Safe to rerun. |
 | `npm run dev`     | Starts Postgres, applies any new migrations, then runs the API and web app together. |
 | `npm test`        | Runs backend (pytest) and frontend (Vitest) tests and reports both.          |
+| `npm run lint`    | Runs ruff on the backend and ESLint, stylelint and knip on the frontend, and reports both. |
 | `npm run seed`    | Fills an empty local database with fake sample data (dates relative to today). Add `-- --reset` to replace existing data. Refuses to run when `APP_ENV=production`. |
 | `npm run user`    | Manages sign-in accounts: `-- create EMAIL NAME`, `-- list`, `-- set-password EMAIL` (forgotten password; signs them out everywhere), `-- deactivate EMAIL`, `-- activate EMAIL`. |
 | `npm run db:stop` | Stops the Postgres container. Data is kept.                                  |

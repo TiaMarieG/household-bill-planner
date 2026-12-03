@@ -10,6 +10,7 @@
     "setup": "node scripts/setup.mjs",
     "dev": "node scripts/dev.mjs",
     "test": "node scripts/test.mjs",
+    "lint": "node scripts/lint.mjs",
     "seed": "node scripts/seed.mjs",
     "user": "node scripts/user.mjs",
     "db:stop": "docker compose stop db"

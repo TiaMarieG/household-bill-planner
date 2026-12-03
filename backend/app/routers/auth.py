@@ -44,9 +44,9 @@ def login(data: LoginRequest, response: Response, session: SessionDep, settings:
             status.HTTP_429_TOO_MANY_REQUESTS,
             f"Too many failed sign-ins. Try again in {minutes} minute{'s' if minutes != 1 else ''}.",
             headers={"Retry-After": str(minutes * 60)},
-        )
+        ) from None
     except auth.InvalidCredentials:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password is incorrect.")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password is incorrect.") from None
 
     _start_session(response, session, user, settings)
     return user
@@ -91,7 +91,7 @@ def change_password(
     try:
         auth.change_password(session, user, data.current_password, data.new_password, keep_token=token)
     except auth.InvalidCredentials:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Current password is incorrect.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Current password is incorrect.") from None
     except auth.WeakPassword as error:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"New password: {error}")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"New password: {error}") from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)

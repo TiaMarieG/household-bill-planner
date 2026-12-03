@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (pytest + migrations)
+    name: Backend (ruff + pytest + migrations)
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -54,6 +54,9 @@ jobs:
       - name: Install packages
         run: python -m pip install -r requirements-dev.txt
 
+      - name: Lint (ruff)
+        run: python -m ruff check .
+
       - name: Create test database
         run: >-
           python -c "import psycopg;
@@ -69,7 +72,7 @@ jobs:
         run: python -m pytest
 
   frontend:
-    name: Frontend (Vitest + build)
+    name: Frontend (lint + Vitest + build)
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -88,6 +91,9 @@ jobs:
 
       - name: Install packages
         run: npm ci
+
+      - name: Lint (ESLint, stylelint, knip)
+        run: npm run lint
 
       - name: Tests
         run: npm test

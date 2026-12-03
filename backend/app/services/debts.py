@@ -255,7 +255,7 @@ def build_overview(session: Session, today: date, extra: Decimal = ZERO) -> Debt
     statuses = [_status(debt, bill_paid.get(debt.bill_id, ZERO), today) for debt in open_debts]
     terms = [
         debt.terms(status.current_balance, status.monthly_payment or ZERO)
-        for debt, status in zip(open_debts, statuses)
+        for debt, status in zip(open_debts, statuses, strict=True)
     ]
 
     plans = []

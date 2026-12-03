@@ -20,7 +20,7 @@ def get_settings(session: SessionDep):
     try:
         return service.get_settings(session)
     except service.SettingsNotConfigured:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Household settings have not been set up")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Household settings have not been set up") from None
 
 
 @router.put("/settings", response_model=HouseholdSettingsRead)

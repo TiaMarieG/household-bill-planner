@@ -34,7 +34,7 @@ def latest_balance(session: SessionDep):
     try:
         return balances.latest_balance(session)
     except balances.NoBalanceRecorded:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No balance has been entered yet")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No balance has been entered yet") from None
 
 
 @router.delete("/balances/{balance_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -54,6 +54,6 @@ def get_summary(
     try:
         return summary.build_summary(session, windows, today)
     except SettingsNotConfigured:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Set up household settings first")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Set up household settings first") from None
     except balances.NoBalanceRecorded:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Enter a bank balance first")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Enter a bank balance first") from None
