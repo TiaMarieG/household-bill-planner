@@ -289,27 +289,28 @@ export default function CalendarPage() {
 
         <table
           ref={tableRef}
+          role="table"
           className="month-grid"
           aria-label={`Bills for ${monthLabel(month)}`}
           style={weekHeight > 0 ? { "--week-height": `${weekHeight}px` } : undefined}
         >
-          <thead>
-            <tr>
+          <thead role="rowgroup">
+            <tr role="row">
               {WEEKDAYS.map((day) => (
-                <th key={day} scope="col">
+                <th key={day} role="columnheader" scope="col">
                   {day}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {weeks.map((week) => (
-              <tr key={week[0].iso}>
+              <tr key={week[0].iso} role="row">
                 {week.map((cell) => {
                   const inWeek = chosenWeek !== null && chosenWeek.start <= cell.iso && cell.iso <= chosenWeek.end;
                   const classes = [cell.iso === selected && "is-selected", inWeek && "in-week"].filter(Boolean);
                   return (
-                    <td key={cell.iso} className={classes.join(" ") || undefined}>
+                    <td key={cell.iso} role="cell" className={classes.join(" ") || undefined}>
                       <DayCell
                         ref={(node) => dayRefs.current.set(cell.iso, node)}
                         iso={cell.iso}
