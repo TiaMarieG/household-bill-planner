@@ -16,10 +16,8 @@ def adjust(client, bill, scheduled, amount=None, moved_to=None):
     )
 
 
-def set_status(client, bill, scheduled, status, amount=None):
-    response = client.put(
-        f"/api/bills/{bill['id']}/occurrences/{scheduled}", json={"status": status, "amount_override": amount}
-    )
+def set_status(client, bill, scheduled, status):
+    response = client.put(f"/api/bills/{bill['id']}/occurrences/{scheduled}", json={"status": status})
     assert response.status_code == 200, response.text
 
 
@@ -69,6 +67,17 @@ def test_changing_the_status_keeps_the_move_and_adjusting_keeps_the_status(clien
 
     adjust(client, bill, "2026-12-01", amount="1250.00", moved_to="2026-12-05")
     assert due(client) == [("2026-12-05", "1250.00", "paid_pending")]
+
+
+def test_changing_the_status_keeps_an_amount_someone_else_just_set(client):
+    bill = create(client)
+    adjust(client, bill, "2026-12-01", amount="1300.00")
+
+    set_status(client, bill, "2026-12-01", "paid_cleared")
+    assert due(client) == [("2026-12-01", "1300.00", "paid_cleared")]
+
+    set_status(client, bill, "2026-12-01", "unpaid")
+    assert due(client) == [("2026-12-01", "1300.00", "unpaid")]
 
 
 def test_nulls_and_usual_values_put_the_date_back(client):

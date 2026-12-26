@@ -14,11 +14,12 @@ def add_bill(client, name, amount, anchor="2026-12-01", **extra) -> dict:
     return response.json()
 
 
-def set_status(client, bill, status, due_date="2026-12-01", amount_override=None):
-    response = client.put(
-        f"/api/bills/{bill['id']}/occurrences/{due_date}",
-        json={"status": status, "amount_override": amount_override},
-    )
+def set_status(client, bill, status, due_date="2026-12-01", amount=None):
+    url = f"/api/bills/{bill['id']}/occurrences/{due_date}"
+    if amount is not None:
+        adjusted = client.put(f"{url}/adjustment", json={"amount_override": amount, "moved_to": None})
+        assert adjusted.status_code == 200, adjusted.text
+    response = client.put(url, json={"status": status})
     assert response.status_code == 200, response.text
 
 
@@ -74,7 +75,7 @@ def test_the_list_shows_a_one_off_amount_and_the_due_date(client):
     water = add_bill(client, "Water", "40.00")
     enter_balance(client)
 
-    set_status(client, water, "paid_cleared", amount_override="52.10")
+    set_status(client, water, "paid_cleared", amount="52.10")
 
     item = summary(client)["paid_since_balance"][0]
     assert (item["bill_id"], item["due_date"], item["amount"]) == (water["id"], "2026-12-01", "52.10")
@@ -128,7 +129,7 @@ def test_editing_a_bill_already_paid_keeps_when_it_was_paid(client):
     set_status(client, water, "paid_cleared")
     enter_balance(client)
 
-    set_status(client, water, "paid_cleared", amount_override="52.10")
+    set_status(client, water, "paid_cleared", amount="52.10")
 
     assert view(client)[2] == []
 

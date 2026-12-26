@@ -15,9 +15,7 @@ def occurrences(client, start, end) -> list[dict]:
 
 
 def set_status(client, bill, due_date, status):
-    response = client.put(
-        f"/api/bills/{bill['id']}/occurrences/{due_date}", json={"status": status, "amount_override": None}
-    )
+    response = client.put(f"/api/bills/{bill['id']}/occurrences/{due_date}", json={"status": status})
     assert response.status_code == 200, response.text
     return response.json()
 

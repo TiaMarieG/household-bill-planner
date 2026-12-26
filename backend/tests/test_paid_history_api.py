@@ -10,8 +10,8 @@ def create(client, **changes) -> str:
     return f"/api/bills/{response.json()['id']}"
 
 
-def mark(client, bill, day, status="paid_cleared", amount=None):
-    response = client.put(f"{bill}/occurrences/{day}", json={"status": status, "amount_override": amount})
+def mark(client, bill, day, status="paid_cleared"):
+    response = client.put(f"{bill}/occurrences/{day}", json={"status": status})
     assert response.status_code == 200, response.text
 
 
@@ -136,6 +136,15 @@ def test_a_one_time_bill_keeps_its_status_when_its_day_or_amount_changes(client)
     change(client, bill, anchor_date="2026-12-12", amount="80.00")
 
     assert due(client) == [("12-12", "80.00", "paid_cleared")]
+
+
+@pytest.mark.parametrize(("due_day", "status"), [("2026-11-20", "paid_pending"), ("2026-12-10", "unpaid")])
+def test_turning_autopay_off_keeps_a_one_time_payment_already_sent(client, due_day, status):
+    bill = create(client, frequency="once", anchor_date=due_day, autopay=True)
+
+    change(client, bill, autopay=False)
+
+    assert due(client) == [(due_day[5:], "1200.00", status)]
 
 
 def test_weeks_ahead_keeps_a_processing_bill_at_the_amount_that_was_sent(client):

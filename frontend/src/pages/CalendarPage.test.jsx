@@ -285,18 +285,8 @@ describe("day panel", () => {
 
     const put = calls.find((call) => call.method === "PUT");
     expect(put.path).toBe("/bills/4/occurrences/2026-11-01");
-    expect(put.body).toEqual({ status: "paid_pending", amount_override: "85.00" });
+    expect(put.body).toEqual({ status: "paid_pending" });
     await waitFor(() => expect(within(phone).getByRole("radio", { name: "Processing" })).toBeChecked());
-  });
-
-  it("sends no override for a bill at its normal amount", async () => {
-    const { calls } = setup({ routes: { "PUT /bills/1/occurrences/2026-11-01": { body: {} } } });
-    const panel = await openFirst();
-
-    const rent = within(panel).getByRole("group", { name: "Status of Rent" });
-    await userEvent.click(within(rent).getByRole("radio", { name: "Unpaid" }));
-
-    expect(calls.find((call) => call.method === "PUT").body).toEqual({ status: "unpaid", amount_override: null });
   });
 
   it("shows an error when a status change fails", async () => {

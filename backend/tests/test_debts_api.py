@@ -30,11 +30,12 @@ def status_of(client, debt_id) -> dict:
     return next(item for item in overview(client)["debts"] if item["id"] == debt_id)
 
 
-def clear(client, bill, due_date, amount_override=None):
-    response = client.put(
-        f"/api/bills/{bill['id']}/occurrences/{due_date}",
-        json={"status": "paid_cleared", "amount_override": amount_override},
-    )
+def clear(client, bill, due_date, amount=None):
+    url = f"/api/bills/{bill['id']}/occurrences/{due_date}"
+    if amount is not None:
+        adjusted = client.put(f"{url}/adjustment", json={"amount_override": amount, "moved_to": None})
+        assert adjusted.status_code == 200, adjusted.text
+    response = client.put(url, json={"status": "paid_cleared"})
     assert response.status_code == 200, response.text
 
 
@@ -116,7 +117,7 @@ class TestCurrentBalance:
         bill = add_bill(client, anchor="2026-11-25")
         debt = created(add_debt(client, bill_id=bill["id"]))
 
-        clear(client, bill, "2026-11-25", amount_override="150.00")
+        clear(client, bill, "2026-11-25", amount="150.00")
 
         item = status_of(client, debt["id"])
         assert (item["payments_since_statement"], item["current_balance"]) == ("150.00", "1050.00")

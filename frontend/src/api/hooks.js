@@ -32,10 +32,7 @@ export function useSetBillStatus() {
     mutationFn: ({ occurrence, status }) =>
       apiFetch(`/bills/${occurrence.bill_id}/occurrences/${occurrence.scheduled_date}`, {
         method: "PUT",
-        body: {
-          status,
-          amount_override: occurrence.amount_overridden ? occurrence.amount : null,
-        },
+        body: { status },
       }),
     onMutate: async ({ occurrence, status }) => {
       await queryClient.cancelQueries({ queryKey: ["occurrences"] });
@@ -57,7 +54,7 @@ export function useSetBillStatus() {
   });
 }
 
-/** Unpaid bills due in the last 60 days, for the calendar's overdue count; rechecked every few minutes so a new day shows up. */
+/** Every unpaid bill due before today, for the calendar's overdue count; rechecked every few minutes so a new day shows up. */
 export function useOverdue() {
   return useQuery({
     queryKey: ["overdue"],

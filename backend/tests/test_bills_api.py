@@ -169,20 +169,10 @@ def test_status_applies_to_one_due_date_only(client):
     ]
 
 
-def test_one_off_amount_override(client):
-    bill = create(client, RENT)
-    url = f"/api/bills/{bill['id']}/occurrences/2026-11-01"
-
-    overridden = client.put(url, json={"status": "unpaid", "amount_override": "1300.00"}).json()
-
-    assert overridden["amount"] == "1300.00"
-    assert overridden["amount_overridden"] is True
-
-
 def test_resetting_to_unpaid_restores_defaults(client):
     bill = create(client, RENT)
     url = f"/api/bills/{bill['id']}/occurrences/2026-11-01"
-    client.put(url, json={"status": "paid_pending", "amount_override": "1300.00"})
+    client.put(url, json={"status": "paid_pending"})
 
     reset = client.put(url, json={"status": "unpaid"}).json()
 

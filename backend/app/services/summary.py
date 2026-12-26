@@ -24,7 +24,7 @@ from app.schemas import (
     WindowRead,
 )
 from app.services.balances import latest_balance
-from app.services.bills import OVERDUE_LOOKBACK_DAYS, cleared_since, list_occurrences
+from app.services.bills import cleared_since, list_occurrences
 from app.services.earners import list_earners
 from app.services.household import get_settings
 
@@ -48,7 +48,7 @@ def build_summary(session: Session, window_count: int, today: date) -> SummaryRe
         for paycheck in _paychecks_for(session, earner, first.start, end, balance)
     ]
     paychecks.sort(key=lambda p: (p.payday, p.earner_name.lower(), p.earner_id))
-    occurrences = list_occurrences(session, first.start - timedelta(days=OVERDUE_LOOKBACK_DAYS), end, today)
+    occurrences = list_occurrences(session, None, end, today)
 
     summaries = project_windows(
         schedule,

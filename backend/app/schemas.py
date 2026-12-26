@@ -105,10 +105,9 @@ class OccurrenceRead(BaseModel):
 
 
 class OccurrenceUpdate(BaseModel):
-    """New status for one due date, plus an optional one-off amount (null uses the bill's amount)."""
+    """New status for one due date."""
 
     status: BillStatus
-    amount_override: Money | None = None
 
 
 class OccurrenceAdjust(BaseModel):

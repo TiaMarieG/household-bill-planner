@@ -28,7 +28,7 @@ def goal_status(client, goal_id) -> dict:
 
 
 def mark(client, bill_id, due_date, status="paid_cleared"):
-    response = client.put(f"/api/bills/{bill_id}/occurrences/{due_date}", json={"status": status, "amount_override": None})
+    response = client.put(f"/api/bills/{bill_id}/occurrences/{due_date}", json={"status": status})
     assert response.status_code == 200, response.text
 
 

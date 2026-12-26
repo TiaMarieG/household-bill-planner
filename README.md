@@ -68,7 +68,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **Month calendar:** each bill is a bar colored by status (red unpaid, dark red with "!"
   overdue, purple processing, grey once cleared), with its amount when the day has room.
   Paydays, an overdue count covering every month (with the total; one click jumps to the
-  oldest overdue bill), the most urgent bills first on busy days, savings transfers in green,
+  oldest overdue bill; an unpaid bill stays on it until it's paid or archived), the most urgent bills first on busy days, savings transfers in green,
   every bill due shown in its day (a busy day's row grows to fit), a panel listing a day's
   bills when you click it (set each one's status or edit it right there), and a phone layout with one colored stripe per bill. The Weeks
   ahead panel beside it (toggled, remembered per browser, and moved below the calendar
@@ -145,8 +145,9 @@ answers the question that matters on payday: **after this week's bills, what's l
 - **The database is the last line of defense.** CHECK constraints reject invalid data
   even if the API is bypassed, including a NULL edge case that a test caught (`NULL > 0`
   is NULL, which Postgres treats as passing).
-- **Simultaneous edits are safe:** status writes use `INSERT ... ON CONFLICT`, so two
-  people marking the same bill at once can't cause an error.
+- **Simultaneous edits are safe:** status writes use `INSERT ... ON CONFLICT` and save only
+  what changed, so two people marking the same bill at once can't cause an error, and
+  marking it paid can't undo an amount the other person just set.
 - **Sign-in is built to resist the usual attacks.** Passwords are hashed with Argon2id;
   the session cookie is HttpOnly (page scripts can't read it) and SameSite (other sites
   can't use it); the database stores only a hash of each session token; five wrong

@@ -87,16 +87,14 @@ def list_occurrences(
 
 @router.get("/overdue", response_model=list[OccurrenceRead])
 def list_overdue(session: SessionDep, today: TodayDep):
-    """Unpaid bills due in the last 60 days, oldest first, for the calendar's overdue count."""
+    """Unpaid bills due before today, oldest first, for the calendar's overdue count."""
     return service.list_overdue(session, today)
 
 
 @router.put("/bills/{bill_id}/occurrences/{scheduled_date}", response_model=OccurrenceRead)
 def set_occurrence(bill_id: int, scheduled_date: date, data: OccurrenceUpdate, session: SessionDep, today: TodayDep):
-    """Set the status (and optional one-off amount) for one due date of a bill."""
-    return service.set_occurrence(
-        session, bill_id, scheduled_date, data.status, data.amount_override, today
-    )
+    """Set the status of one due date, leaving its amount and day alone."""
+    return service.set_occurrence(session, bill_id, scheduled_date, data.status, today)
 
 
 @router.put("/bills/{bill_id}/occurrences/{scheduled_date}/adjustment", response_model=OccurrenceRead)
