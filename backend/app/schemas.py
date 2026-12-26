@@ -100,7 +100,6 @@ class OccurrenceRead(BaseModel):
     status: BillStatus
     amount_overridden: bool
     repeats: bool
-    payment_url: str | None
     autopay: bool
     savings_goal_id: int | None = None
 

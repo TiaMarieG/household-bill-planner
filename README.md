@@ -41,7 +41,7 @@ answers the question that matters on payday: **after this week's bills, what's l
   that haven't left the account yet. A Show menu picks how far ahead it reaches (4, 6,
   8 or 12 weeks), remembered per browser.
 - **Everything on one screen:** beside the calendar, toggle panels (each remembered per
-  browser) for the weeks ahead, paychecks (enter hours worked per person and week, which
+  browser) for the weeks ahead, pay links, paychecks (enter hours worked per person and week, which
   count as an estimate until then, or the exact take-home amount for a bonus, holiday pay
   or a short week; it opens on the next paycheck still to come and has its own week
   buttons), and the full bill list. Pop-up windows such as Add bill can be dragged by
@@ -54,8 +54,9 @@ answers the question that matters on payday: **after this week's bills, what's l
   own amount or move it to another day (up to 60 days away), or edit every date of the
   bill. A changed date is labelled, counts in the week it moved to, and has a "Back to
   usual" button. One-time bills are marked "1×".
-- **Pay from the calendar:** save a bill's payment site once and a Pay button opens it in a
-  new tab from any day. Only ordinary web addresses are accepted, and never with a login.
+- **Pay links:** save a bill's payment site once and the Pay links panel beside the calendar
+  lists them all alphabetically, one click each. Only ordinary web addresses are accepted,
+  and never with a login.
 - **Paid history doesn't change:** a new amount or schedule applies to unpaid dates only.
   Dates already paid or processing keep their amount and day, so past weeks and the
   projections stay right.

@@ -311,10 +311,6 @@ button {
   cursor: pointer;
 }
 
-a.button {
-  text-decoration: none;
-}
-
 .button:hover:not(:disabled) {
   background: var(--surface-muted);
 }

@@ -376,7 +376,6 @@ def _to_read(bill: Bill, scheduled: date, stored: BillOccurrence | None, today: 
         usual_amount=usual,
         status=status,
         repeats=bill.frequency is not Frequency.ONCE,
-        payment_url=bill.payment_url,
         amount_overridden=override is not None,
         autopay=bill.autopay,
         savings_goal_id=bill.savings_goal_id,

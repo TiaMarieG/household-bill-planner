@@ -6,6 +6,7 @@ import CalendarPaychecks from "../components/calendar/CalendarPaychecks.jsx";
 import CalendarWeeksAhead from "../components/calendar/CalendarWeeksAhead.jsx";
 import DayCell from "../components/calendar/DayCell.jsx";
 import DayPanel from "../components/calendar/DayPanel.jsx";
+import PayLinks from "../components/calendar/PayLinks.jsx";
 import {
   WEEKDAYS,
   gridRange,
@@ -53,6 +54,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const PANELS = [
   { id: "weeks", label: "Weeks ahead", storageKey: "calendar.weeksAhead", shownByDefault: true },
+  { id: "paylinks", label: "Pay links", storageKey: "calendar.payLinks", shownByDefault: false },
   { id: "paychecks", label: "Paychecks", storageKey: "calendar.paychecks", shownByDefault: false },
   { id: "bills", label: "Bills", storageKey: "calendar.bills", shownByDefault: false },
 ];
@@ -363,6 +365,11 @@ export default function CalendarPage() {
                   savePreference(WEEKS_SHOWN_KEY, String(weeks));
                 }}
               />
+            </div>
+          )}
+          {shown.paylinks && (
+            <div id={`${panelIdPrefix}-paylinks`}>
+              <PayLinks />
             </div>
           )}
           {shown.paychecks && (

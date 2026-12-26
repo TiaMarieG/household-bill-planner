@@ -254,10 +254,9 @@ def test_archived_bill_has_no_next_due_date(client):
     assert archived["next_due_date"] is None
 
 
-def test_payment_link_is_saved_shown_on_due_dates_and_can_be_removed(client):
+def test_payment_link_is_saved_and_can_be_removed(client):
     bill = create(client, RENT | {"payment_url": " https://example.com/pay?id=1 "})
     assert bill["payment_url"] == "https://example.com/pay?id=1"
-    assert occurrences(client)[0]["payment_url"] == "https://example.com/pay?id=1"
 
     removed = client.patch(f"/api/bills/{bill['id']}", json={"payment_url": None})
 

@@ -22,7 +22,6 @@ const occurrence = (
   amount_overridden,
   autopay,
   repeats: true,
-  payment_url: null,
 });
 
 function novemberBills() {
@@ -501,23 +500,30 @@ describe("day panel", () => {
 
 describe("payment links", () => {
   const SITE = "https://example.com/pay";
-  const linked = (...args) => ({ ...occurrence(...args), payment_url: SITE });
+  it("lists every saved link alphabetically in the Pay links panel", async () => {
+    const saved = (id, name, payment_url) => ({ id, name, payment_url, is_active: true });
+    setup({
+      routes: {
+        "GET /bills": {
+          body: [saved(1, "Rent", `${SITE}/rent`), saved(2, "electric", `${SITE}/electric`), saved(3, "Gym", null)],
+        },
+      },
+    });
 
-  it("shows Pay on an unpaid bill, and only a plain link once it's paid or on autopay", async () => {
-    const bills = [
-      linked(1, "Rent", "2026-11-12", "1450.00"),
-      linked(2, "Car payment", "2026-11-12", "389.12", "paid_cleared"),
-      linked(3, "Internet", "2026-11-12", "79.99", "unpaid", false, true),
-      occurrence(7, "Electric", "2026-11-12", "96.40"),
-    ];
-    setup({ bills, path: "/?month=2026-11&day=2026-11-12" });
+    await userEvent.click(await screen.findByRole("button", { name: "Pay links" }));
 
-    const pay = await screen.findByRole("link", { name: /^Pay Rent/ });
-    expect(pay).toHaveAttribute("href", SITE);
-    expect(pay).toHaveAttribute("target", "_blank");
-    expect(pay).toHaveAttribute("rel", "noopener noreferrer");
-    expect(screen.getAllByRole("link", { name: /^Open the site for/ })).toHaveLength(2);
-    expect(screen.queryByRole("link", { name: /Electric/ })).not.toBeInTheDocument();
+    const panel = screen.getByRole("region", { name: "Pay links" });
+    const links = await within(panel).findAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([`${SITE}/electric`, `${SITE}/rent`]);
+    expect(links[0]).toHaveAccessibleName(/^electric.*opens in a new tab/);
+    expect(links[0]).toHaveAttribute("target", "_blank");
+    expect(links[0]).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("says how to add a link when there are none", async () => {
+    setup({ path: "/?month=2026-11&open=paylinks", routes: { "GET /bills": { body: [] } } });
+
+    expect(await screen.findByText(/No links yet. Edit a bill and fill in its payment site/)).toBeInTheDocument();
   });
 });
 

@@ -168,7 +168,7 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
       <Field
         id={id("payment-url")}
         label="Payment site (optional)"
-        hint="Adds a Pay button that opens it. Use the site's sign-in or payment page, and never include a password."
+        hint="Listed in the Pay links panel. Use the site's sign-in or payment page, and never include a password."
         error={errors.payment_url}
       >
         {(props) => (
