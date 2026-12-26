@@ -306,6 +306,79 @@ describe("day panel", () => {
     expect(await within(panel).findByRole("alert")).toHaveTextContent("Couldn't save: Database down");
   });
 
+  const RENT_BILL = {
+    id: 1,
+    name: "Rent",
+    amount: "1450.00",
+    frequency: "months",
+    interval_count: 1,
+    anchor_date: "2026-01-01",
+    until_date: null,
+    autopay: false,
+    is_active: true,
+    savings_goal_id: null,
+  };
+
+  async function openRentEditor(routes = {}) {
+    const result = setup({ routes: { "GET /bills/1": { body: RENT_BILL }, ...routes } });
+    const panel = await openFirst();
+    await userEvent.click(within(panel).getByRole("button", { name: "Edit Rent" }));
+    const editor = screen.getByRole("dialog", { name: "Edit Rent" });
+    const amount = await within(editor).findByLabelText("Amount");
+    return { ...result, editor, amount };
+  }
+
+  it("edits a bill right from the day and refreshes the calendar", async () => {
+    const { calls, state, editor, amount } = await openRentEditor({
+      "PATCH /bills/1": ({ body }) => {
+        state.bills = state.bills.map((bill) => (bill.bill_id === 1 ? { ...bill, amount: "1500.00" } : bill));
+        return { body: { ...RENT_BILL, ...body } };
+      },
+    });
+    expect(editor).toHaveTextContent("Changes apply to every due date of this bill, not only this day.");
+
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "1500");
+    await userEvent.click(within(editor).getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit Rent" })).not.toBeInTheDocument());
+    expect(calls.find((call) => call.method === "PATCH")).toMatchObject({ path: "/bills/1", body: { amount: "1500" } });
+    expect(
+      await within(screen.getByRole("dialog", { name: "Sunday, November 1" })).findByText("$1,500.00")
+    ).toBeInTheDocument();
+  });
+
+  it("closes only the editor with Escape, leaving the day open", async () => {
+    await openRentEditor();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog", { name: "Edit Rent" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Sunday, November 1" })).toBeInTheDocument();
+  });
+
+  it("keeps the editor open and says why when saving fails", async () => {
+    const { editor, amount } = await openRentEditor({
+      "PATCH /bills/1": { status: 500, body: { detail: "Database down" } },
+    });
+
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "1500");
+    await userEvent.click(within(editor).getByRole("button", { name: "Save changes" }));
+
+    expect(await within(editor).findByRole("alert")).toHaveTextContent("Couldn't save: Database down");
+  });
+
+  it("says so when the bill can't be loaded for editing", async () => {
+    setup({ routes: { "GET /bills/1": { status: 500, body: { detail: "Database down" } } } });
+    const panel = await openFirst();
+
+    await userEvent.click(within(panel).getByRole("button", { name: "Edit Rent" }));
+
+    const editor = screen.getByRole("dialog", { name: "Edit Rent" });
+    expect(await within(editor).findByRole("alert")).toHaveTextContent("Couldn't load the bill: Database down");
+  });
+
   it("closes with Escape and returns focus to the day", async () => {
     setup();
     await openFirst();

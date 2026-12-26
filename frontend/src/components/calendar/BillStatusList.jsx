@@ -6,8 +6,8 @@ import StatusControl from "./StatusControl.jsx";
 import StatusIcon from "./StatusIcon.jsx";
 import "./BillStatusList.css";
 
-/** Bills with their amount, state badge and a status control each; optionally shows each bill's due date. */
-export default function BillStatusList({ bills, today, showDueDate = false }) {
+/** Bills with their amount, state badge, Edit button and a status control each; optionally shows each bill's due date. */
+export default function BillStatusList({ bills, today, onEdit, showDueDate = false }) {
   const setStatus = useSetBillStatus();
 
   return (
@@ -39,6 +39,14 @@ export default function BillStatusList({ bills, today, showDueDate = false }) {
                 </span>
                 {showDueDate && <span className="panel-bill-due">Due {formatDate(bill.due_date)}</span>}
                 {bill.amount_overridden && <span className="muted small">One-off amount</span>}
+                <button
+                  type="button"
+                  className="button button-small"
+                  onClick={() => onEdit(bill)}
+                  aria-label={`Edit ${bill.name}`}
+                >
+                  Edit
+                </button>
               </div>
               <StatusControl
                 occurrence={bill}

@@ -60,7 +60,7 @@ answers the question that matters on payday: **after this week's bills, what's l
   Paydays, an overdue count covering every month (with the total; one click jumps to the
   oldest overdue bill), the most urgent bills first on busy days, savings transfers in green,
   every bill due shown in its day (a busy day's row grows to fit), a panel listing a day's
-  bills when you click it, and a phone layout with one colored stripe per bill. The Weeks
+  bills when you click it (set each one's status or edit it right there), and a phone layout with one colored stripe per bill. The Weeks
   ahead panel beside it (toggled, remembered per browser, and moved below the calendar
   on narrower windows) shows whole dollars with exact amounts on hover; choosing a week
   highlights its days on the grid. When paydays are two weeks apart its rows are called

@@ -82,6 +82,19 @@ export function useBills(includeInactive) {
   });
 }
 
+/**
+ * One bill, for a form to start from: loaded fresh each time the form opens, then left alone so a background
+ * refresh can't replace what is being typed.
+ */
+export function useBill(id) {
+  return useQuery({
+    queryKey: ["bill", id],
+    queryFn: ({ signal }) => apiFetch(`/bills/${id}`, { signal }),
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
 /** Add a bill. */
 export function useCreateBill() {
   const queryClient = useQueryClient();

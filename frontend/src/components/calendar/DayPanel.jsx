@@ -1,11 +1,16 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatLongDate, formatMoney } from "../../lib/format.js";
 import { sumMoney } from "../../lib/money.js";
+import EditBillDialog from "../bills/EditBillDialog.jsx";
 import BillStatusList from "./BillStatusList.jsx";
 
-/** Side panel listing every bill due on one day, with its total and a status control for each bill. */
+/**
+ * Side panel listing every bill due on one day, with its total, and a status control and Edit button for each bill.
+ * Escape closes the panel, unless a pop-up window is open over it; then it closes only that window.
+ */
 export default function DayPanel({ iso, bills, paidPeople, today, onClose }) {
   const headingRef = useRef(null);
+  const [editing, setEditing] = useState(null);
   const headingId = `day-panel-${iso}`;
 
   useEffect(() => {
@@ -14,11 +19,11 @@ export default function DayPanel({ iso, bills, paidPeople, today, onClose }) {
 
   useEffect(() => {
     const onKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && editing === null) onClose();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, editing]);
 
   return (
     <aside className="day-panel" role="dialog" aria-labelledby={headingId}>
@@ -41,8 +46,12 @@ export default function DayPanel({ iso, bills, paidPeople, today, onClose }) {
             {bills.length} {bills.length === 1 ? "bill" : "bills"} ·{" "}
             <strong>{formatMoney(sumMoney(bills.map((bill) => bill.amount)))}</strong>
           </p>
-          <BillStatusList bills={bills} today={today} />
+          <BillStatusList bills={bills} today={today} onEdit={setEditing} />
         </>
+      )}
+
+      {editing && (
+        <EditBillDialog billId={editing.bill_id} name={editing.name} onClose={() => setEditing(null)} />
       )}
     </aside>
   );

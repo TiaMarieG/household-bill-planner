@@ -205,7 +205,7 @@ def seed(session: Session, today: date, reset: bool = False) -> dict[str, int]:
     """Fill the database with a fake two-person household whose dates are relative to today."""
     if has_data(session):
         if not reset:
-            raise SeedRefused("The database already has data. Rerun with --reset to replace it.")
+            raise SeedRefused("The database already has data. To delete it all and load the sample data, run: npm run seed -- --reset")
         for model in SEEDED_MODELS:
             session.execute(delete(model))
 
