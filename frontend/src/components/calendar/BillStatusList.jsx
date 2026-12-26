@@ -1,7 +1,8 @@
 import { useSetBillStatus } from "../../api/hooks.js";
-import { STATE_LABELS, occurrenceKey, occurrenceState } from "../../lib/calendar.js";
+import { STATE_LABELS, needsPaying, occurrenceKey, occurrenceState } from "../../lib/calendar.js";
 import { formatDate, formatMoney } from "../../lib/format.js";
 import AutopayMark from "../AutopayMark.jsx";
+import PayLink from "../PayLink.jsx";
 import StatusControl from "./StatusControl.jsx";
 import StatusIcon from "./StatusIcon.jsx";
 import "./BillStatusList.css";
@@ -14,7 +15,7 @@ function describeAdjustment(bill) {
   return notes.join(" · ");
 }
 
-/** Bills with their amount, state badge, Edit button and a status control each; optionally shows each bill's due date. */
+/** Bills with their amount, state badge, payment link, Edit button and a status control each; optionally shows each bill's due date. */
 export default function BillStatusList({ bills, today, onEdit, showDueDate = false }) {
   const setStatus = useSetBillStatus();
 
@@ -45,15 +46,18 @@ export default function BillStatusList({ bills, today, onEdit, showDueDate = fal
                 <span className={`state-badge state-${state}`}>
                   <StatusIcon state={state} /> {STATE_LABELS[state]}
                 </span>
-                {showDueDate && <span className="panel-bill-due">Due {formatDate(bill.due_date)}</span>}
-                <button
-                  type="button"
-                  className="button button-small"
-                  onClick={() => onEdit(bill)}
-                  aria-label={`Edit ${bill.name}`}
-                >
-                  Edit
-                </button>
+                {showDueDate && <span className="panel-bill-due">{formatDate(bill.due_date)}</span>}
+                <span className="row-actions">
+                  {bill.payment_url && <PayLink url={bill.payment_url} name={bill.name} toPay={needsPaying(bill)} />}
+                  <button
+                    type="button"
+                    className="button button-small"
+                    onClick={() => onEdit(bill)}
+                    aria-label={`Edit ${bill.name}`}
+                  >
+                    Edit
+                  </button>
+                </span>
               </div>
               {adjustment && <p className="muted small panel-bill-note">{adjustment}</p>}
               <StatusControl

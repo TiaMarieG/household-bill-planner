@@ -70,6 +70,23 @@ export function describeSchedule(bill) {
   return bill.until_date ? `${text} until ${shortDate(bill.until_date)}` : text;
 }
 
+/** Typed web address ready to save: trimmed, with https:// added when it was left off. */
+function normalizeUrl(text) {
+  const url = text.trim();
+  return url === "" || /^[a-z][a-z\d+.-]*:/i.test(url) ? url : `https://${url}`;
+}
+
+/** What is wrong with a payment site address, mirroring the API's rules, or null when it is fine or blank. */
+function urlProblem(text) {
+  const url = normalizeUrl(text);
+  if (url === "") return null;
+  let parsed = null;
+  if (URL.canParse(url) && !/\s/.test(url)) parsed = new URL(url);
+  if (!parsed || !["http:", "https:"].includes(parsed.protocol)) return "Enter a web address, like https://example.com.";
+  if (parsed.username || parsed.password) return "Leave out the username and password.";
+  return url.length > 500 ? "Use a shorter address, such as the site's sign-in page." : null;
+}
+
 /** Empty form for a new bill. */
 export function emptyForm() {
   return {
@@ -80,6 +97,7 @@ export function emptyForm() {
     anchor_date: "",
     until_date: "",
     autopay: false,
+    payment_url: "",
   };
 }
 
@@ -93,6 +111,7 @@ export function formFromBill(bill) {
     anchor_date: bill.anchor_date,
     until_date: bill.until_date ?? "",
     autopay: Boolean(bill.autopay),
+    payment_url: bill.payment_url ?? "",
   };
 }
 
@@ -118,6 +137,9 @@ export function validateBill(form) {
   if (form.frequency !== "once" && form.until_date && form.anchor_date && form.until_date < form.anchor_date) {
     errors.until_date = "The last due date can't be before the first.";
   }
+
+  const site = urlProblem(form.payment_url);
+  if (site) errors.payment_url = site;
   return errors;
 }
 
@@ -132,6 +154,7 @@ export function toPayload(form) {
     anchor_date: form.anchor_date,
     until_date: once || !form.until_date ? null : form.until_date,
     autopay: form.autopay,
+    payment_url: normalizeUrl(form.payment_url) || null,
   };
 }
 

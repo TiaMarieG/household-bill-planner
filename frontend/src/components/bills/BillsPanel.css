@@ -53,6 +53,7 @@
 }
 
 .bill-row .row-actions {
+  flex-wrap: wrap;
   justify-content: flex-start;
 }
 

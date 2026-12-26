@@ -5,6 +5,7 @@ import { formatDate, formatMoney } from "../../lib/format.js";
 import AutopayMark from "../AutopayMark.jsx";
 import ConfirmDialog from "../ConfirmDialog.jsx";
 import Modal from "../Modal.jsx";
+import PayLink from "../PayLink.jsx";
 import BillForm from "./BillForm.jsx";
 import "./BillsPanel.css";
 
@@ -108,6 +109,7 @@ export default function BillsPanel() {
                   {next && <> · {next}</>}
                 </p>
                 <div className="row-actions">
+                  {bill.payment_url && <PayLink url={bill.payment_url} name={bill.name} />}
                   <button
                     type="button"
                     className="button button-small"

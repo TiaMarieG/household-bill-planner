@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { useEarners, useOccurrences, useOverdue, useSetBillStatus, useSummary } from "../api/hooks.js";
 import BillsPanel from "../components/bills/BillsPanel.jsx";
 import CalendarPaychecks from "../components/calendar/CalendarPaychecks.jsx";
+import CalendarToPay from "../components/calendar/CalendarToPay.jsx";
 import CalendarWeeksAhead from "../components/calendar/CalendarWeeksAhead.jsx";
 import DayCell from "../components/calendar/DayCell.jsx";
 import DayPanel from "../components/calendar/DayPanel.jsx";
@@ -53,6 +54,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const PANELS = [
   { id: "weeks", label: "Weeks ahead", storageKey: "calendar.weeksAhead", shownByDefault: true },
+  { id: "topay", label: "To pay", storageKey: "calendar.toPay", shownByDefault: false },
   { id: "paychecks", label: "Paychecks", storageKey: "calendar.paychecks", shownByDefault: false },
   { id: "bills", label: "Bills", storageKey: "calendar.bills", shownByDefault: false },
 ];
@@ -363,6 +365,11 @@ export default function CalendarPage() {
                   savePreference(WEEKS_SHOWN_KEY, String(weeks));
                 }}
               />
+            </div>
+          )}
+          {shown.topay && (
+            <div id={`${panelIdPrefix}-topay`}>
+              <CalendarToPay today={today} />
             </div>
           )}
           {shown.paychecks && (

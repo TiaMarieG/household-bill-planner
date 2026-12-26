@@ -134,7 +134,7 @@ def update_bill(session: Session, bill_id: int, data: BillUpdate, today: date) -
     if bill.savings_goal is not None and any(getattr(bill, field) != changes[field] for field in SCHEDULE_FIELDS & changes.keys()):
         raise InvalidBillChange("A savings transfer follows your payday, so its schedule can't be changed")
     for field, value in changes.items():
-        if value is None and field != "until_date":
+        if value is None and field not in ("until_date", "payment_url"):
             raise InvalidBillChange(f"{field} cannot be null")
     try:
         change_bill(bill, changes, today)
@@ -376,6 +376,7 @@ def _to_read(bill: Bill, scheduled: date, stored: BillOccurrence | None, today: 
         usual_amount=usual,
         status=status,
         repeats=bill.frequency is not Frequency.ONCE,
+        payment_url=bill.payment_url,
         amount_overridden=override is not None,
         autopay=bill.autopay,
         savings_goal_id=bill.savings_goal_id,

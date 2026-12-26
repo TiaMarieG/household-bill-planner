@@ -165,6 +165,25 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
         </p>
       </div>
 
+      <Field
+        id={id("payment-url")}
+        label="Payment site (optional)"
+        hint="Adds a Pay button that opens it. Use the site's sign-in or payment page, and never include a password."
+        error={errors.payment_url}
+      >
+        {(props) => (
+          <input
+            {...props}
+            type="text"
+            inputMode="url"
+            value={form.payment_url}
+            onChange={update("payment_url")}
+            placeholder="https://"
+            autoComplete="off"
+          />
+        )}
+      </Field>
+
       {scheduleWarning && (
         <p className="form-warning" role="status">
           Dates already paid or processing stay where they are. One-off changes to unpaid dates that are no longer

@@ -44,6 +44,12 @@ SEEDED_MODELS = (
     BalanceSnapshot,
     HouseholdSettings,
 )
+PAYMENT_SITES = {
+    "Rent": "https://example.com/rent",
+    "Electric": "https://example.com/electric",
+    "Credit card minimum": "https://example.com/credit-card",
+    "Student loan": "https://example.com/student-loan",
+}
 FRIDAY = 4
 HISTORY_MONTHS = 3
 
@@ -232,6 +238,8 @@ def seed(session: Session, today: date, reset: bool = False) -> dict[str, int]:
     ]
     session.add_all(people)
     bills = _bills(today.replace(day=1))
+    for bill in bills:
+        bill.payment_url = PAYMENT_SITES.get(bill.name)
     session.add_all(bills)
     session.flush()
     settings.follows_earner_id = people[0].id

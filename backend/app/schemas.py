@@ -1,8 +1,9 @@
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.domain.budget import BillStatus
 from app.domain.debt import DebtKind, PayoffOrder
@@ -11,6 +12,23 @@ from app.domain.recurrence import Frequency
 
 Money = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
 BillName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+def _check_payment_url(url: str) -> str:
+    """Accept only ordinary web addresses: other kinds can run code when clicked, and none may carry a login."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        host = None
+    if not host or parts.scheme not in ("http", "https") or any(char.isspace() for char in url):
+        raise ValueError("payment_url must be a web address starting with https:// or http://")
+    if "@" in parts.netloc:
+        raise ValueError("payment_url cannot include a username or password")
+    return url
+
+
+PaymentUrl = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500), AfterValidator(_check_payment_url)]
 
 
 class BillCreate(BaseModel):
@@ -23,6 +41,7 @@ class BillCreate(BaseModel):
     anchor_date: date
     until_date: date | None = None
     autopay: bool = False
+    payment_url: PaymentUrl | None = None
 
     @model_validator(mode="after")
     def _until_not_before_anchor(self) -> "BillCreate":
@@ -43,6 +62,7 @@ class BillUpdate(BaseModel):
     until_date: date | None = None
     is_active: bool | None = None
     autopay: bool | None = None
+    payment_url: PaymentUrl | None = None
 
 
 class BillRead(BaseModel):
@@ -59,6 +79,7 @@ class BillRead(BaseModel):
     until_date: date | None
     is_active: bool
     autopay: bool
+    payment_url: str | None
     savings_goal_id: int | None = None
     next_due_date: date | None = None
 
@@ -79,6 +100,7 @@ class OccurrenceRead(BaseModel):
     status: BillStatus
     amount_overridden: bool
     repeats: bool
+    payment_url: str | None
     autopay: bool
     savings_goal_id: int | None = None
 

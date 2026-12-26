@@ -106,6 +106,7 @@ describe("adding a bill", () => {
     await userEvent.type(within(dialog).getByLabelText("Name"), "  Internet ");
     await userEvent.type(within(dialog).getByLabelText("Amount"), "79.99");
     setDate("First due date", "2026-11-15");
+    await userEvent.type(within(dialog).getByLabelText("Payment site (optional)"), "example.com/internet");
     await userEvent.click(within(dialog).getByRole("button", { name: "Add bill" }));
 
     expect(writes()).toEqual([
@@ -119,6 +120,7 @@ describe("adding a bill", () => {
           anchor_date: "2026-11-15",
           until_date: null,
           autopay: false,
+          payment_url: "https://example.com/internet",
         },
       }),
     ]);

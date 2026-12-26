@@ -69,6 +69,23 @@ describe("validateBill", () => {
     expect(validateBill(valid)).toEqual({});
   });
 
+  it.each(["", "example.com", "http://example.com/pay?id=1", " https://example.com "])(
+    "accepts %j as a payment site",
+    (payment_url) => {
+      expect(validateBill({ ...valid, payment_url })).toEqual({});
+    }
+  );
+
+  it.each([
+    "javascript:alert(1)",
+    "mailto:pay@example.com",
+    "two words",
+    "https://user:secret@example.com",
+    `https://example.com/${"a".repeat(500)}`,
+  ])("rejects %j as a payment site", (payment_url) => {
+    expect(validateBill({ ...valid, payment_url })).toHaveProperty("payment_url");
+  });
+
   it.each([
     [{ name: "   " }, "name"],
     [{ name: "x".repeat(101) }, "name"],
@@ -110,6 +127,8 @@ describe("toPayload", () => {
       interval_count: "1",
       anchor_date: "2026-11-01",
       until_date: "",
+      autopay: false,
+      payment_url: " example.com/pay ",
     };
 
     expect(toPayload(form)).toEqual({
@@ -119,6 +138,8 @@ describe("toPayload", () => {
       interval_count: 1,
       anchor_date: "2026-11-01",
       until_date: null,
+      autopay: false,
+      payment_url: "https://example.com/pay",
     });
   });
 

@@ -252,3 +252,31 @@ def test_archived_bill_has_no_next_due_date(client):
     archived = client.patch(f"/api/bills/{bill['id']}", json={"is_active": False}).json()
 
     assert archived["next_due_date"] is None
+
+
+def test_payment_link_is_saved_shown_on_due_dates_and_can_be_removed(client):
+    bill = create(client, RENT | {"payment_url": " https://example.com/pay?id=1 "})
+    assert bill["payment_url"] == "https://example.com/pay?id=1"
+    assert occurrences(client)[0]["payment_url"] == "https://example.com/pay?id=1"
+
+    removed = client.patch(f"/api/bills/{bill['id']}", json={"payment_url": None})
+
+    assert removed.json()["payment_url"] is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "javascript:alert(1)",
+        "data:text/html,hi",
+        "file:///etc/passwd",
+        "example.com/pay",
+        "https://",
+        "https://user:secret@example.com",
+        "https://exa mple.com",
+        "https://[bad",
+        "https://example.com/" + "a" * 500,
+    ],
+)
+def test_payment_link_must_be_an_ordinary_web_address_without_a_login(client, url):
+    assert client.post("/api/bills", json=RENT | {"payment_url": url}).status_code == 422

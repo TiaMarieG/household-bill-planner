@@ -95,6 +95,11 @@ export function occurrenceKey(occurrence) {
   return `${occurrence.bill_id}-${occurrence.scheduled_date}`;
 }
 
+/** Whether a due date is still waiting for someone to pay it by hand. */
+export function needsPaying(occurrence) {
+  return occurrence.status === "unpaid" && !occurrence.autopay;
+}
+
 /** billState for an occurrence from the API. */
 export function occurrenceState(bill, todayIso) {
   return billState(bill.status, bill.due_date, todayIso, bill.autopay);

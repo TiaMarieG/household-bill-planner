@@ -19,7 +19,7 @@ export default function DayPanel({ iso, bills, paidPeople, today, onClose }) {
 
   useEffect(() => {
     const onKeyDown = (event) => {
-      if (event.key === "Escape" && editing === null) onClose();
+      if (event.key === "Escape" && editing === null && !document.querySelector("dialog[open]")) onClose();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
