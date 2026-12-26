@@ -27,7 +27,6 @@ const debt = (id, name, overrides = {}) => ({
   monthly_payment: "50.00",
   in_repayment: true,
   payment_covers_interest: true,
-  payoff_on: "2029-01-01",
   interest_next_12_months: "200.00",
   next_fee_on: null,
   payment_to_clear_before_fee: null,
@@ -76,7 +75,6 @@ function overview({ extra = "0.00", debts = [VISA, STORE, CAR, STUDENT], paidOff
   const differs = extra !== "0.00";
   return {
     today: "2026-12-03",
-    extra_per_month: extra,
     debts,
     totals: {
       total_debt: "35812.53",

@@ -92,7 +92,7 @@ All under `/api/debts`, signed-in only.
 |---|---|---|
 | GET | `/overview?extra=` | Open debts with today's status, totals, both orders, paid-off debts |
 | POST | `/` | Add a debt with its latest statement balance |
-| GET, PATCH, DELETE | `/{id}` | Read, change (including paid off / closed), delete |
+| PATCH, DELETE | `/{id}` | Change (including paid off / closed), delete |
 | GET, POST | `/{id}/balances` | Statement history, add a statement |
 | DELETE | `/{id}/balances/{balance_id}` | Remove a mistake (not the last one) |
 | GET, POST | `/{id}/payments` | Extra payments, log one |
@@ -101,7 +101,7 @@ All under `/api/debts`, signed-in only.
 ## Suggested extra
 
 The weekly projection on the calendar already takes out bills and savings transfers, so its
-"Left after bills" for each coming week (13 weeks ahead) is the projected bank balance.
+"Left" for each coming week (13 weeks ahead) is the projected bank balance.
 From that, with $500 always left in the bank:
 
 - **One-time:** the lowest projected balance minus $500, offered as a payment to the first

@@ -196,7 +196,6 @@ def _status(debt: Debt, bill_paid: Decimal, today: date) -> DebtStatus:
 
     payment = monthly_amount(debt.bill, today)
     terms = debt.terms(current, payment or ZERO)
-    projection = simulate([terms], [debt.id], today)
     covers_interest = payment is not None and payment > (current * monthly_rate(debt.apr)).quantize(CENT)
 
     next_fee = next_fee_date(debt.annual_fee_month, today) if debt.annual_fee_month else None
@@ -217,7 +216,6 @@ def _status(debt: Debt, bill_paid: Decimal, today: date) -> DebtStatus:
         monthly_payment=payment,
         in_repayment=terms.in_repayment(today),
         payment_covers_interest=covers_interest or current == 0,
-        payoff_on=projection.paid_off_on[debt.id],
         interest_next_12_months=interest_over(terms, today, 12),
         next_fee_on=next_fee,
         payment_to_clear_before_fee=clear_before_fee,
@@ -276,7 +274,6 @@ def build_overview(session: Session, today: date, extra: Decimal = ZERO) -> Debt
     fee_cards = [debt for debt in debts if debt.annual_fee and debt.closed_on is None]
     return DebtOverviewRead(
         today=today,
-        extra_per_month=extra,
         debts=statuses,
         totals=DebtTotalsRead(
             total_debt=sum((s.current_balance for s in statuses), ZERO),

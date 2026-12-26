@@ -83,18 +83,6 @@ def delete_earner(session: Session, earner_id: int) -> None:
     session.commit()
 
 
-def list_hours(session: Session, earner_id: int, start: date, end: date) -> list[WorkWeek]:
-    """Recorded hours for one person with week starts within start..end."""
-    get_earner(session, earner_id)
-    return list(
-        session.scalars(
-            select(WorkWeek)
-            .where(WorkWeek.earner_id == earner_id, WorkWeek.week_start.between(start, end))
-            .order_by(WorkWeek.week_start)
-        )
-    )
-
-
 def set_hours(session: Session, earner_id: int, week_start: date, hours: Decimal) -> WorkWeek:
     """Record the hours one person worked in the workweek starting on week_start."""
     earner = get_earner(session, earner_id)

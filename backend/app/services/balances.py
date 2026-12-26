@@ -58,17 +58,6 @@ def latest_balance(session: Session) -> BalanceSnapshot:
     return snapshot
 
 
-def list_balances(session: Session, limit: int) -> list[BalanceSnapshot]:
-    """Most recent readings first."""
-    return list(
-        session.scalars(
-            select(BalanceSnapshot)
-            .order_by(BalanceSnapshot.as_of_date.desc(), BalanceSnapshot.id.desc())
-            .limit(limit)
-        )
-    )
-
-
 def confirm_balance(session: Session, balance_id: int) -> BalanceSnapshot:
     """Record that this balance already includes every bill marked paid since it was entered."""
     snapshot = session.get(BalanceSnapshot, balance_id)
@@ -78,12 +67,3 @@ def confirm_balance(session: Session, balance_id: int) -> BalanceSnapshot:
     session.commit()
     session.refresh(snapshot)
     return snapshot
-
-
-def delete_balance(session: Session, balance_id: int) -> None:
-    """Remove a mistaken reading; the previous one becomes current again."""
-    snapshot = session.get(BalanceSnapshot, balance_id)
-    if snapshot is None:
-        raise BalanceNotFound(balance_id)
-    session.delete(snapshot)
-    session.commit()

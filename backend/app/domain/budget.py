@@ -20,7 +20,6 @@ class BillStatus(str, Enum):
 class BillDue:
     """A single due date of a bill, with its own payment status."""
 
-    name: str
     due_date: date
     amount: Decimal
     status: BillStatus = BillStatus.UNPAID
@@ -30,7 +29,6 @@ class BillDue:
 class IncomeDue:
     """An expected paycheck; deposited means it is already in the entered bank balance."""
 
-    earner_name: str
     payday: date
     amount: Decimal
     deposited: bool = False
@@ -59,7 +57,6 @@ class WindowSummary:
     pending_withdrawal: Decimal
     overdue: Decimal
     remaining: Decimal
-    bills: tuple[BillDue, ...]
 
 
 def budget_window_containing(schedule: PaySchedule, day: date) -> BudgetWindow:
@@ -84,9 +81,6 @@ def summarize_window(
         and bill.due_date <= window.end
         and (include_overdue or bill.due_date >= window.start)
     ]
-    in_window = tuple(
-        sorted((bill for bill in bills if window.contains(bill.due_date)), key=lambda b: b.due_date)
-    )
 
     incoming = sum(
         (i.amount for i in incomes if window.contains(i.payday) and not i.deposited), ZERO
@@ -103,7 +97,6 @@ def summarize_window(
         pending_withdrawal=pending,
         overdue=overdue,
         remaining=starting_balance + incoming - unpaid - pending,
-        bills=in_window,
     )
 
 

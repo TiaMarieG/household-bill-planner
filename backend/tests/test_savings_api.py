@@ -169,16 +169,14 @@ def test_totals_across_goals(household):
     assert (result["total_saved"], result["per_payday"], result["per_month"]) == ("1320.00", "150.00", "650.00")
 
 
-def test_transfers_come_out_of_the_weekly_budget_and_are_shown_apart(household):
+def test_transfers_come_out_of_the_weekly_budget(household):
     household.post("/api/balances", json={"amount": "1000.00", "as_of_date": "2026-11-30"})
-    goal = created(add_goal(household))
+    created(add_goal(household))
     household.post("/api/bills", json={"name": "Water", "amount": "40.00", "frequency": "once", "anchor_date": "2026-12-05"})
 
     window = household.get("/api/summary", params={"windows": 2}).json()["windows"][1]
 
-    assert (window["unpaid"], window["savings"], window["remaining"]) == ("140.00", "100.00", "860.00")
-    transfer = next(item for item in window["bills"] if item["bill_id"] == goal["bill_id"])
-    assert transfer["savings_goal_id"] == goal["id"]
+    assert (window["unpaid"], window["remaining"]) == ("140.00", "860.00")
 
 
 def test_a_savings_transfer_bill_cannot_pay_a_debt(household):

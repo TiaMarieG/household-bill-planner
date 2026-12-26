@@ -7,10 +7,6 @@ def record(client, amount, as_of) -> dict:
     return response.json()
 
 
-def test_latest_is_404_before_any_balance(client):
-    assert client.get("/api/balances/latest").status_code == 404
-
-
 def test_record_balance_returns_stored_values(client):
     stored = record(client, "1234.5", "2026-11-10")
 
@@ -36,29 +32,10 @@ def test_rejects_more_than_two_decimal_places(client):
     assert response.status_code == 422
 
 
-def test_history_is_newest_first_and_limited(client):
-    for day in ["2026-11-08", "2026-11-10", "2026-11-09"]:
-        record(client, "1", day)
-
-    history = client.get("/api/balances", params={"limit": 2}).json()
-
-    assert [b["as_of_date"] for b in history] == ["2026-11-10", "2026-11-09"]
-
-
-def test_newest_entry_wins_for_same_date(client):
+def test_the_latest_date_is_current_and_the_newest_entry_wins_for_the_same_date(client):
+    client.put("/api/settings", json={"budget_anchor_payday": "2026-11-06", "budget_weeks_per_period": 1})
     record(client, "100.00", "2026-11-10")
     record(client, "150.00", "2026-11-10")
+    record(client, "900.00", "2026-11-09")
 
-    assert client.get("/api/balances/latest").json()["amount"] == "150.00"
-
-
-def test_deleting_a_mistake_restores_previous_balance(client):
-    record(client, "100.00", "2026-11-09")
-    mistake = record(client, "10000.00", "2026-11-10")
-
-    assert client.delete(f"/api/balances/{mistake['id']}").status_code == 204
-    assert client.get("/api/balances/latest").json()["amount"] == "100.00"
-
-
-def test_delete_missing_balance_returns_404(client):
-    assert client.delete("/api/balances/999999").status_code == 404
+    assert client.get("/api/summary").json()["balance"]["amount"] == "150.00"

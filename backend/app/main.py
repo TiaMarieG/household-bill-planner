@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request, status
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
@@ -11,16 +10,8 @@ from app.security import require_user
 
 
 def create_app() -> FastAPI:
-    """Build the FastAPI application with middleware and routes attached."""
-    settings = get_settings()
+    """Build the FastAPI application with its error handlers and routes attached."""
     app = FastAPI(title="Household Bill Planner", version="0.1.0")
-
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origin_list,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
 
     @app.get("/api/health")
     def health(current: Annotated[Settings, Depends(get_settings)]) -> dict[str, str | bool]:

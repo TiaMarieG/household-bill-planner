@@ -115,7 +115,7 @@ answers the question that matters on payday: **after this week's bills, what's l
 
 - **Savings goals:** an emergency fund, a vacation, anything, each with an amount moved
   from checking every payday. That transfer appears on the calendar as a green bar on each
-  payday and in each week's equation as "− Savings", so it comes out of what's left like a
+  payday and is included in each week's Bills, so it comes out of what's left like any other
   bill. Marking it moved adds it to the goal; each goal shows its balance, progress to an
   optional target, the month it gets there, and what each payday would need to be to hit
   a target date. Transfers always land on the day the weeks start on, so their schedule

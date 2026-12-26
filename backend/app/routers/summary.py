@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.clock import get_today
@@ -22,32 +22,10 @@ def record_balance(
     return balances.record_balance(session, data, today)
 
 
-@router.get("/balances", response_model=list[BalanceRead])
-def list_balances(session: SessionDep, limit: Annotated[int, Query(ge=1, le=200)] = 20):
-    """Balance history, newest first."""
-    return balances.list_balances(session, limit)
-
-
-@router.get("/balances/latest", response_model=BalanceRead)
-def latest_balance(session: SessionDep):
-    """The current balance reading; 404 until one has been entered."""
-    try:
-        return balances.latest_balance(session)
-    except balances.NoBalanceRecorded:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No balance has been entered yet") from None
-
-
 @router.post("/balances/{balance_id}/confirm", response_model=BalanceRead)
 def confirm_balance(balance_id: int, session: SessionDep):
     """Say the balance already includes the bills marked paid since it was entered, so they stop being listed."""
     return balances.confirm_balance(session, balance_id)
-
-
-@router.delete("/balances/{balance_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_balance(balance_id: int, session: SessionDep):
-    """Delete a mistaken reading."""
-    balances.delete_balance(session, balance_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/summary", response_model=SummaryRead)

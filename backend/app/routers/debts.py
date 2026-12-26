@@ -45,12 +45,6 @@ def create_debt(data: DebtCreate, session: SessionDep, today: TodayDep):
     return service.create_debt(session, data, today)
 
 
-@router.get("/{debt_id}", response_model=DebtRead)
-def get_debt(debt_id: int, session: SessionDep):
-    """Fetch one debt as stored."""
-    return service.get_debt(session, debt_id)
-
-
 @router.patch("/{debt_id}", response_model=DebtRead)
 def update_debt(debt_id: int, data: DebtUpdate, session: SessionDep, today: TodayDep):
     """Change some fields of a debt, including marking it paid off or closed."""

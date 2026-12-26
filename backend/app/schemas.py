@@ -301,10 +301,8 @@ class WindowRead(BaseModel):
     unpaid: Decimal
     pending_withdrawal: Decimal
     overdue: Decimal
-    savings: Decimal = Decimal("0.00")
     remaining: Decimal
     paychecks: list[PaycheckRead]
-    bills: list[OccurrenceRead]
 
 
 class PaidSinceRead(BaseModel):
@@ -459,7 +457,6 @@ class DebtStatus(DebtRead):
     monthly_payment: Decimal | None
     in_repayment: bool
     payment_covers_interest: bool
-    payoff_on: date | None
     interest_next_12_months: Decimal
     next_fee_on: date | None
     payment_to_clear_before_fee: Decimal | None
@@ -492,7 +489,6 @@ class DebtOverviewRead(BaseModel):
     month), and debts already paid off."""
 
     today: date
-    extra_per_month: Decimal
     debts: list[DebtStatus]
     totals: DebtTotalsRead
     plans: list[PayoffPlanRead]

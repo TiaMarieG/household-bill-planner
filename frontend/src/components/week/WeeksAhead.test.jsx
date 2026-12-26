@@ -12,7 +12,6 @@ const row = (start, end) => ({
   overdue: "0.00",
   remaining: "3215.00",
   paychecks: [],
-  bills: [],
 });
 
 describe("WeeksAhead", () => {

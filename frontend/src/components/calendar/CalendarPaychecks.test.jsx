@@ -22,15 +22,6 @@ const paycheck = (earner_id, earner_name, payday, net, overrides = {}) => ({
   ...overrides,
 });
 
-const occurrence = (bill_id, name, due_date, amount, status = "unpaid") => ({
-  bill_id,
-  name,
-  due_date,
-  amount,
-  status,
-  amount_overridden: false,
-});
-
 function summary({ asOf = "2026-11-26", amount = "1840.27" } = {}) {
   return {
     balance: { id: 1, amount, as_of_date: asOf, includes_same_day_pay: null, recorded_at: "2026-11-26T18:00:00Z" },
@@ -45,11 +36,6 @@ function summary({ asOf = "2026-11-26", amount = "1840.27" } = {}) {
         overdue: "0.00",
         remaining: "1750.27",
         paychecks: [paycheck(1, "Alex", "2026-11-20", "772.68", { deposited: true })],
-        bills: [
-          occurrence(3, "Water & sewer", "2026-11-20", "128.75", "paid_cleared"),
-          occurrence(2, "Alex's prescription", "2026-11-25", "25.00", "paid_pending"),
-          occurrence(1, "Credit card minimum", "2026-11-22", "65.00"),
-        ],
       },
       {
         start: "2026-11-27",
@@ -70,7 +56,6 @@ function summary({ asOf = "2026-11-26", amount = "1840.27" } = {}) {
             weeks: [{ week_start: "2026-11-15", hours: "36.00", is_default: true }],
           }),
         ],
-        bills: [occurrence(4, "Rent", "2026-12-01", "1450.00")],
       },
       {
         start: "2026-12-04",
@@ -82,7 +67,6 @@ function summary({ asOf = "2026-11-26", amount = "1840.27" } = {}) {
         overdue: "0.00",
         remaining: "-50.00",
         paychecks: [],
-        bills: [occurrence(5, "Car insurance", "2026-12-05", "967.64")],
       },
     ],
   };
@@ -126,6 +110,16 @@ describe("paychecks panel", () => {
     expect(takeHomeFields()).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Paychecks" })).toHaveAttribute("aria-pressed", "true");
     expect(calls.find((call) => call.path === "/summary").query).toEqual({ windows: "13" });
+  });
+
+  it("shows each paycheck before withholding next to its take-home pay", async () => {
+    setup();
+    await waitFor(() => expect(takeHomeFields()).toHaveLength(2));
+
+    const [alex, sam] = within(paychecks()).getAllByRole("listitem");
+    expect(alex).toHaveTextContent("$838.08");
+    expect(alex).toHaveTextContent("$1,019.38 before withholding");
+    expect(sam).toHaveTextContent("$940.00 before withholding · estimate until hours are entered");
   });
 
   it("goes back to this week, whose paychecks are already in the balance and can't be edited", async () => {

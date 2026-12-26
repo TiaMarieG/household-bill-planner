@@ -62,7 +62,6 @@ def test_full_weekly_projection(client):
     assert [w["remaining"] for w in windows] == ["390.00", "150.00", "790.00"]
     assert [w["incoming"] for w in windows] == ["0.00", "760.00", "640.00"]
     assert windows[0]["overdue"] == "45.00"
-    assert [b["name"] for b in windows[0]["bills"]] == ["Internet", "Phone"]
 
 
 def test_paycheck_detail_shows_entered_and_default_hours(client):

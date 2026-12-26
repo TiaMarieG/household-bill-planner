@@ -17,7 +17,6 @@ class Settings(BaseSettings):
     app_env: str = "development"
     database_url: str
     test_database_url: str | None = None
-    cors_origins: str = "http://localhost:5173"
     household_timezone: str | None = None
     session_days: int = 30
     serverless: bool = False
@@ -57,11 +56,6 @@ class Settings(BaseSettings):
                 f"HOUSEHOLD_TIMEZONE {value!r} is not a known time zone; use a name like America/Los_Angeles"
             ) from error
         return value.strip()
-
-    @property
-    def cors_origin_list(self) -> list[str]:
-        """Split the comma-separated CORS_ORIGINS value into a list."""
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 class ConfigurationError(RuntimeError):

@@ -528,7 +528,6 @@ describe("weeks ahead beside the calendar", () => {
     overdue: "0.00",
     remaining,
     paychecks: [],
-    bills: [],
   });
 
   const WINDOWS = [

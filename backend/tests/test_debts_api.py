@@ -94,10 +94,10 @@ class TestRules:
 
         assert client.delete(f"/api/bills/{bill['id']}").status_code == 204
 
-        assert client.get(f"/api/debts/{debt['id']}").json()["bill_id"] is None
+        assert status_of(client, debt["id"])["bill_id"] is None
 
     def test_unknown_debts_are_404(self, client):
-        assert client.get("/api/debts/999").status_code == 404
+        assert client.patch("/api/debts/999", json={"name": "Visa"}).status_code == 404
         assert client.post("/api/debts/999/payments", json={"amount": "5.00", "paid_on": "2026-11-30"}).status_code == 404
 
 
@@ -191,12 +191,12 @@ class TestProjection:
 
         assert status_of(client, debt["id"])["monthly_payment"] == "130.00"
 
-    def test_without_a_bill_there_is_no_payment_and_no_payoff_date(self, client):
+    def test_without_a_bill_there_is_no_payment(self, client):
         debt = created(add_debt(client))
 
         item = status_of(client, debt["id"])
 
-        assert (item["monthly_payment"], item["payoff_on"], item["payment_covers_interest"]) == (None, None, False)
+        assert (item["monthly_payment"], item["payment_covers_interest"]) == (None, False)
 
     def test_a_payment_that_never_covers_interest_is_flagged(self, client):
         bill = add_bill(client, amount="20.00")
@@ -204,15 +204,15 @@ class TestProjection:
 
         item = status_of(client, debt["id"])
 
-        assert (item["payment_covers_interest"], item["payoff_on"]) == (False, None)
+        assert item["payment_covers_interest"] is False
 
-    def test_payoff_date_and_interest_for_the_next_year(self, client):
+    def test_interest_for_the_next_year(self, client):
         bill = add_bill(client, amount="1300.00")
         debt = created(add_debt(client, bill_id=bill["id"], apr="12.00", balance="1200.00"))
 
         item = status_of(client, debt["id"])
 
-        assert (item["payoff_on"], item["interest_next_12_months"]) == ("2026-12-01", "12.00")
+        assert item["interest_next_12_months"] == "12.00"
 
     def test_fee_cards_show_the_next_fee_and_what_it_takes_to_clear_first(self, client):
         debt = created(add_debt(client, apr="0", balance="900.00", annual_fee="95.00", annual_fee_month=3))
@@ -288,7 +288,6 @@ class TestOverview:
         response = client.get("/api/debts/overview", params={"extra": "200.00"})
         with_extra = {plan["order"]: plan for plan in response.json()["plans"]}
 
-        assert response.json()["extra_per_month"] == "200.00"
         assert with_extra["fees_then_balance"]["debt_free_on"] < without["fees_then_balance"]["debt_free_on"]
         assert Decimal(with_extra["fees_then_apr"]["total_interest"]) < Decimal(with_extra["fees_then_balance"]["total_interest"])
 
@@ -306,5 +305,4 @@ class TestOverview:
         debt = created(add_debt(client))
 
         assert client.delete(f"/api/debts/{debt['id']}").status_code == 204
-        assert client.get(f"/api/debts/{debt['id']}").status_code == 404
         assert Decimal(overview(client)["totals"]["total_debt"]) == 0

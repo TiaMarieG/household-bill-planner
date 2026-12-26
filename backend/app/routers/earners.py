@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from app.clock import get_today
@@ -38,12 +38,6 @@ def create_earner(data: EarnerCreate, session: SessionDep, today: TodayDep):
     return earner
 
 
-@router.get("/{earner_id}", response_model=EarnerRead)
-def get_earner(earner_id: int, session: SessionDep):
-    """Fetch one person."""
-    return service.get_earner(session, earner_id)
-
-
 @router.patch("/{earner_id}", response_model=EarnerRead)
 def update_earner(
     earner_id: int,
@@ -66,19 +60,6 @@ def delete_earner(earner_id: int, session: SessionDep):
     """Permanently delete a person and their recorded hours."""
     service.delete_earner(session, earner_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-@router.get("/{earner_id}/hours", response_model=list[WorkWeekRead])
-def list_hours(
-    earner_id: int,
-    session: SessionDep,
-    start: Annotated[date, Query()],
-    end: Annotated[date, Query()],
-):
-    """Recorded hours for weeks starting between start and end; missing weeks use default hours."""
-    if end < start:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "end cannot be before start")
-    return service.list_hours(session, earner_id, start, end)
 
 
 @router.put("/{earner_id}/hours/{week_start}", response_model=WorkWeekRead)
