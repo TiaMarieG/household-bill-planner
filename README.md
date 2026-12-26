@@ -31,7 +31,7 @@ feedback drives what gets built, changed and removed.
 | Frontend | React 19, Vite, TanStack Query, React Router               |
 | Backend  | Python, FastAPI, SQLAlchemy 2, Pydantic, Alembic           |
 | Database | PostgreSQL (Docker locally, Neon hosted)                   |
-| Testing  | pytest, Vitest, Testing Library                            |
+| Testing  | pytest, Vitest, Testing Library, Playwright, axe           |
 | Delivery | GitHub Actions, Vercel; ruff, ESLint, stylelint and knip   |
 
 ## Engineering highlights
@@ -47,6 +47,7 @@ feedback drives what gets built, changed and removed.
 
 - 950+ automated tests run on every push, with the backend tested against a real PostgreSQL
   database rather than a stand-in.
+- Playwright runs the whole app in Chromium, Firefox and WebKit.
 - Every run migrates the database down and back up, so migrations are tested in both
   directions.
 - One test fails if any private API route answers without a sign-in. Another fails if
@@ -61,8 +62,8 @@ feedback drives what gets built, changed and removed.
 
 **Accessibility**
 
-- Bill status is shown by icon and text as well as color, and every page passes an automated
-  WCAG AA scan (axe) in light and dark mode.
+- Bill status is shown by icon and text as well as color, and CI scans every page against
+  WCAG AA (axe) in light and dark mode.
 
 [Read the reasoning behind these decisions](docs/ENGINEERING.md)
 

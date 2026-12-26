@@ -314,7 +314,7 @@ describe("balances and payments", () => {
     const { writes } = setup();
     await screen.findByText("Car loan");
 
-    await userEvent.click(screen.getByRole("button", { name: "Log a payment for Car loan" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log payment for Car loan" }));
     const dialog = screen.getByRole("dialog", { name: "Log a payment for Car loan" });
     expect(dialog).toHaveTextContent("That bill's payments count on their own.");
     await userEvent.type(within(dialog).getByLabelText("Payment"), "500");
@@ -326,7 +326,7 @@ describe("balances and payments", () => {
   it("won't log a zero payment or a future date", async () => {
     const { writes } = setup();
     await screen.findByText("Car loan");
-    await userEvent.click(screen.getByRole("button", { name: "Log a payment for Car loan" }));
+    await userEvent.click(screen.getByRole("button", { name: "Log payment for Car loan" }));
     const dialog = screen.getByRole("dialog", { name: "Log a payment for Car loan" });
 
     await userEvent.type(within(dialog).getByLabelText("Payment"), "0");

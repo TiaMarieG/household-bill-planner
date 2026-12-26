@@ -28,7 +28,8 @@ background; stop it with `npm run db:stop`.
 | `npm run setup`   | Creates `.env` (random local DB password) if missing, creates `backend/.venv`, installs Python and npm packages (root and frontend, exactly as the lockfiles list them; stop `npm run dev` first), starts Postgres, creates the test database, applies migrations. Safe to rerun. |
 | `npm run dev`     | Starts Postgres, applies any new migrations, then runs the API and web app together. |
 | `npm test`        | Runs backend (pytest) and frontend (Vitest) tests and reports both.          |
-| `npm run lint`    | Runs ruff on the backend and ESLint, stylelint and knip on the frontend, and reports both. |
+| `npm run e2e`     | Runs the browser tests in Chromium, Firefox and WebKit against a database of their own (`bill_planner_e2e`), so your local data is untouched. The first run downloads the browsers. |
+| `npm run lint`    | Runs ruff on the backend, ESLint, stylelint and knip on the frontend, and a type check on the browser tests. |
 | `npm run seed`    | Fills an empty local database with fake sample data (dates relative to today). Add `-- --reset` to replace existing data. Refuses to run when `APP_ENV=production`. |
 | `npm run user`    | Manages sign-in accounts: `-- create EMAIL NAME`, `-- list`, `-- set-password EMAIL` (forgotten password; signs them out everywhere), `-- deactivate EMAIL`, `-- activate EMAIL`. |
 | `npm run db:stop` | Stops the Postgres container. Data is kept.                                  |
@@ -50,6 +51,17 @@ The container creates `bill_planner` for the app; `npm run setup` and `npm run d
 create `bill_planner_test` for tests if it is missing. If Postgres won't start,
 `docker compose logs db` shows why.
 
+### If the database connection hangs on Windows
+
+Sign-in, tests or migrations that stall for a minute or more, while `docker compose ps` says the
+database is healthy, usually mean `.env` connects to `localhost`. Windows can turn that into an
+IPv6 address that Docker's Postgres doesn't answer on, and the driver waits about two minutes
+before trying the next one. Use `127.0.0.1` in both database addresses. From Git Bash:
+
+```bash
+sed -i 's/@localhost:/@127.0.0.1:/' .env
+```
+
 ## Running one test suite
 
 Database tests run against `TEST_DATABASE_URL`. Locally, if the database isn't running,
@@ -59,6 +71,21 @@ they are skipped and the reason is printed.
 cd backend && .venv/Scripts/python -m pytest     # macOS/Linux: .venv/bin/python
 cd frontend && npm test
 ```
+
+## Browser tests
+
+`npm run e2e` builds the web app, starts it with its own API and database, and tests it the way a
+person uses it. It can run while `npm run dev` is running. Add Playwright options after `--`:
+
+```bash
+npm run e2e -- --project=firefox     # one browser
+npm run e2e -- crowded-day           # one file
+npm run e2e -- --ui                  # watch and step through tests
+npx playwright show-report e2e/playwright-report
+```
+
+When a test fails, the report has a screenshot and a trace: a recording of every step that you
+can click through. In CI, download it from the run's **Artifacts** section.
 
 ## Schema changes
 

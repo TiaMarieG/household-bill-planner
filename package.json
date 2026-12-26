@@ -10,13 +10,18 @@
     "setup": "node scripts/setup.mjs",
     "dev": "node scripts/dev.mjs",
     "test": "node scripts/test.mjs",
+    "e2e": "node scripts/e2e.mjs",
     "lint": "node scripts/lint.mjs",
     "seed": "node scripts/seed.mjs",
     "user": "node scripts/user.mjs",
     "db:stop": "docker compose stop db"
   },
   "devDependencies": {
-    "concurrently": "^10.0.6"
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "concurrently": "^10.0.6",
+    "typescript": "^7.1.2"
   },
   "license": "MIT"
 }

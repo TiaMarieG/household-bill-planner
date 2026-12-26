@@ -12,6 +12,11 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Browser tests
+e2e/.auth/
+e2e/test-results/
+e2e/playwright-report/
+
 # Node
 node_modules/
 dist/

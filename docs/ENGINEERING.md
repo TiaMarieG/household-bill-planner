@@ -38,8 +38,9 @@ Why the app is built the way it is, and how it is tested. For the short version,
   annual fee in its fee month, each debt's own payment, then freed-up money rolled into
   the next debt in order. A test pins down a non-obvious result: with two debts and no
   extra money, the payoff order changes nothing.
-- **Accessible by default:** an automated WCAG AA scan (axe, December 2026) found no problems
-  on any page in either theme. Status is shown by icon shape
+- **Accessible by default:** CI runs an automated WCAG AA scan (axe) on every page in both
+  themes. Calendar days are exempt from one rule: they are announced as a summary rather than
+  reading out every bill. Status is shown by icon shape
   and text rather than color alone, and controls work by keyboard with screen-reader labels.
 
 ## Testing
@@ -53,6 +54,12 @@ Why the app is built the way it is, and how it is tested. For the short version,
   CI, a missing test database fails the build rather than quietly skipping hundreds of tests.
 - **Frontend (Vitest + Testing Library):** components are queried by role and accessible
   name, the way a screen-reader user finds them.
+- **Browser tests (Playwright):** run the production build with the real API and a real database in
+  Chromium, Firefox and WebKit. Each test starts from fresh sample data. There are no retries, so
+  a test that only passes sometimes fails the build instead of being hidden; a failure keeps a
+  screenshot and a step-by-step trace. They cover what the other tests can't: component tests have
+  no layout, so they missed a bug where a busy day's bills spilled out of view. The test for it
+  was checked by breaking the layout on purpose and confirming that it fails.
 - **CI also checks** that the migrations match the models (`alembic check`) and that the
   production build succeeds.
 - **Linting (`npm run lint`, also in CI):** ruff for Python (unused or undefined names,
@@ -85,6 +92,7 @@ frontend/src/
   lib/        date, money, bill and pay helpers
   pages/      one component per screen
   test/       test setup and helpers
+e2e/          browser tests (Playwright, TypeScript)
 scripts/      cross-platform setup, dev, test, seed and account runners
 docs/         features, engineering, development and deployment guides
 vercel.json   routes /api/* to the backend and everything else to the web app

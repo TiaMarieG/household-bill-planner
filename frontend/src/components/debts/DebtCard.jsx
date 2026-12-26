@@ -93,7 +93,7 @@ export default function DebtCard({ debt, rank, reason, planPayoff, onUpdateBalan
         <button type="button" className="button button-small" onClick={onUpdateBalance} aria-label={`Update balance for ${debt.name}`}>
           Update balance
         </button>
-        <button type="button" className="button button-small" onClick={onLogPayment} aria-label={`Log a payment for ${debt.name}`}>
+        <button type="button" className="button button-small" onClick={onLogPayment} aria-label={`Log payment for ${debt.name}`}>
           Log payment
         </button>
         <button type="button" className="button button-small" onClick={onHistory} aria-label={`History for ${debt.name}`}>

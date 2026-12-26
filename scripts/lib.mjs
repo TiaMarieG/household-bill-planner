@@ -86,16 +86,20 @@ function psql(env, sql) {
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
-/** Create the test database named in TEST_DATABASE_URL if it does not exist yet. */
-function ensureTestDatabase() {
+/** Create a database in the Postgres container if it does not exist yet. */
+export function createDatabase(name) {
   const env = readEnv();
-  if (!env.TEST_DATABASE_URL) return;
-  const name = databaseNameFrom(env.TEST_DATABASE_URL);
   const exists = psql(env, `SELECT 1 FROM pg_database WHERE datname = '${name}'`);
   if (exists === null) fail("Could not query Postgres. See why with: docker compose logs db");
   if (exists === "1") return;
   if (psql(env, `CREATE DATABASE "${name}"`) === null) fail(`Could not create the ${name} database.`);
-  console.log(`Created test database ${name}.`);
+  console.log(`Created database ${name}.`);
+}
+
+/** Create the test database named in TEST_DATABASE_URL if it does not exist yet. */
+function ensureTestDatabase() {
+  const url = readEnv().TEST_DATABASE_URL;
+  if (url) createDatabase(databaseNameFrom(url));
 }
 
 /** Start the Postgres container, wait until it accepts connections, and make sure the test database exists. */
