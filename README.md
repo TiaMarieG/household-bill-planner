@@ -50,6 +50,10 @@ answers the question that matters on payday: **after this week's bills, what's l
   in the account), and Paid – cleared. On the calendar, Alt- or Ctrl-click (Option or ⌘ on
   a Mac) a bill to step it to the next state, with Shift to step back; the change shows
   instantly and is saved in order however fast you click.
+- **Change one month without changing the rest:** from any day, give a single due date its
+  own amount or move it to another day (up to 60 days away), or edit every date of the
+  bill. A changed date is labelled, counts in the week it moved to, and has a "Back to
+  usual" button.
 - **The bank balance is what the bank shows:** the number you enter is used exactly as
   entered. Paid – cleared bills are ignored, since the bank has already taken them out;
   Unpaid and Processing bills come out of what's left each week. Bills marked paid after

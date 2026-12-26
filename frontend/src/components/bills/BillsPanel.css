@@ -55,3 +55,44 @@
 .bill-row .row-actions {
   justify-content: flex-start;
 }
+
+.scope-choice {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  margin: 0 0 0.875rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.scope-choice label {
+  padding: 0.5rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.scope-choice label + label {
+  border-left: 1px solid var(--border);
+}
+
+.scope-choice label.is-selected {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.scope-choice label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.scope-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.back-to-usual {
+  margin-bottom: 0.875rem;
+}

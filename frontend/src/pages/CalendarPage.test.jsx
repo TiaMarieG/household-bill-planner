@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockApi, renderApp } from "../test/render.jsx";
@@ -15,6 +15,7 @@ const occurrence = (
   bill_id,
   name,
   due_date,
+  scheduled_date: due_date,
   amount,
   status,
   amount_overridden,
@@ -306,6 +307,7 @@ describe("day panel", () => {
     expect(await within(panel).findByRole("alert")).toHaveTextContent("Couldn't save: Database down");
   });
 
+  const ADJUST_RENT = "PUT /bills/1/occurrences/2026-11-01/adjustment";
   const RENT_BILL = {
     id: 1,
     name: "Rent",
@@ -328,17 +330,93 @@ describe("day panel", () => {
     return { ...result, editor, amount };
   }
 
-  it("edits a bill right from the day and refreshes the calendar", async () => {
+  it("changes the amount and day of only that date, starting from there", async () => {
+    const { calls, state, editor, amount } = await openRentEditor({
+      [ADJUST_RENT]: ({ body }) => {
+        state.bills = state.bills.map((bill) =>
+          bill.bill_id === 1 ? { ...bill, amount: "1500.00", amount_overridden: true, due_date: body.moved_to } : bill
+        );
+        return { body: {} };
+      },
+    });
+    expect(within(editor).getByRole("radio", { name: "Only this date" })).toBeChecked();
+    expect(editor).toHaveTextContent("Usually $1,450.00.");
+
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "1500");
+    fireEvent.change(within(editor).getByLabelText("Due date"), { target: { value: "2026-11-03" } });
+    await userEvent.click(within(editor).getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit Rent" })).not.toBeInTheDocument());
+    expect(calls.find((call) => call.method === "PUT")).toMatchObject({
+      path: "/bills/1/occurrences/2026-11-01/adjustment",
+      body: { amount_override: "1500", moved_to: "2026-11-03" },
+    });
+    await userEvent.click(dayButton("Tuesday, November 3"));
+    expect(await screen.findByRole("dialog", { name: "Tuesday, November 3" })).toHaveTextContent(
+      "One-off amount · Moved from Sun, Nov 1"
+    );
+  });
+
+  it("puts a date back to the bill's usual amount and day", async () => {
+    const bills = [{ ...occurrence(1, "Rent", "2026-11-03", "1500.00", "unpaid", true), scheduled_date: "2026-11-01" }];
+    const { calls } = setup({
+      bills,
+      path: "/?month=2026-11&day=2026-11-03",
+      routes: { "GET /bills/1": { body: RENT_BILL }, [ADJUST_RENT]: { body: {} } },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit Rent" }));
+    const editor = screen.getByRole("dialog", { name: "Edit Rent" });
+
+    await userEvent.click(await within(editor).findByRole("button", { name: "Back to usual" }));
+    await userEvent.click(within(editor).getByRole("button", { name: "Save changes" }));
+
+    expect(calls.find((call) => call.method === "PUT").body).toEqual({ amount_override: null, moved_to: null });
+  });
+
+  it("won't move a date more than 60 days", async () => {
+    const { calls, editor } = await openRentEditor();
+
+    fireEvent.change(within(editor).getByLabelText("Due date"), { target: { value: "2027-11-03" } });
+    await userEvent.click(within(editor).getByRole("button", { name: "Save changes" }));
+
+    expect(within(editor).getByText("Choose a day within 60 days of the usual one.")).toBeInTheDocument();
+    expect(calls.some((call) => call.method === "PUT")).toBe(false);
+  });
+
+  it("shows only the full form for a bill that doesn't repeat", async () => {
+    const { editor } = await openRentEditor({ "GET /bills/1": { body: { ...RENT_BILL, frequency: "once" } } });
+
+    expect(within(editor).queryByRole("radio", { name: "Only this date" })).not.toBeInTheDocument();
+    expect(within(editor).getByLabelText("Repeats")).toBeInTheDocument();
+  });
+
+  it("changes the status of a moved date by its original date", async () => {
+    const bills = [{ ...occurrence(7, "Electric", "2026-11-16", "96.40"), scheduled_date: "2026-11-12" }];
+    const { calls } = setup({
+      bills,
+      path: "/?month=2026-11&day=2026-11-16",
+      routes: { "PUT /bills/7/occurrences/2026-11-12": { body: {} } },
+    });
+
+    await userEvent.click(await screen.findByRole("radio", { name: "Processing" }));
+
+    await waitFor(() => expect(calls.some((call) => call.path === "/bills/7/occurrences/2026-11-12")).toBe(true));
+  });
+
+  it("edits every date of a bill right from the day and refreshes the calendar", async () => {
     const { calls, state, editor, amount } = await openRentEditor({
       "PATCH /bills/1": ({ body }) => {
         state.bills = state.bills.map((bill) => (bill.bill_id === 1 ? { ...bill, amount: "1500.00" } : bill));
         return { body: { ...RENT_BILL, ...body } };
       },
     });
-    expect(editor).toHaveTextContent("Changes apply to every due date of this bill, not only this day.");
+    await userEvent.click(within(editor).getByRole("radio", { name: "Every date" }));
+    expect(editor).toHaveTextContent("Changes every due date of this bill, past and future.");
+    expect(amount).not.toBeInTheDocument();
 
-    await userEvent.clear(amount);
-    await userEvent.type(amount, "1500");
+    await userEvent.clear(within(editor).getByLabelText("Amount"));
+    await userEvent.type(within(editor).getByLabelText("Amount"), "1500");
     await userEvent.click(within(editor).getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit Rent" })).not.toBeInTheDocument());
@@ -359,7 +437,7 @@ describe("day panel", () => {
 
   it("keeps the editor open and says why when saving fails", async () => {
     const { editor, amount } = await openRentEditor({
-      "PATCH /bills/1": { status: 500, body: { detail: "Database down" } },
+      [ADJUST_RENT]: { status: 500, body: { detail: "Database down" } },
     });
 
     await userEvent.clear(amount);

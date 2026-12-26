@@ -51,7 +51,7 @@ export default function DayPanel({ iso, bills, paidPeople, today, onClose }) {
       )}
 
       {editing && (
-        <EditBillDialog billId={editing.bill_id} name={editing.name} onClose={() => setEditing(null)} />
+        <EditBillDialog occurrence={editing} onClose={() => setEditing(null)} />
       )}
     </aside>
   );

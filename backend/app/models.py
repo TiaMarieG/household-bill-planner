@@ -77,11 +77,12 @@ class Bill(Base):
 
 
 class BillOccurrence(Base):
-    """Status (and optional one-off amount) for a single due date of a bill.
+    """Status, one-off amount and one-off day for a single due date of a bill.
 
-    Rows exist only for due dates that differ from the bill's default status at its normal amount;
-    every other due date is generated from the bill's recurrence rule. cleared_at is when a date was
-    marked cleared, so clearing it after a balance was entered can come off that balance.
+    due_date is the day the bill's schedule gives, which identifies the row; moved_to is the day it is due
+    instead, if it was moved. Rows exist only for due dates that differ from the bill's defaults; every other
+    due date is generated from the bill's recurrence rule. A null status means nobody has set one, so the
+    bill's default applies. cleared_at is when a date was marked cleared.
     """
 
     __tablename__ = "bill_occurrences"
@@ -95,9 +96,8 @@ class BillOccurrence(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     bill_id: Mapped[int] = mapped_column(ForeignKey("bills.id", ondelete="CASCADE"))
     due_date: Mapped[date]
-    status: Mapped[BillStatus] = mapped_column(
-        _enum_column(BillStatus), default=BillStatus.UNPAID, server_default=BillStatus.UNPAID.value
-    )
+    moved_to: Mapped[date | None]
+    status: Mapped[BillStatus | None] = mapped_column(_enum_column(BillStatus))
     amount_override: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { occurrenceKey } from "../lib/calendar.js";
 import { ApiError, apiFetch } from "./client.js";
 import { ME_KEY, signOutLocally } from "./queryClient.js";
 
@@ -25,13 +26,11 @@ export function useEarners(includeInactive = false) {
  */
 export function useSetBillStatus() {
   const queryClient = useQueryClient();
-  const sameDate = (item, occurrence) =>
-    item.bill_id === occurrence.bill_id && item.due_date === occurrence.due_date;
   return useMutation({
     mutationKey: ["bill-status"],
     scope: { id: "bill-status" },
     mutationFn: ({ occurrence, status }) =>
-      apiFetch(`/bills/${occurrence.bill_id}/occurrences/${occurrence.due_date}`, {
+      apiFetch(`/bills/${occurrence.bill_id}/occurrences/${occurrence.scheduled_date}`, {
         method: "PUT",
         body: {
           status,
@@ -42,7 +41,7 @@ export function useSetBillStatus() {
       await queryClient.cancelQueries({ queryKey: ["occurrences"] });
       const previous = queryClient.getQueriesData({ queryKey: ["occurrences"] });
       queryClient.setQueriesData({ queryKey: ["occurrences"] }, (items) =>
-        items?.map((item) => (sameDate(item, occurrence) ? { ...item, status } : item))
+        items?.map((item) => (occurrenceKey(item) === occurrenceKey(occurrence) ? { ...item, status } : item))
       );
       return { previous };
     },
@@ -109,6 +108,19 @@ export function useUpdateBill() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, changes }) => apiFetch(`/bills/${id}`, { method: "PATCH", body: changes }),
+    onSuccess: () => refreshAfterBillChange(queryClient),
+  });
+}
+
+/** Give one due date its own amount and day: { amount_override, moved_to }, null for the bill's usual. */
+export function useAdjustOccurrence() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ occurrence, changes }) =>
+      apiFetch(`/bills/${occurrence.bill_id}/occurrences/${occurrence.scheduled_date}/adjustment`, {
+        method: "PUT",
+        body: changes,
+      }),
     onSuccess: () => refreshAfterBillChange(queryClient),
   });
 }

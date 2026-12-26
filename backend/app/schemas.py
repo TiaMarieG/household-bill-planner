@@ -64,11 +64,16 @@ class BillRead(BaseModel):
 
 
 class OccurrenceRead(BaseModel):
-    """One due date of a bill, with the amount and status that apply to that date."""
+    """One due date of a bill, with the amount and status that apply to that date.
+
+    due_date is the day it is due; scheduled_date is the day the bill's schedule gives, which identifies it.
+    They differ only when this one date was moved.
+    """
 
     bill_id: int
     name: str
     due_date: date
+    scheduled_date: date
     amount: Decimal
     status: BillStatus
     amount_overridden: bool
@@ -81,6 +86,13 @@ class OccurrenceUpdate(BaseModel):
 
     status: BillStatus
     amount_override: Money | None = None
+
+
+class OccurrenceAdjust(BaseModel):
+    """One-off amount and day for one due date; null puts either back to the bill's usual."""
+
+    amount_override: Money | None
+    moved_to: date | None
 
 
 Percent = Annotated[Decimal, Field(ge=0, lt=100, max_digits=5, decimal_places=2)]

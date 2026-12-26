@@ -90,6 +90,11 @@ export function billState(status, dueIso, todayIso, autopay = false) {
   return autopay && dueIso > todayIso ? "scheduled" : "due";
 }
 
+/** Identifies one due date of one bill, wherever it was moved to. */
+export function occurrenceKey(occurrence) {
+  return `${occurrence.bill_id}-${occurrence.scheduled_date}`;
+}
+
 /** billState for an occurrence from the API. */
 export function occurrenceState(bill, todayIso) {
   return billState(bill.status, bill.due_date, todayIso, bill.autopay);

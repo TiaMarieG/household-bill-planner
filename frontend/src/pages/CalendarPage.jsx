@@ -15,6 +15,7 @@ import {
   monthLabel,
   STATUS_LABELS,
   nextStatus,
+  occurrenceKey,
   paydaysBetween,
   shiftMonth,
   sortByUrgency,
@@ -202,17 +203,17 @@ export default function CalendarPage() {
   const billsOn = (iso) => {
     const bills = billsByDate.get(iso) ?? [];
     if (pinned?.day !== iso) return bills;
-    return [...bills].sort((a, b) => pinned.order.indexOf(a.bill_id) - pinned.order.indexOf(b.bill_id));
+    return [...bills].sort((a, b) => pinned.order.indexOf(occurrenceKey(a)) - pinned.order.indexOf(occurrenceKey(b)));
   };
 
   const cycleStatus = (bill, backwards) => {
-    setPinned({ day: bill.due_date, order: billsOn(bill.due_date).map((item) => item.bill_id) });
+    setPinned({ day: bill.due_date, order: billsOn(bill.due_date).map(occurrenceKey) });
     const status = nextStatus(bill.status, backwards);
     setStatus.mutate({ occurrence: bill, status });
     setAnnouncement(`${bill.name}, ${STATUS_LABELS[status]}`);
   };
   const savingOccurrence = setStatus.isPending ? setStatus.variables.occurrence : null;
-  const savingKey = savingOccurrence ? `${savingOccurrence.bill_id}-${savingOccurrence.due_date}` : null;
+  const savingKey = savingOccurrence ? occurrenceKey(savingOccurrence) : null;
 
   const togglePanel = (panel) => {
     setShown((current) => {

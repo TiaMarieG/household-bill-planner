@@ -1,14 +1,30 @@
-import { useBill, useUpdateBill } from "../../api/hooks.js";
+import { useId, useState } from "react";
+import { useAdjustOccurrence, useBill, useUpdateBill } from "../../api/hooks.js";
 import Modal from "../Modal.jsx";
 import BillForm from "./BillForm.jsx";
+import OneDateForm from "./OneDateForm.jsx";
+import "./BillsPanel.css";
 
-/** Edit one bill from wherever one of its due dates is shown; loads the full bill first, and closes once saved. */
-export default function EditBillDialog({ billId, name, onClose }) {
-  const bill = useBill(billId);
+const SCOPES = [
+  { value: "one", label: "Only this date" },
+  { value: "every", label: "Every date" },
+];
+
+/**
+ * Edit a bill from one of its due dates: only that date's amount and day (the starting choice), or the whole
+ * bill. A bill that doesn't repeat has just the one form. Loads the full bill first, and closes once saved.
+ */
+export default function EditBillDialog({ occurrence, onClose }) {
+  const [scope, setScope] = useState("one");
+  const scopeName = useId();
+  const bill = useBill(occurrence.bill_id);
   const updateBill = useUpdateBill();
+  const adjust = useAdjustOccurrence();
+  const repeats = bill.isSuccess && bill.data.frequency !== "once";
+  const onSaved = { onSuccess: onClose };
 
   return (
-    <Modal title={`Edit ${name}`} onClose={onClose}>
+    <Modal title={`Edit ${occurrence.name}`} onClose={onClose}>
       {bill.isPending && <p className="muted">Loading…</p>}
       {bill.isError && (
         <div className="form-error" role="alert">
@@ -18,16 +34,41 @@ export default function EditBillDialog({ billId, name, onClose }) {
           </button>
         </div>
       )}
-      {bill.isSuccess && (
+      {repeats && (
+        <fieldset className="scope-choice">
+          <legend className="visually-hidden">What to change</legend>
+          {SCOPES.map((option) => (
+            <label key={option.value} className={scope === option.value ? "is-selected" : undefined}>
+              <input
+                type="radio"
+                name={scopeName}
+                value={option.value}
+                checked={scope === option.value}
+                onChange={() => setScope(option.value)}
+              />
+              {option.label}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {repeats && scope === "one" && (
+        <OneDateForm
+          bill={bill.data}
+          occurrence={occurrence}
+          saving={adjust.isPending}
+          serverError={adjust.error?.message}
+          onSubmit={(changes) => adjust.mutate({ occurrence, changes }, onSaved)}
+          onCancel={onClose}
+        />
+      )}
+      {bill.isSuccess && (!repeats || scope === "every") && (
         <>
-          {bill.data.frequency !== "once" && (
-            <p className="form-note">Changes apply to every due date of this bill, not only this day.</p>
-          )}
+          {repeats && <p className="form-note">Changes every due date of this bill, past and future.</p>}
           <BillForm
             bill={bill.data}
             saving={updateBill.isPending}
             serverError={updateBill.error?.message}
-            onSubmit={(changes) => updateBill.mutate({ id: billId, changes }, { onSuccess: onClose })}
+            onSubmit={(changes) => updateBill.mutate({ id: bill.data.id, changes }, onSaved)}
             onCancel={onClose}
           />
         </>

@@ -1,10 +1,18 @@
 import { useSetBillStatus } from "../../api/hooks.js";
-import { STATE_LABELS, occurrenceState } from "../../lib/calendar.js";
+import { STATE_LABELS, occurrenceKey, occurrenceState } from "../../lib/calendar.js";
 import { formatDate, formatMoney } from "../../lib/format.js";
 import AutopayMark from "../AutopayMark.jsx";
 import StatusControl from "./StatusControl.jsx";
 import StatusIcon from "./StatusIcon.jsx";
 import "./BillStatusList.css";
+
+/** "One-off amount", "Moved from Dec 12" or both, for a due date that differs from its bill; "" otherwise. */
+function describeAdjustment(bill) {
+  const notes = [];
+  if (bill.amount_overridden) notes.push("One-off amount");
+  if (bill.due_date !== bill.scheduled_date) notes.push(`Moved from ${formatDate(bill.scheduled_date)}`);
+  return notes.join(" · ");
+}
 
 /** Bills with their amount, state badge, Edit button and a status control each; optionally shows each bill's due date. */
 export default function BillStatusList({ bills, today, onEdit, showDueDate = false }) {
@@ -21,11 +29,10 @@ export default function BillStatusList({ bills, today, onEdit, showDueDate = fal
         {bills.map((bill) => {
           const state = occurrenceState(bill, today);
           const saving =
-            setStatus.isPending &&
-            setStatus.variables?.occurrence.bill_id === bill.bill_id &&
-            setStatus.variables?.occurrence.due_date === bill.due_date;
+            setStatus.isPending && occurrenceKey(setStatus.variables.occurrence) === occurrenceKey(bill);
+          const adjustment = describeAdjustment(bill);
           return (
-            <li key={`${bill.bill_id}-${bill.due_date}`} className={`panel-bill bill-${state}`}>
+            <li key={occurrenceKey(bill)} className={`panel-bill bill-${state}`}>
               <div className="panel-bill-row">
                 <span className="panel-bill-name">
                   {bill.name}
@@ -38,7 +45,6 @@ export default function BillStatusList({ bills, today, onEdit, showDueDate = fal
                   <StatusIcon state={state} /> {STATE_LABELS[state]}
                 </span>
                 {showDueDate && <span className="panel-bill-due">Due {formatDate(bill.due_date)}</span>}
-                {bill.amount_overridden && <span className="muted small">One-off amount</span>}
                 <button
                   type="button"
                   className="button button-small"
@@ -48,6 +54,7 @@ export default function BillStatusList({ bills, today, onEdit, showDueDate = fal
                   Edit
                 </button>
               </div>
+              {adjustment && <p className="muted small panel-bill-note">{adjustment}</p>}
               <StatusControl
                 occurrence={bill}
                 disabled={saving}

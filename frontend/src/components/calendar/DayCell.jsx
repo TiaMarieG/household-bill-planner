@@ -1,4 +1,4 @@
-import { isStatusClick, occurrenceState } from "../../lib/calendar.js";
+import { isStatusClick, occurrenceKey, occurrenceState } from "../../lib/calendar.js";
 import { formatCompactMoney, formatLongDate, formatMoney } from "../../lib/format.js";
 import { sumMoney } from "../../lib/money.js";
 import AutopayMark from "../AutopayMark.jsx";
@@ -66,10 +66,10 @@ export default function DayCell({
       <span className="day-bills" aria-hidden="true">
         {bills.map((bill, index) => {
           const state = occurrenceState(bill, today);
-          const saving = savingKey === `${bill.bill_id}-${bill.due_date}`;
+          const saving = savingKey === occurrenceKey(bill);
           return (
             <span
-              key={bill.bill_id}
+              key={occurrenceKey(bill)}
               className={[
                 "day-bill",
                 `bill-${state}`,
