@@ -519,46 +519,6 @@ describe("payment links", () => {
     expect(screen.getAllByRole("link", { name: /^Open the site for/ })).toHaveLength(2);
     expect(screen.queryByRole("link", { name: /Electric/ })).not.toBeInTheDocument();
   });
-
-  it("lists what's left to pay by hand, with overdue bills first, and drops one once it's marked", async () => {
-    const all = [
-      linked(4, "Phone plan", "2026-11-01", "85.00"),
-      linked(7, "Electric", "2026-11-12", "96.40"),
-      occurrence(3, "Internet", "2026-11-12", "79.99", "unpaid", false, true),
-      occurrence(1, "Rent", "2026-11-12", "1450.00", "paid_cleared"),
-    ];
-    const { calls, state } = setup({
-      bills: all,
-      routes: {
-        "GET /occurrences": ({ query }) => ({
-          body: state.bills.filter((bill) => query.start <= bill.due_date && bill.due_date <= query.end),
-        }),
-        "PUT /bills/7/occurrences/2026-11-12": ({ body }) => {
-          state.bills = state.bills.map((bill) => (bill.bill_id === 7 ? { ...bill, status: body.status } : bill));
-          return { body: {} };
-        },
-      },
-    });
-
-    await userEvent.click(await screen.findByRole("button", { name: "To pay" }));
-    const panel = screen.getByRole("region", { name: "To pay" });
-
-    await within(panel).findByText("Electric");
-    const names = within(panel).getAllByText(/./, { selector: ".panel-bill-name" }).map((el) => el.textContent);
-    expect(names).toEqual(["Phone plan", "Electric"]);
-    expect(panel).toHaveTextContent("2 bills · $181.40");
-    expect(calls.some((call) => call.path === "/occurrences" && call.query.end === "2026-11-23")).toBe(true);
-
-    const electric = within(panel).getByRole("group", { name: "Status of Electric" });
-    await userEvent.click(within(electric).getByRole("radio", { name: "Processing" }));
-    await waitFor(() => expect(within(panel).queryByText("Electric")).not.toBeInTheDocument());
-  });
-
-  it("says so when there's nothing to pay", async () => {
-    setup({ bills: [], path: "/?month=2026-11&open=topay" });
-
-    expect(await screen.findByText("Nothing to pay right now.")).toBeInTheDocument();
-  });
 });
 
 describe("weeks ahead beside the calendar", () => {

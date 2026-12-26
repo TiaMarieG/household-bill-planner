@@ -15,8 +15,8 @@ function describeAdjustment(bill) {
   return notes.join(" · ");
 }
 
-/** Bills with their amount, state badge, payment link, Edit button and a status control each; optionally shows each bill's due date. */
-export default function BillStatusList({ bills, today, onEdit, showDueDate = false }) {
+/** Bills with their amount, state badge, payment link, Edit button and a status control each. */
+export default function BillStatusList({ bills, today, onEdit }) {
   const setStatus = useSetBillStatus();
 
   return (
@@ -46,7 +46,6 @@ export default function BillStatusList({ bills, today, onEdit, showDueDate = fal
                 <span className={`state-badge state-${state}`}>
                   <StatusIcon state={state} /> {STATE_LABELS[state]}
                 </span>
-                {showDueDate && <span className="panel-bill-due">{formatDate(bill.due_date)}</span>}
                 <span className="row-actions">
                   {bill.payment_url && <PayLink url={bill.payment_url} name={bill.name} toPay={needsPaying(bill)} />}
                   <button
