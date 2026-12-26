@@ -22,7 +22,7 @@ const CUSTOM_UNITS = [
 
 /**
  * Add or edit a bill. For a new bill, onSubmit gets the full payload; for an edit, only the fields
- * that changed. Warns before saving a schedule change, because that can remove saved payment statuses.
+ * that changed. A schedule change says what happens to dates already paid and to one-off changes.
  * A savings transfer's schedule follows the household payday, so its schedule fields are replaced by a note.
  */
 export default function BillForm({ bill, saving, serverError, onSubmit, onCancel }) {
@@ -167,8 +167,8 @@ export default function BillForm({ bill, saving, serverError, onSubmit, onCancel
 
       {scheduleWarning && (
         <p className="form-warning" role="status">
-          Changing when this bill is due removes saved payment statuses for dates that are no longer on its
-          schedule.
+          Dates already paid or processing stay where they are. One-off changes to unpaid dates that are no longer
+          on the schedule are removed.
         </p>
       )}
       <FormActions error={serverError} saving={saving} submitLabel={bill ? "Save changes" : "Add bill"} onCancel={onCancel} />

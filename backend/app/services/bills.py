@@ -6,14 +6,17 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain.budget import BillStatus
-from app.domain.recurrence import Frequency, next_occurrence, occurrences_between
+from app.domain.recurrence import Frequency, RecurrenceRule, next_occurrence
 from app.errors import Invalid, NotFound
 from app.models import Bill, BillOccurrence
 from app.schemas import BillCreate, BillUpdate, OccurrenceRead
 
 SCHEDULE_FIELDS = {"frequency", "interval_count", "anchor_date", "until_date"}
+KEEPS_PAID_DATES = SCHEDULE_FIELDS | {"amount", "autopay"}
+PERIOD_DAYS = {Frequency.ONCE: 0, Frequency.DAYS: 1, Frequency.WEEKS: 7, Frequency.MONTHS: 30}
 OVERDUE_LOOKBACK_DAYS = 60
 MAX_MOVE_DAYS = 60
+PAID_AMOUNT = func.coalesce(BillOccurrence.amount_override, BillOccurrence.kept_amount, Bill.amount)
 
 
 class BillNotFound(NotFound):
@@ -51,8 +54,81 @@ def create_bill(session: Session, data: BillCreate) -> Bill:
     return bill
 
 
-def update_bill(session: Session, bill_id: int, data: BillUpdate) -> Bill:
-    """Apply the provided fields to a bill, dropping statuses for dates the new schedule no longer has."""
+def _keep_paid_dates(bill: Bill, today: date, through_last: bool) -> date | None:
+    """Save every paid or processing date with the amount and status it has now, so a change can't rewrite it.
+
+    through_last also keeps unpaid dates before the last paid one, which a new schedule would otherwise drop.
+    Returns the last date kept, or None when nothing has been paid.
+    """
+    rows = {row.due_date: row for row in bill.occurrences}
+    known = {day for day, row in rows.items() if row.kept_amount is not None}
+    dates = known | set(bill.scheduled_between(bill.anchor_date, max([today, *rows])))
+    status = {}
+    for day in dates:
+        row = rows.get(day)
+        due = (row.moved_to if row else None) or day
+        status[day] = (row.status if row else None) or bill.default_status(due, today)
+    last = max(known | {day for day in dates if status[day] is not BillStatus.UNPAID}, default=None)
+
+    for day in dates:
+        if status[day] is BillStatus.UNPAID and not (through_last and last is not None and day < last):
+            continue
+        row = rows.get(day)
+        if row is None:
+            row = BillOccurrence(due_date=day)
+            bill.occurrences.append(row)
+        row.status = status[day]
+        if row.kept_amount is None:
+            row.kept_amount = bill.amount
+    return last
+
+
+def _starts_after(last_kept: date | None, repeat_changed: bool, bill: Bill, today: date) -> date | None:
+    """Where a new schedule takes over: at least half a repeat after the last kept date.
+
+    That way moving a bill from the 1st to the 5th doesn't ask for the same month twice, and moving it from the
+    28th to the 20th doesn't skip a month. A new repeat ("weekly" instead of "monthly") never adds past dates.
+    """
+    if last_kept is None:
+        return None
+    gap = max(1, (PERIOD_DAYS[bill.frequency] * bill.interval_count + 1) // 2)
+    start = last_kept + timedelta(days=gap)
+    return max(start, today) if repeat_changed and bill.frequency is not Frequency.ONCE else start
+
+
+def change_bill(bill: Bill, changes: dict, today: date) -> None:
+    """Set fields on a bill without touching its paid or processing dates. Raises ValueError for a bad schedule.
+
+    Unpaid dates follow the change. A one-time bill has no history to protect, so its only date just changes.
+    """
+    changed = {field for field, value in changes.items() if getattr(bill, field) != value}
+    new = {field: changes.get(field, getattr(bill, field)) for field in SCHEDULE_FIELDS}
+    RecurrenceRule(new["frequency"], new["anchor_date"], new["interval_count"], new["until_date"])
+
+    if bill.frequency is Frequency.ONCE and new["frequency"] is Frequency.ONCE:
+        for row in bill.occurrences:
+            if row.due_date == bill.anchor_date and row.kept_amount is None:
+                row.amount_override = None if "amount" in changed else row.amount_override
+                row.moved_to = None if "anchor_date" in changed else row.moved_to
+                row.due_date = new["anchor_date"]
+        for field in changed:
+            setattr(bill, field, changes[field])
+        return
+
+    rescheduled = bool(changed & SCHEDULE_FIELDS)
+    repeat_changed = bool(changed & {"frequency", "interval_count"})
+    last_kept = _keep_paid_dates(bill, today, through_last=rescheduled) if changed & KEEPS_PAID_DATES else None
+    for field in changed:
+        setattr(bill, field, changes[field])
+    if rescheduled:
+        bill.schedule_from = _starts_after(last_kept, repeat_changed, bill, today)
+        for row in list(bill.occurrences):
+            if row.kept_amount is None and not bill.scheduled_between(row.due_date, row.due_date):
+                bill.occurrences.remove(row)
+
+
+def update_bill(session: Session, bill_id: int, data: BillUpdate, today: date) -> Bill:
+    """Apply the provided fields to a bill, leaving dates already paid or processing as they were."""
     bill = get_bill(session, bill_id)
     changes = data.model_dump(exclude_unset=True)
     if bill.savings_goal is not None and any(getattr(bill, field) != changes[field] for field in SCHEDULE_FIELDS & changes.keys()):
@@ -60,18 +136,10 @@ def update_bill(session: Session, bill_id: int, data: BillUpdate) -> Bill:
     for field, value in changes.items():
         if value is None and field != "until_date":
             raise InvalidBillChange(f"{field} cannot be null")
-        setattr(bill, field, value)
-
     try:
-        rule = bill.rule()
+        change_bill(bill, changes, today)
     except ValueError as error:
-        session.rollback()
         raise InvalidBillChange(str(error)) from error
-
-    if SCHEDULE_FIELDS & changes.keys():
-        for occurrence in list(bill.occurrences):
-            if occurrences_between(rule, occurrence.due_date, occurrence.due_date) != [occurrence.due_date]:
-                bill.occurrences.remove(occurrence)
 
     session.commit()
     session.refresh(bill)
@@ -97,7 +165,7 @@ def next_due_dates(session: Session, bills: list[Bill], today: date) -> dict[int
     results = {}
     for bill in bills:
         moved = moves.get(bill.id, {})
-        usual = next_occurrence(bill.rule(), today)
+        usual = next_occurrence(bill.rule(), max(today, bill.schedule_from or today))
         while usual in moved:
             usual = next_occurrence(bill.rule(), usual + timedelta(days=1))
         upcoming = [day for day in (usual, *moved.values()) if day is not None and day >= today]
@@ -120,9 +188,13 @@ def list_occurrences(session: Session, start: date, end: date, today: date) -> l
 
     results = []
     for bill in bills:
-        scheduled = set(occurrences_between(bill.rule(), start, end))
-        moved = {due_date for (bill_id, due_date), row in stored.items() if bill_id == bill.id and row.moved_to}
-        for due_date in scheduled | moved:
+        scheduled = set(bill.scheduled_between(start, end))
+        own = {
+            due_date
+            for (bill_id, due_date), row in stored.items()
+            if bill_id == bill.id and (row.moved_to is not None or row.kept_amount is not None)
+        }
+        for due_date in scheduled | own:
             item = _to_read(bill, due_date, stored.get((bill.id, due_date)), today)
             if start <= item.due_date <= end:
                 results.append(item)
@@ -143,15 +215,12 @@ def cleared_since(session: Session, since: datetime) -> list[tuple[int, str, dat
     """(bill id, name, due date, amount) for each due date marked Paid – cleared after a moment, oldest due first."""
     due_on = func.coalesce(BillOccurrence.moved_to, BillOccurrence.due_date)
     rows = session.execute(
-        select(Bill.id, Bill.name, due_on, Bill.amount, BillOccurrence.amount_override)
+        select(Bill.id, Bill.name, due_on, PAID_AMOUNT)
         .join(BillOccurrence.bill)
         .where(BillOccurrence.status == BillStatus.PAID_CLEARED, BillOccurrence.cleared_at > since)
         .order_by(due_on, Bill.name, Bill.id)
     ).all()
-    return [
-        (bill_id, name, due_date, override if override is not None else amount)
-        for bill_id, name, due_date, amount, override in rows
-    ]
+    return [tuple(row) for row in rows]
 
 
 def cleared_by_bill(session: Session, since_by_bill: dict[int, datetime]) -> dict[int, Decimal]:
@@ -163,7 +232,7 @@ def cleared_by_bill(session: Session, since_by_bill: dict[int, datetime]) -> dic
     if not since_by_bill:
         return totals
     rows = session.execute(
-        select(BillOccurrence.bill_id, BillOccurrence.cleared_at, BillOccurrence.amount_override, Bill.amount)
+        select(BillOccurrence.bill_id, BillOccurrence.cleared_at, PAID_AMOUNT)
         .join(BillOccurrence.bill)
         .where(
             BillOccurrence.bill_id.in_(since_by_bill),
@@ -171,9 +240,9 @@ def cleared_by_bill(session: Session, since_by_bill: dict[int, datetime]) -> dic
             BillOccurrence.cleared_at > min(since_by_bill.values()),
         )
     )
-    for bill_id, cleared_at, override, amount in rows:
+    for bill_id, cleared_at, amount in rows:
         if cleared_at is not None and cleared_at > since_by_bill[bill_id]:
-            totals[bill_id] += override if override is not None else amount
+            totals[bill_id] += amount
     return totals
 
 
@@ -191,12 +260,16 @@ def monthly_amount(bill: Bill | None, today: date) -> Decimal | None:
     return (bill.amount * per_month / bill.interval_count).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def _scheduled_bill(session: Session, bill_id: int, scheduled: date) -> Bill:
-    """The bill, once its schedule is confirmed to include this date."""
+def _find_occurrence(session: Session, bill_id: int, scheduled: date) -> tuple[Bill, BillOccurrence | None]:
+    """The bill and this date's saved row, if any, once the date is confirmed to be one of its due dates."""
     bill = get_bill(session, bill_id)
-    if occurrences_between(bill.rule(), scheduled, scheduled) != [scheduled]:
+    stored = session.scalar(
+        select(BillOccurrence).where(BillOccurrence.bill_id == bill_id, BillOccurrence.due_date == scheduled)
+    )
+    kept = stored is not None and stored.kept_amount is not None
+    if not kept and not bill.scheduled_between(scheduled, scheduled):
         raise InvalidBillChange(f"{bill.name} is not due on {scheduled}")
-    return bill
+    return bill, stored
 
 
 def _save_occurrence(session: Session, bill: Bill, scheduled: date, values: dict, today: date) -> OccurrenceRead:
@@ -232,13 +305,6 @@ def _save_occurrence(session: Session, bill: Bill, scheduled: date, values: dict
     return _to_read(bill, scheduled, row, today)
 
 
-def _stored_occurrence(session: Session, bill_id: int, scheduled: date) -> BillOccurrence | None:
-    """The saved row for one due date, if it has one."""
-    return session.scalar(
-        select(BillOccurrence).where(BillOccurrence.bill_id == bill_id, BillOccurrence.due_date == scheduled)
-    )
-
-
 def set_occurrence(
     session: Session,
     bill_id: int,
@@ -248,11 +314,17 @@ def set_occurrence(
     today: date,
 ) -> OccurrenceRead:
     """Record the status (and optional one-off amount) for one due date, keeping the day it was moved to."""
-    bill = _scheduled_bill(session, bill_id, scheduled)
-    stored = _stored_occurrence(session, bill_id, scheduled)
+    bill, stored = _find_occurrence(session, bill_id, scheduled)
     moved_to = stored.moved_to if stored is not None else None
-    automatic = status is bill.default_status(moved_to or scheduled, today)
-    values = {"status": None if automatic else status, "amount_override": amount_override, "moved_to": moved_to}
+    kept_amount = stored.kept_amount if stored is not None else None
+    if kept_amount is None and status is bill.default_status(moved_to or scheduled, today):
+        status = None
+    values = {
+        "status": status,
+        "amount_override": amount_override,
+        "moved_to": moved_to,
+        "kept_amount": kept_amount,
+    }
     return _save_occurrence(session, bill, scheduled, values, today)
 
 
@@ -265,7 +337,8 @@ def adjust_occurrence(
     today: date,
 ) -> OccurrenceRead:
     """Give one due date its own amount and day, or put either back to usual (None), keeping its status."""
-    bill = _scheduled_bill(session, bill_id, scheduled)
+    bill, stored = _find_occurrence(session, bill_id, scheduled)
+    kept_amount = stored.kept_amount if stored is not None else None
     if moved_to == scheduled:
         moved_to = None
     if moved_to is not None:
@@ -273,20 +346,25 @@ def adjust_occurrence(
             raise InvalidBillChange("A savings transfer follows your payday, so it can't be moved")
         if abs((moved_to - scheduled).days) > MAX_MOVE_DAYS:
             raise InvalidBillChange(f"A due date can move at most {MAX_MOVE_DAYS} days")
-    if amount_override == bill.amount:
+    if amount_override == (kept_amount or bill.amount):
         amount_override = None
 
-    stored = _stored_occurrence(session, bill_id, scheduled)
     status = stored.status if stored is not None else None
-    if status is bill.default_status(moved_to or scheduled, today):
+    if kept_amount is None and status is bill.default_status(moved_to or scheduled, today):
         status = None
-    values = {"status": status, "amount_override": amount_override, "moved_to": moved_to}
+    values = {
+        "status": status,
+        "amount_override": amount_override,
+        "moved_to": moved_to,
+        "kept_amount": kept_amount,
+    }
     return _save_occurrence(session, bill, scheduled, values, today)
 
 
 def _to_read(bill: Bill, scheduled: date, stored: BillOccurrence | None, today: date) -> OccurrenceRead:
     """Combine a bill's defaults with a stored row for one scheduled date, if there is one."""
     override = stored.amount_override if stored is not None else None
+    usual = (stored.kept_amount if stored is not None else None) or bill.amount
     due_date = (stored.moved_to if stored is not None else None) or scheduled
     status = (stored.status if stored is not None else None) or bill.default_status(due_date, today)
     return OccurrenceRead(
@@ -294,8 +372,10 @@ def _to_read(bill: Bill, scheduled: date, stored: BillOccurrence | None, today: 
         name=bill.name,
         due_date=due_date,
         scheduled_date=scheduled,
-        amount=override if override is not None else bill.amount,
+        amount=override if override is not None else usual,
+        usual_amount=usual,
         status=status,
+        repeats=bill.frequency is not Frequency.ONCE,
         amount_overridden=override is not None,
         autopay=bill.autopay,
         savings_goal_id=bill.savings_goal_id,

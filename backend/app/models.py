@@ -19,7 +19,7 @@ from app.db import Base
 from app.domain import pay
 from app.domain.budget import BillStatus
 from app.domain.debt import DebtKind, DebtTerms
-from app.domain.recurrence import Frequency, RecurrenceRule
+from app.domain.recurrence import Frequency, RecurrenceRule, occurrences_between
 
 
 def _enum_column(enum_class: type) -> Enum:
@@ -34,7 +34,11 @@ def _enum_column(enum_class: type) -> Enum:
 
 
 class Bill(Base):
-    """A recurring (or one-time) bill and the rule that decides its due dates."""
+    """A recurring (or one-time) bill and the rule that decides its due dates.
+
+    schedule_from is where the current schedule takes over after a change; earlier due dates are the ones kept
+    as rows. It is null while the bill still has its original schedule.
+    """
 
     __tablename__ = "bills"
     __table_args__ = (
@@ -50,6 +54,7 @@ class Bill(Base):
     interval_count: Mapped[int] = mapped_column(default=1, server_default="1")
     anchor_date: Mapped[date]
     until_date: Mapped[date | None]
+    schedule_from: Mapped[date | None]
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
     autopay: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -71,6 +76,11 @@ class Bill(Base):
         """Build the domain recurrence rule from this bill's stored schedule."""
         return RecurrenceRule(self.frequency, self.anchor_date, self.interval_count, self.until_date)
 
+    def scheduled_between(self, start: date, end: date) -> list[date]:
+        """Due dates the current schedule gives within start..end; dates kept from an older schedule aren't included."""
+        first = max(start, self.schedule_from) if self.schedule_from is not None else start
+        return occurrences_between(self.rule(), first, end) if first <= end else []
+
     def default_status(self, due_date: date, today: date) -> BillStatus:
         """Status of a due date nobody has marked: autopay dates become pending on the day the bank pays them."""
         return BillStatus.PAID_PENDING if self.autopay and due_date <= today else BillStatus.UNPAID
@@ -83,6 +93,9 @@ class BillOccurrence(Base):
     instead, if it was moved. Rows exist only for due dates that differ from the bill's defaults; every other
     due date is generated from the bill's recurrence rule. A null status means nobody has set one, so the
     bill's default applies. cleared_at is when a date was marked cleared.
+
+    kept_amount is set when the bill was changed after this date was paid: the date stays exactly as it was, with
+    this as its usual amount, even if the new schedule no longer includes it.
     """
 
     __tablename__ = "bill_occurrences"
@@ -99,6 +112,7 @@ class BillOccurrence(Base):
     moved_to: Mapped[date | None]
     status: Mapped[BillStatus | None] = mapped_column(_enum_column(BillStatus))
     amount_override: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    kept_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

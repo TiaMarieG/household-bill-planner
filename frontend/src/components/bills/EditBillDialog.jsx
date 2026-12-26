@@ -63,7 +63,11 @@ export default function EditBillDialog({ occurrence, onClose }) {
       )}
       {bill.isSuccess && (!repeats || scope === "every") && (
         <>
-          {repeats && <p className="form-note">Changes every due date of this bill, past and future.</p>}
+          <p className="form-note">
+            {repeats
+              ? "Changes every unpaid due date. Dates already paid or processing stay as they were."
+              : "This is a one-time bill, so this is its only due date."}
+          </p>
           <BillForm
             bill={bill.data}
             saving={updateBill.isPending}

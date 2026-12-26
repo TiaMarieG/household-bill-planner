@@ -83,6 +83,11 @@ export default function DayCell({
               {state === "overdue" && <StatusIcon state={state} />}
               <span className="day-bill-name">{bill.name}</span>
               {bill.autopay && <AutopayMark decorative />}
+              {!bill.repeats && (
+                <span className="one-time-mark" title="One-time bill">
+                  1×
+                </span>
+              )}
               <span className="day-bill-amount">{formatCompactMoney(bill.amount)}</span>
             </span>
           );

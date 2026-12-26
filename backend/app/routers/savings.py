@@ -38,9 +38,9 @@ def create_goal(data: SavingsGoalCreate, session: SessionDep, today: TodayDep) -
 
 
 @router.patch("/{goal_id}", status_code=status.HTTP_204_NO_CONTENT)
-def update_goal(goal_id: int, data: SavingsGoalUpdate, session: SessionDep):
+def update_goal(goal_id: int, data: SavingsGoalUpdate, session: SessionDep, today: TodayDep):
     """Change a goal's name, amount per payday, target, or archive it."""
-    service.update_goal(session, goal_id, data)
+    service.update_goal(session, goal_id, data, today)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

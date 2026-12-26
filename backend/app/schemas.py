@@ -67,7 +67,7 @@ class OccurrenceRead(BaseModel):
     """One due date of a bill, with the amount and status that apply to that date.
 
     due_date is the day it is due; scheduled_date is the day the bill's schedule gives, which identifies it.
-    They differ only when this one date was moved.
+    They differ only when this one date was moved. usual_amount is the amount without a one-off change.
     """
 
     bill_id: int
@@ -75,8 +75,10 @@ class OccurrenceRead(BaseModel):
     due_date: date
     scheduled_date: date
     amount: Decimal
+    usual_amount: Decimal
     status: BillStatus
     amount_overridden: bool
+    repeats: bool
     autopay: bool
     savings_goal_id: int | None = None
 

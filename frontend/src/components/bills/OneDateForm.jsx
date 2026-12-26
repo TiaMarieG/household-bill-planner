@@ -29,14 +29,14 @@ export default function OneDateForm({ bill, occurrence, saving, serverError, onS
   else if (date < earliest || date > latest) errors.date = `Choose a day within ${MAX_MOVE_DAYS} days of the usual one.`;
   const shown = submitted ? errors : {};
 
-  const usual = Number(cleaned) === Number(bill.amount) && date === scheduled;
+  const usual = Number(cleaned) === Number(occurrence.usual_amount) && date === scheduled;
 
   const handleSubmit = (event) => {
     event.preventDefault();
     setSubmitted(true);
     if (Object.keys(errors).length > 0) return;
     onSubmit({
-      amount_override: Number(cleaned) === Number(bill.amount) ? null : cleaned,
+      amount_override: Number(cleaned) === Number(occurrence.usual_amount) ? null : cleaned,
       moved_to: date === scheduled ? null : date,
     });
   };
@@ -46,7 +46,7 @@ export default function OneDateForm({ bill, occurrence, saving, serverError, onS
       <Field
         id={`${prefix}-amount`}
         label="Amount"
-        hint={`Usually ${formatMoney(bill.amount)}.`}
+        hint={`Usually ${formatMoney(occurrence.usual_amount)}.`}
         error={shown.amount}
       >
         {(props) => (
@@ -79,7 +79,7 @@ export default function OneDateForm({ bill, occurrence, saving, serverError, onS
           type="button"
           className="button button-small back-to-usual"
           onClick={() => {
-            setAmount(bill.amount);
+            setAmount(occurrence.usual_amount);
             setDate(scheduled);
           }}
         >

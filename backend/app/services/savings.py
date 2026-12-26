@@ -4,7 +4,7 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.domain.recurrence import Frequency, occurrences_between
+from app.domain.recurrence import Frequency
 from app.errors import Invalid, NotFound, check_not_future
 from app.models import Bill, SavingsBalance, SavingsGoal
 from app.schemas import (
@@ -14,7 +14,7 @@ from app.schemas import (
     SavingsGoalUpdate,
     SavingsOverviewRead,
 )
-from app.services.bills import cleared_by_bill, monthly_amount
+from app.services.bills import change_bill, cleared_by_bill, monthly_amount
 from app.services.household import get_settings
 
 ZERO = Decimal("0.00")
@@ -65,20 +65,20 @@ def follow_payday(session: Session, today: date) -> int:
         aligned = schedule.is_payday(bill.anchor_date)
         if aligned and bill.frequency is Frequency.WEEKS and bill.interval_count == weeks and bill.until_date is None:
             continue
-        bill.frequency = Frequency.WEEKS
-        bill.interval_count = weeks
-        bill.until_date = None
+        changes = {"frequency": Frequency.WEEKS, "interval_count": weeks, "until_date": None}
         if not aligned:
-            bill.anchor_date = _next_payday(schedule, today)
+            changes["anchor_date"] = _next_payday(schedule, today)
+        change_bill(bill, changes, today)
         moved += 1
     session.commit()
     return moved
 
 
-def rescale_transfers(session: Session, old_weeks: int, new_weeks: int) -> None:
+def rescale_transfers(session: Session, old_weeks: int, new_weeks: int, today: date) -> None:
     """Scale every savings transfer for paydays new_weeks apart instead of old_weeks, so each month stays about the same."""
     for goal in session.scalars(select(SavingsGoal).where(SavingsGoal.bill_id.is_not(None))):
-        goal.bill.amount = (goal.bill.amount * new_weeks / old_weeks).quantize(CENT, rounding=ROUND_HALF_UP)
+        amount = (goal.bill.amount * new_weeks / old_weeks).quantize(CENT, rounding=ROUND_HALF_UP)
+        change_bill(goal.bill, {"amount": amount}, today)
 
 
 def create_goal(session: Session, data: SavingsGoalCreate, today: date) -> SavingsGoal:
@@ -111,7 +111,7 @@ def create_goal(session: Session, data: SavingsGoalCreate, today: date) -> Savin
     return goal
 
 
-def update_goal(session: Session, goal_id: int, data: SavingsGoalUpdate) -> SavingsGoal:
+def update_goal(session: Session, goal_id: int, data: SavingsGoalUpdate, today: date) -> SavingsGoal:
     """Change a goal; its name, amount and archived state carry over to its transfer bill."""
     goal = get_goal(session, goal_id)
     changes = data.model_dump(exclude_unset=True)
@@ -125,7 +125,7 @@ def update_goal(session: Session, goal_id: int, data: SavingsGoalUpdate) -> Savi
     if "per_payday" in changes:
         if goal.bill is None:
             raise InvalidGoal("This goal's transfer bill was deleted, so it has no amount to change")
-        goal.bill.amount = changes["per_payday"]
+        change_bill(goal.bill, {"amount": changes["per_payday"]}, today)
     if "is_active" in changes:
         goal.is_active = changes["is_active"]
         if goal.bill is not None:
@@ -160,7 +160,7 @@ def add_balance(session: Session, goal_id: int, data: SavingsBalanceCreate, toda
 
 def _upcoming_transfers(bill: Bill, today: date, until: date) -> list[date]:
     """The transfer bill's due dates from today through until."""
-    return occurrences_between(bill.rule(), today, until)
+    return bill.scheduled_between(today, until)
 
 
 def _status(goal: SavingsGoal, moved: Decimal, today: date) -> SavingsGoalStatus:

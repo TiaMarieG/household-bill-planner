@@ -291,6 +291,12 @@
   stroke: var(--bar-overdue);
 }
 
+.day-bill .one-time-mark {
+  flex: none;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
 .day-bill .autopay-mark {
   color: currentColor;
 }

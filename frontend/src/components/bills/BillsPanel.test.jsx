@@ -283,13 +283,13 @@ describe("editing a bill", () => {
     expect(writes()).toEqual([expect.objectContaining({ method: "PATCH", path: "/bills/1", body: { amount: "125" } })]);
   });
 
-  it("warns before a schedule change removes saved statuses", async () => {
+  it("says what a schedule change leaves alone", async () => {
     const { writes } = setup();
     const dialog = await openEdit("Medicine");
 
     setDate("First due date", "2026-10-12");
 
-    expect(within(dialog).getByRole("status")).toHaveTextContent("removes saved payment statuses");
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Dates already paid or processing stay where they are");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
     expect(writes()[0].body).toEqual({ anchor_date: "2026-10-12" });
   });
@@ -318,13 +318,13 @@ describe("editing a bill", () => {
     expect(within(custom).getByLabelText("Unit")).toHaveValue("weeks");
   });
 
-  it("changing the schedule through a preset warns and sends the new schedule", async () => {
+  it("changing the schedule through a preset explains and sends the new schedule", async () => {
     const { writes } = setup();
     const dialog = await openEdit("Rent");
 
     await userEvent.selectOptions(within(dialog).getByLabelText("Repeats"), "Quarterly");
 
-    expect(within(dialog).getByRole("status")).toHaveTextContent("removes saved payment statuses");
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Dates already paid or processing stay where they are");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
     expect(writes()[0].body).toEqual({ interval_count: 3 });
   });

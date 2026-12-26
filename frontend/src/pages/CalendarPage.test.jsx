@@ -17,9 +17,11 @@ const occurrence = (
   due_date,
   scheduled_date: due_date,
   amount,
+  usual_amount: amount,
   status,
   amount_overridden,
   autopay,
+  repeats: true,
 });
 
 function novemberBills() {
@@ -359,7 +361,11 @@ describe("day panel", () => {
   });
 
   it("puts a date back to the bill's usual amount and day", async () => {
-    const bills = [{ ...occurrence(1, "Rent", "2026-11-03", "1500.00", "unpaid", true), scheduled_date: "2026-11-01" }];
+    const bills = [{
+        ...occurrence(1, "Rent", "2026-11-03", "1500.00", "unpaid", true),
+        scheduled_date: "2026-11-01",
+        usual_amount: "1450.00",
+      }];
     const { calls } = setup({
       bills,
       path: "/?month=2026-11&day=2026-11-03",
@@ -389,6 +395,20 @@ describe("day panel", () => {
 
     expect(within(editor).queryByRole("radio", { name: "Only this date" })).not.toBeInTheDocument();
     expect(within(editor).getByLabelText("Repeats")).toBeInTheDocument();
+    expect(editor).toHaveTextContent("This is a one-time bill, so this is its only due date.");
+  });
+
+  it("labels one-time bills on the calendar and in the day's list", async () => {
+    const bills = [
+      { ...occurrence(8, "Registration", "2026-11-12", "96.00"), repeats: false },
+      occurrence(7, "Electric", "2026-11-12", "96.40"),
+    ];
+    setup({ bills, path: "/?month=2026-11&day=2026-11-12" });
+
+    const panel = await screen.findByRole("dialog", { name: "Thursday, November 12" });
+    expect((await within(panel).findByText("Registration")).closest("li")).toHaveTextContent("One-time");
+    expect(within(panel).getByText("Electric").closest("li")).not.toHaveTextContent("One-time");
+    expect(within(dayButton("Thursday, November 12")).getAllByTitle("One-time bill")).toHaveLength(1);
   });
 
   it("changes the status of a moved date by its original date", async () => {
@@ -412,7 +432,9 @@ describe("day panel", () => {
       },
     });
     await userEvent.click(within(editor).getByRole("radio", { name: "Every date" }));
-    expect(editor).toHaveTextContent("Changes every due date of this bill, past and future.");
+    expect(editor).toHaveTextContent(
+      "Changes every unpaid due date. Dates already paid or processing stay as they were."
+    );
     expect(amount).not.toBeInTheDocument();
 
     await userEvent.clear(within(editor).getByLabelText("Amount"));
@@ -563,6 +585,7 @@ describe("weeks ahead beside the calendar", () => {
       "4 weeks",
       "6 weeks",
       "8 weeks",
+      "12 weeks",
     ]);
     await userEvent.selectOptions(within(weeks).getByLabelText("Show"), "8 weeks");
 

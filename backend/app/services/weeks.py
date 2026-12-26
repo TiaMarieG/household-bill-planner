@@ -64,7 +64,7 @@ def _apply(
     settings.follows_earner_id = earner.id if earner is not None else None
     session.add(settings)
     if savings_amounts == "per_month" and old_weeks is not None and old_weeks != weeks:
-        savings.rescale_transfers(session, old_weeks, weeks)
+        savings.rescale_transfers(session, old_weeks, weeks, today)
     session.commit()
     savings.follow_payday(session, today)
     session.refresh(settings)

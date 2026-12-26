@@ -97,6 +97,7 @@ export default function BillsPanel() {
                   <span className="bill-row-name">
                     <span id={`bill-${bill.id}-name`}>{bill.name}</span>
                     {bill.autopay && <AutopayMark />}
+                    {bill.frequency === "once" && <span className="tag">One-time</span>}
                     {bill.savings_goal_id && <span className="tag">Savings</span>}
                     {!bill.is_active && <span className="tag">Archived</span>}
                   </span>

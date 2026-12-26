@@ -37,6 +37,7 @@ export default function BillStatusList({ bills, today, onEdit, showDueDate = fal
                 <span className="panel-bill-name">
                   {bill.name}
                   {bill.autopay && <AutopayMark />}
+                  {!bill.repeats && <span className="tag">One-time</span>}
                 </span>
                 <span className="panel-bill-amount">{formatMoney(bill.amount)}</span>
               </div>

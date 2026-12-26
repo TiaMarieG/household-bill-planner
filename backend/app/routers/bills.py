@@ -57,8 +57,8 @@ def get_bill(bill_id: int, session: SessionDep, today: TodayDep):
 
 @router.patch("/bills/{bill_id}", response_model=BillRead)
 def update_bill(bill_id: int, data: BillUpdate, session: SessionDep, today: TodayDep):
-    """Change some fields of a bill; schedule changes drop statuses for dates that no longer exist."""
-    return _read(session, service.update_bill(session, bill_id, data), today)
+    """Change some fields of a bill; dates already paid or processing stay as they were."""
+    return _read(session, service.update_bill(session, bill_id, data, today), today)
 
 
 @router.delete("/bills/{bill_id}", status_code=status.HTTP_204_NO_CONTENT)

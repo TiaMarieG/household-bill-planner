@@ -211,16 +211,6 @@ def test_unknown_status_rejected(client):
     assert response.status_code == 422
 
 
-def test_schedule_change_drops_statuses_for_dates_that_no_longer_exist(client):
-    bill = create(client, MEDICINE)
-    client.put(f"/api/bills/{bill['id']}/occurrences/2026-11-03", json={"status": "paid_cleared"})
-
-    client.patch(f"/api/bills/{bill['id']}", json={"anchor_date": "2026-11-05"})
-    client.patch(f"/api/bills/{bill['id']}", json={"anchor_date": "2026-11-03"})
-
-    assert occurrences(client)[0]["status"] == "unpaid"
-
-
 def test_non_schedule_change_keeps_statuses(client):
     bill = create(client, MEDICINE)
     client.put(f"/api/bills/{bill['id']}/occurrences/2026-11-03", json={"status": "paid_cleared"})

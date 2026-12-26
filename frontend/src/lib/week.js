@@ -4,7 +4,7 @@ import { formatDate, parseISODate } from "./format.js";
 import { isMoney, normalizeMoneyInput } from "./money.js";
 
 export const WINDOWS_FETCHED = 13;
-export const WEEKS_AHEAD_CHOICES = [4, 6, 8];
+export const WEEKS_AHEAD_CHOICES = [4, 6, 8, 12];
 export const WEEKS_AHEAD_DEFAULT = 6;
 const OLDER_BALANCE_WINDOWS = 7;
 
