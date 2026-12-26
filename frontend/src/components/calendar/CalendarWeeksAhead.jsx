@@ -1,6 +1,12 @@
 import { Link } from "react-router";
 import { formatMoney } from "../../lib/format.js";
-import { WEEKS_AHEAD_SHOWN, currentWindowIndex, missingSetup, windowWord } from "../../lib/week.js";
+import {
+  WEEKS_AHEAD_CHOICES,
+  currentWindowIndex,
+  missingSetup,
+  rowsForWeeks,
+  windowWord,
+} from "../../lib/week.js";
 import UpdateBalanceButton from "../week/UpdateBalanceButton.jsx";
 import WeeksAhead from "../week/WeeksAhead.jsx";
 import BankBalance from "./BankBalance.jsx";
@@ -15,8 +21,35 @@ function thisWeekNote(window, word) {
   return parts.length > 0 ? `This ${word}'s bills include ${parts.join(", and ")}.` : null;
 }
 
-/** The weeks-ahead table beside the calendar with the bank balance it starts from, or what's needed first. */
-export default function CalendarWeeksAhead({ summary, today, selectedStart, onSelect, earners }) {
+/** The menu beside the Weeks ahead title that chooses how far ahead the table reaches. */
+function RangeMenu({ weeks, onChange }) {
+  return (
+    <label className="weeks-ahead-range">
+      <span className="muted small">Show</span>
+      <select value={weeks} onChange={(event) => onChange(Number(event.target.value))}>
+        {WEEKS_AHEAD_CHOICES.map((choice) => (
+          <option key={choice} value={choice}>
+            {choice} weeks
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * The weeks-ahead table beside the calendar with the bank balance it starts from, or what's needed first.
+ * weeksShown is how many weeks ahead to show, chosen with the menu beside the title (onWeeksShownChange).
+ */
+export default function CalendarWeeksAhead({
+  summary,
+  today,
+  selectedStart,
+  onSelect,
+  earners,
+  weeksShown,
+  onWeeksShownChange,
+}) {
   const notice = (body) => (
     <section className="week-card weeks-ahead-card" aria-label="Weeks ahead">
       <h2>Weeks ahead</h2>
@@ -63,7 +96,8 @@ export default function CalendarWeeksAhead({ summary, today, selectedStart, onSe
 
   return (
     <WeeksAhead
-      windows={windows.slice(current, current + WEEKS_AHEAD_SHOWN)}
+      windows={windows.slice(current, current + rowsForWeeks(windows, weeksShown))}
+      action={<RangeMenu weeks={weeksShown} onChange={onWeeksShownChange} />}
       currentStart={windows[current].start}
       selectedStart={selectedStart}
       onSelect={onSelect}

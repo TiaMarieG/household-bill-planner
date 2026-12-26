@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "./client.js";
 import { ME_KEY, signOutLocally } from "./queryClient.js";
 
@@ -181,11 +181,12 @@ export function useDeleteEarner() {
   });
 }
 
-/** Payday-to-payday windows projected forward from the latest bank balance. */
+/** Payday-to-payday windows projected forward from the latest bank balance; changing the count keeps the old rows until the new ones arrive. */
 export function useSummary(windowCount) {
   return useQuery({
     queryKey: ["summary", windowCount],
     queryFn: ({ signal }) => apiFetch(`/summary?windows=${windowCount}`, { signal }),
+    placeholderData: keepPreviousData,
   });
 }
 

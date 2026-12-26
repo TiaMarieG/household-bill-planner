@@ -384,6 +384,75 @@ describe("weeks ahead beside the calendar", () => {
     globalThis.localStorage.clear();
   });
 
+  const manyWeeks = (count, days = 7) =>
+    Array.from({ length: count }, (_, index) => {
+      const start = new Date(2026, 9, 30 + index * days);
+      const end = new Date(2026, 9, 30 + index * days + days - 1);
+      const iso = (date) =>
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      return budgetWeek(iso(start), iso(end), "100.00");
+    });
+
+  it("asks for the six weeks shown plus room for an older balance", async () => {
+    const { calls } = weeksSetup();
+
+    await loadedPanel();
+
+    expect(screen.getByLabelText("Show")).toHaveValue("6");
+    expect(calls.find((call) => call.path === "/summary").query).toEqual({ windows: "13" });
+  });
+
+  it("shows more weeks ahead when chosen, and remembers the choice", async () => {
+    const { calls } = weeksSetup({
+      summaryResponse: ({ query }) => ({ body: summaryBody({ windows: manyWeeks(Number(query.windows)) }) }),
+    });
+    const weeks = await loadedPanel();
+
+    expect(within(weeks).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "4 weeks",
+      "6 weeks",
+      "8 weeks",
+    ]);
+    await userEvent.selectOptions(within(weeks).getByLabelText("Show"), "8 weeks");
+
+    expect(calls.filter((call) => call.path === "/summary").at(-1).query).toEqual({ windows: "15" });
+    await waitFor(() => expect(within(weeks).getAllByRole("row")).toHaveLength(9));
+    expect(globalThis.localStorage.getItem("calendar.weeksAheadRange")).toBe("8");
+  });
+
+  it("ignores a remembered choice that is no longer offered", async () => {
+    globalThis.localStorage.setItem("calendar.weeksAheadRange", "26");
+    weeksSetup();
+
+    const weeks = await loadedPanel();
+
+    expect(within(weeks).getByLabelText("Show")).toHaveValue("6");
+  });
+
+  it("starts with the remembered choice", async () => {
+    globalThis.localStorage.setItem("calendar.weeksAheadRange", "4");
+    weeksSetup({
+      summaryResponse: ({ query }) => ({ body: summaryBody({ windows: manyWeeks(Number(query.windows)) }) }),
+    });
+
+    const weeks = await loadedPanel();
+
+    expect(within(weeks).getByLabelText("Show")).toHaveValue("4");
+    expect(within(weeks).getAllByRole("row")).toHaveLength(5);
+  });
+
+  it("counts weeks, not rows, when paydays are two weeks apart", async () => {
+    globalThis.localStorage.setItem("calendar.weeksAheadRange", "8");
+    weeksSetup({
+      summaryResponse: ({ query }) => ({ body: summaryBody({ windows: manyWeeks(Number(query.windows), 14) }) }),
+    });
+
+    await screen.findByText("This period", { selector: ".this-week" });
+    const weeks = screen.getByRole("region", { name: "Weeks ahead" });
+
+    expect(within(weeks).getAllByRole("row")).toHaveLength(5);
+  });
+
   it("shows six weeks from this one by default, with short weeks flagged", async () => {
     weeksSetup();
 

@@ -4,7 +4,21 @@ import { formatDate, parseISODate } from "./format.js";
 import { isMoney, normalizeMoneyInput } from "./money.js";
 
 export const WINDOWS_FETCHED = 13;
-export const WEEKS_AHEAD_SHOWN = 6;
+export const WEEKS_AHEAD_CHOICES = [4, 6, 8];
+export const WEEKS_AHEAD_DEFAULT = 6;
+const OLDER_BALANCE_WINDOWS = 7;
+
+/** Windows to ask for so `weeks` weeks can be shown even when the balance was entered up to seven windows ago. */
+export function windowsToFetch(weeks) {
+  return weeks + OLDER_BALANCE_WINDOWS;
+}
+
+/** Rows that cover `weeks` weeks: one per week, or fewer when each window is two or more weeks long. */
+export function rowsForWeeks(windows, weeks) {
+  const [first] = windows;
+  const weeksPerRow = first ? Math.max(1, Math.round((dayNumber(first.end) - dayNumber(first.start) + 1) / 7)) : 1;
+  return Math.ceil(weeks / weeksPerRow);
+}
 
 /** "week" when each budget window is one week long, or "period" when paydays are two or more weeks apart. */
 export function windowWord(windows) {

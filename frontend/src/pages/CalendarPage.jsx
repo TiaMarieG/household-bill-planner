@@ -22,7 +22,7 @@ import {
 import { formatDate, formatMoney, toISODate } from "../lib/format.js";
 import { sumMoney } from "../lib/money.js";
 import { readPreference, savePreference } from "../lib/storage.js";
-import { WINDOWS_FETCHED, windowOverlaps } from "../lib/week.js";
+import { WEEKS_AHEAD_CHOICES, WEEKS_AHEAD_DEFAULT, windowOverlaps, windowsToFetch } from "../lib/week.js";
 import "./CalendarPage.css";
 
 /** Group bill occurrences by due date, most urgent first within each day. */
@@ -55,6 +55,7 @@ const PANELS = [
   { id: "paychecks", label: "Paychecks", storageKey: "calendar.paychecks", shownByDefault: false },
   { id: "bills", label: "Bills", storageKey: "calendar.bills", shownByDefault: false },
 ];
+const WEEKS_SHOWN_KEY = "calendar.weeksAheadRange";
 
 /** Which side panels this browser last left open, plus one the address asks to open (?open=bills). */
 function readPanelPreferences(openParam) {
@@ -147,7 +148,14 @@ export default function CalendarPage() {
 
   const occurrences = useOccurrences(start, end);
   const earners = useEarners();
-  const summary = useSummary(WINDOWS_FETCHED);
+  const [weeksShown, setWeeksShown] = useState(() =>
+    Number(
+      readPreference(WEEKS_SHOWN_KEY, String(WEEKS_AHEAD_DEFAULT), (stored) =>
+        WEEKS_AHEAD_CHOICES.includes(Number(stored))
+      )
+    )
+  );
+  const summary = useSummary(windowsToFetch(weeksShown));
   const setStatus = useSetBillStatus();
   const [announcement, setAnnouncement] = useState("");
   const [pinned, setPinned] = useState(null);
@@ -347,6 +355,11 @@ export default function CalendarPage() {
                 earners={earners.data ?? []}
                 selectedStart={chosenWeek?.start ?? null}
                 onSelect={chooseWeek}
+                weeksShown={weeksShown}
+                onWeeksShownChange={(weeks) => {
+                  setWeeksShown(weeks);
+                  savePreference(WEEKS_SHOWN_KEY, String(weeks));
+                }}
               />
             </div>
           )}

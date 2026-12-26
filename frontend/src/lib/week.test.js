@@ -7,7 +7,9 @@ import {
   peoplePaidOn,
   relativeDay,
   validateBalance,
+  rowsForWeeks,
   windowWord,
+  windowsToFetch,
 } from "./week.js";
 
 const windows = [
@@ -107,5 +109,18 @@ describe("windowWord", () => {
     expect(windowWord([{ start: "2026-11-27", end: "2026-12-03" }])).toBe("week");
     expect(windowWord([{ start: "2026-12-03", end: "2026-12-16" }])).toBe("period");
     expect(windowWord([])).toBe("week");
+  });
+});
+
+describe("how far Weeks ahead reaches", () => {
+  it("asks for seven extra windows so an older balance still reaches the chosen range", () => {
+    expect(windowsToFetch(6)).toBe(13);
+    expect(windowsToFetch(8)).toBe(15);
+  });
+
+  it("covers the weeks with one row each, or half as many for two-week periods", () => {
+    expect(rowsForWeeks([{ start: "2026-11-27", end: "2026-12-03" }], 8)).toBe(8);
+    expect(rowsForWeeks([{ start: "2026-12-03", end: "2026-12-16" }], 8)).toBe(4);
+    expect(rowsForWeeks([{ start: "2026-12-03", end: "2026-12-16" }], 13)).toBe(7);
   });
 });

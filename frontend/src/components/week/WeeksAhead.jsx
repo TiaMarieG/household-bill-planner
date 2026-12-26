@@ -12,15 +12,19 @@ function Money({ amount, roundDown = false }) {
 /**
  * Upcoming payday-to-payday weeks, each read as one line: Pay arrives, Total is what's there once it
  * lands (last week's Left plus Pay), Bills (with savings transfers) go out, and Left is what remains.
- * Short weeks are flagged; choosing a week calls onSelect. children sit between the title and the table.
+ * Short weeks are flagged; choosing a week calls onSelect. action sits beside the title (the range menu),
+ * and children between the title and the table.
  */
-export default function WeeksAhead({ windows, selectedStart, onSelect, currentStart, hint, footnote, children }) {
+export default function WeeksAhead({ windows, selectedStart, onSelect, currentStart, hint, footnote, action, children }) {
   const titleId = useId();
   const word = windowWord(windows);
 
   return (
     <section className="week-card weeks-ahead-card" aria-labelledby={titleId}>
-      <h2 id={titleId}>Weeks ahead</h2>
+      <div className="weeks-ahead-header">
+        <h2 id={titleId}>Weeks ahead</h2>
+        {action}
+      </div>
       {children}
       {hint && <p className="muted small weeks-ahead-hint">{hint}</p>}
       <div className="weeks-ahead-scroll">

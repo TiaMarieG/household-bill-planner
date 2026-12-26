@@ -38,7 +38,8 @@ answers the question that matters on payday: **after this week's bills, what's l
   each payday-to-payday week left to right: Pay, Total (last week's Left plus Pay), Bills
   (including savings transfers), Left, with short weeks in red. One plain sentence
   explains anything in this week's bills a bank app shows differently, like payments
-  that haven't left the account yet.
+  that haven't left the account yet. A Show menu picks how far ahead it reaches (4, 6
+  or 8 weeks), remembered per browser.
 - **Everything on one screen:** beside the calendar, toggle panels (each remembered per
   browser) for the weeks ahead, paychecks (enter hours worked per person and week, which
   count as an estimate until then, or the exact take-home amount for a bonus, holiday pay
