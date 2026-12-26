@@ -79,7 +79,10 @@ the two orders come out the same.
 - Debts in the chosen order, each with its place and reason, today's balance and how it
   was worked out, payment, payoff month in the chosen plan, interest over the next year,
   annual fee, limit in use, a progress bar for loans with an original amount, warnings,
-  and actions: Update balance, Log payment, Edit, Paid off, Delete.
+  and actions: Update balance, Log payment, History, Edit, Paid off, Delete.
+- History: logged payments and statement balances, each with a Delete button for fixing a
+  mistake. Deleting the current statement brings back the one before it, and payments logged
+  since that one count again. The last statement can't be deleted.
 - Marking a card paid off asks whether to keep it open or close it, and mentions that
   closing can lower credit scores for a while. Paid-off debts move to their own list,
   where a card can be closed later or a debt reopened.

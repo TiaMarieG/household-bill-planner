@@ -426,3 +426,93 @@ describe("suggested extra from the weekly numbers", () => {
     expect(await screen.findByText(/Enter your bank balance on the calendar to get a suggestion/)).toBeInTheDocument();
   });
 });
+
+describe("history", () => {
+  const VISA_ENTRIES = {
+    payments: [
+      { id: 21, amount: "500.00", paid_on: "2026-12-02", recorded_at: "2026-12-02T18:00:00Z" },
+      { id: 20, amount: "75.00", paid_on: "2026-11-10", recorded_at: "2026-11-10T18:00:00Z" },
+    ],
+    balances: [
+      { id: 31, amount: "2140.00", as_of_date: "2026-11-21", recorded_at: "2026-11-21T18:00:00Z" },
+      { id: 30, amount: "2300.00", as_of_date: "2026-10-21", recorded_at: "2026-10-21T18:00:00Z" },
+    ],
+  };
+
+  /** Open the Rewards Visa history on a fake API that remembers what was deleted. */
+  async function openHistory(entries = VISA_ENTRIES, routes = {}) {
+    const state = structuredClone(entries);
+    const remove = (list, id) => () => {
+      state[list] = state[list].filter((entry) => entry.id !== id);
+      return { status: 204 };
+    };
+    const api = setup({
+      routes: {
+        "GET /debts/1/payments": () => ({ body: state.payments }),
+        "GET /debts/1/balances": () => ({ body: state.balances }),
+        "DELETE /debts/1/payments/21": remove("payments", 21),
+        "DELETE /debts/1/balances/31": remove("balances", 31),
+        ...routes,
+      },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "History for Rewards Visa" }));
+    const dialog = screen.getByRole("dialog", { name: "History for Rewards Visa" });
+    await within(dialog).findByText("Statement balances");
+    return { ...api, dialog };
+  }
+
+  it("says which statement is current and which payments it already includes", async () => {
+    const { dialog } = await openHistory();
+
+    expect(within(dialog).getAllByRole("listitem").map((item) => item.querySelector(".debt-history-entry").textContent)).toEqual([
+      "$500.00 paid Wed, Dec 2",
+      "$75.00 paid Tue, Nov 10In the statement",
+      "$2,140.00 on Sat, Nov 21Current",
+      "$2,300.00 on Wed, Oct 21",
+    ]);
+  });
+
+  it("deletes a payment only after asking, then refreshes the debts", async () => {
+    const { dialog, writes, calls } = await openHistory();
+    const name = "$500.00 paid Wed, Dec 2";
+
+    await userEvent.click(within(dialog).getByRole("button", { name: `Delete ${name}` }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep" }));
+    expect(writes()).toEqual([]);
+
+    const loads = calls.filter((call) => call.path === "/debts/overview").length;
+    await userEvent.click(within(dialog).getByRole("button", { name: `Delete ${name}` }));
+    await userEvent.click(within(dialog).getByRole("button", { name: `Yes, delete ${name}` }));
+
+    expect(await within(dialog).findByText(`Deleted ${name}.`)).toHaveFocus();
+    await waitFor(() => expect(within(dialog).queryByText(name)).not.toBeInTheDocument());
+    expect(writes()).toMatchObject([{ method: "DELETE", path: "/debts/1/payments/21" }]);
+    expect(calls.filter((call) => call.path === "/debts/overview").length).toBeGreaterThan(loads);
+  });
+
+  it("deletes a statement, and the one left becomes current and can't be deleted", async () => {
+    const { dialog } = await openHistory();
+    const name = "$2,140.00 on Sat, Nov 21";
+
+    await userEvent.click(within(dialog).getByRole("button", { name: `Delete ${name}` }));
+    await userEvent.click(within(dialog).getByRole("button", { name: `Yes, delete ${name}` }));
+
+    expect(await within(dialog).findByText(/A debt needs one statement balance/)).toBeInTheDocument();
+    const left = within(dialog).getByText("$2,300.00 on Wed, Oct 21").closest("li");
+    expect(left).toHaveTextContent("Current");
+    expect(within(left).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("keeps the entry and says why when deleting fails", async () => {
+    const { dialog } = await openHistory(VISA_ENTRIES, {
+      "DELETE /debts/1/payments/21": { status: 500, body: { detail: "Database down" } },
+    });
+    const name = "$500.00 paid Wed, Dec 2";
+
+    await userEvent.click(within(dialog).getByRole("button", { name: `Delete ${name}` }));
+    await userEvent.click(within(dialog).getByRole("button", { name: `Yes, delete ${name}` }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Couldn't delete it: Database down");
+    expect(within(dialog).getByText(name)).toBeInTheDocument();
+  });
+});

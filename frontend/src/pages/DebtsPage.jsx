@@ -14,6 +14,7 @@ import Modal from "../components/Modal.jsx";
 import AmountDateForm from "../components/debts/AmountDateForm.jsx";
 import DebtCard from "../components/debts/DebtCard.jsx";
 import DebtForm from "../components/debts/DebtForm.jsx";
+import DebtHistory from "../components/debts/DebtHistory.jsx";
 import PayoffPlans from "../components/debts/PayoffPlans.jsx";
 import { DEFAULT_ORDER, ORDERS, inPlanOrder, kindLabel, payoffReason } from "../lib/debts.js";
 import { formatDate, formatMoney, toISODate } from "../lib/format.js";
@@ -170,6 +171,7 @@ export default function DebtsPage() {
                   planPayoff={plan.paid_off_on[item.id]}
                   onUpdateBalance={() => open("balance", item)}
                   onLogPayment={() => open("payment", item)}
+                  onHistory={() => open("history", item)}
                   onEdit={() => open("edit", item)}
                   onPaidOff={() => open("paid-off", item)}
                   onDelete={() => open("delete", item)}
@@ -282,6 +284,12 @@ export default function DebtsPage() {
             }
             onCancel={close}
           />
+        </Modal>
+      )}
+
+      {dialog?.kind === "history" && (
+        <Modal title={`History for ${debt.name}`} onClose={close}>
+          <DebtHistory debt={debt} />
         </Modal>
       )}
 

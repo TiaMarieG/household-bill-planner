@@ -355,6 +355,30 @@ export function useAddDebtPayment() {
   return useDebtMutation(({ id, body }) => apiFetch(`/debts/${id}/payments`, { method: "POST", body }));
 }
 
+/** A debt's saved entries, newest first: { payments, balances }, for finding and deleting a mistake. */
+export function useDebtHistory(id) {
+  return useQuery({
+    queryKey: ["debts", "history", id],
+    queryFn: async ({ signal }) => {
+      const [payments, balances] = await Promise.all([
+        apiFetch(`/debts/${id}/payments`, { signal }),
+        apiFetch(`/debts/${id}/balances`, { signal }),
+      ]);
+      return { payments, balances };
+    },
+  });
+}
+
+/** Delete a payment logged by mistake. */
+export function useDeleteDebtPayment() {
+  return useDebtMutation(({ id, entryId }) => apiFetch(`/debts/${id}/payments/${entryId}`, { method: "DELETE" }));
+}
+
+/** Delete a statement balance entered by mistake; the one before it takes over. */
+export function useDeleteDebtBalance() {
+  return useDebtMutation(({ id, entryId }) => apiFetch(`/debts/${id}/balances/${entryId}`, { method: "DELETE" }));
+}
+
 /** Savings goals with today's balances, totals and archived goals. */
 export function useSavings() {
   return useQuery({ queryKey: ["savings"], queryFn: ({ signal }) => apiFetch("/savings", { signal }) });

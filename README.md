@@ -111,7 +111,8 @@ answers the question that matters on payday: **after this week's bills, what's l
   from the weekly numbers (after bills and savings) that keeps every coming week at least
   $500 in the bank, or a one-time payment to the first debt. Each debt shows its
   payment, payoff month, interest over the next year, how much of a card's limit is in
-  use, and warnings when a payment doesn't cover the interest or a statement is old.
+  use, and warnings when a payment doesn't cover the interest or a statement is old. A
+  History button lists every logged payment and statement balance, so a typo can be deleted.
 
 - **Savings goals:** an emergency fund, a vacation, anything, each with an amount moved
   from checking every payday. That transfer appears on the calendar as a green bar on each

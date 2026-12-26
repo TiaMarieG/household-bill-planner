@@ -16,7 +16,7 @@ function balanceNote(debt) {
  * One debt in payoff order: its place and why, today's balance and how it was worked out, the payment,
  * when the chosen plan pays it off, card or loan details, warnings, and the actions for it.
  */
-export default function DebtCard({ debt, rank, reason, planPayoff, onUpdateBalance, onLogPayment, onEdit, onPaidOff, onDelete }) {
+export default function DebtCard({ debt, rank, reason, planPayoff, onUpdateBalance, onLogPayment, onHistory, onEdit, onPaidOff, onDelete }) {
   const titleId = useId();
   const warnings = debtWarnings(debt);
   const progress = debt.paid_off_percent === null ? null : Math.min(Number(debt.paid_off_percent), 100);
@@ -95,6 +95,9 @@ export default function DebtCard({ debt, rank, reason, planPayoff, onUpdateBalan
         </button>
         <button type="button" className="button button-small" onClick={onLogPayment} aria-label={`Log a payment for ${debt.name}`}>
           Log payment
+        </button>
+        <button type="button" className="button button-small" onClick={onHistory} aria-label={`History for ${debt.name}`}>
+          History
         </button>
         <button type="button" className="button button-small" onClick={onEdit} aria-label={`Edit ${debt.name}`}>
           Edit

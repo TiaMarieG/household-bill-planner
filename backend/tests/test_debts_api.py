@@ -175,6 +175,17 @@ class TestCurrentBalance:
         assert status_of(client, fresh["id"])["statement_is_stale"] is False
         assert status_of(client, stale["id"])["statement_is_stale"] is True
 
+    def test_deleting_a_mistaken_statement_brings_back_the_one_before_and_its_payments(self, client):
+        debt = created(add_debt(client))
+        url = f"/api/debts/{debt['id']}"
+        created(client.post(f"{url}/payments", json={"amount": "200.00", "paid_on": "2026-11-30"}))
+        mistake = created(client.post(f"{url}/balances", json={"amount": "12000.00", "as_of_date": "2026-11-30"}))
+        assert status_of(client, debt["id"])["current_balance"] == "12000.00"
+
+        assert client.delete(f"{url}/balances/{mistake['id']}").status_code == 204
+
+        assert status_of(client, debt["id"])["current_balance"] == "1000.00"
+
     def test_the_last_statement_balance_cannot_be_deleted(self, client):
         debt = created(add_debt(client))
         only = client.get(f"/api/debts/{debt['id']}/balances").json()[0]
