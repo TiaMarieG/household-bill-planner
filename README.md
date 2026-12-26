@@ -44,7 +44,8 @@ answers the question that matters on payday: **after this week's bills, what's l
   browser) for the weeks ahead, paychecks (enter hours worked per person and week, which
   count as an estimate until then, or the exact take-home amount for a bonus, holiday pay
   or a short week; it opens on the next paycheck still to come and has its own week
-  buttons), and the full bill list.
+  buttons), and the full bill list. Pop-up windows such as Add bill can be dragged by
+  their title bar to see what's behind them.
 - **Three payment states per due date:** Unpaid, *Processing* (payment sent, money still
   in the account), and Paid – cleared. On the calendar, Alt- or Ctrl-click (Option or ⌘ on
   a Mac) a bill to step it to the next state, with Shift to step back; the change shows
