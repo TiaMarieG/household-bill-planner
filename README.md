@@ -47,7 +47,8 @@ feedback drives what gets built, changed and removed.
 
 - 950+ automated tests run on every push, with the backend tested against a real PostgreSQL
   database rather than a stand-in.
-- Playwright runs the whole app in Chromium, Firefox and WebKit.
+- Playwright runs the whole app in Chromium, Firefox and WebKit, including two people editing the
+  same bill.
 - Every run migrates the database down and back up, so migrations are tested in both
   directions.
 - One test fails if any private API route answers without a sign-in. Another fails if

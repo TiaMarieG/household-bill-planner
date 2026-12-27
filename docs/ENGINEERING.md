@@ -58,8 +58,11 @@ Why the app is built the way it is, and how it is tested. For the short version,
   Chromium, Firefox and WebKit. Each test starts from fresh sample data. There are no retries, so
   a test that only passes sometimes fails the build instead of being hidden; a failure keeps a
   screenshot and a step-by-step trace. They cover what the other tests can't: component tests have
-  no layout, so they missed a bug where a busy day's bills spilled out of view. The test for it
-  was checked by breaking the layout on purpose and confirming that it fails.
+  no layout, so they missed a bug where a busy day's bills spilled out of view, and they can't
+  show two people working from separate browsers. The rest follow everyday tasks: a new bill
+  counts against the week until it's marked cleared, deleting asks first, and changing one
+  month leaves the others alone. The bill and calendar tests were each checked by breaking the
+  app on purpose and confirming that they fail.
 - **CI also checks** that the migrations match the models (`alembic check`) and that the
   production build succeeds.
 - **Linting (`npm run lint`, also in CI):** ruff for Python (unused or undefined names,
