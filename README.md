@@ -58,6 +58,8 @@ feedback drives what gets built, changed and removed.
 **Operations**
 
 - CI lints, tests and builds, then migrates the hosted databases only if everything passed.
+- Every Python and npm package is locked to an exact version, so the site runs the versions CI
+  tested.
 - CodeQL scans the code, and every package is checked for known vulnerabilities, on each push and
   weekly.
 - The private site and the public demo run from the same code with separate databases, and

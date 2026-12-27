@@ -45,14 +45,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
+      - uses: ./.github/actions/setup-backend
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/requirements*.txt
-
-      - name: Install packages
-        run: python -m pip install -r requirements-dev.txt
+          groups: --group dev
 
       - name: Lint (ruff)
         run: python -m ruff check .
@@ -127,11 +122,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/requirements*.txt
+      - uses: ./.github/actions/setup-backend
 
       - uses: actions/setup-node@v7
         with:
@@ -143,7 +134,6 @@ jobs:
 
       - name: Install packages
         run: |
-          python -m pip install -r backend/requirements.txt
           npm ci
           npm ci --prefix frontend
 
@@ -181,14 +171,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/requirements*.txt
-
-      - name: Install packages
-        run: python -m pip install -r requirements.txt
+      - uses: ./.github/actions/setup-backend
 
       - name: Private site database
         env:

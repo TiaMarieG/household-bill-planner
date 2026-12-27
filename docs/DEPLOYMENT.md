@@ -138,7 +138,7 @@ work together for those minutes.
   - Environment variable changes only apply to deployments built after the change, so
     always redeploy after editing them (**Deployments → ⋯ → Redeploy**).
   - `ModuleNotFoundError`: the build didn't install the backend's packages. Vercel installs
-    them from `backend/pyproject.toml`; a test keeps its list in step with `requirements.txt`.
+    them from `backend/pyproject.toml` and `backend/uv.lock`, so check that both were committed.
 - **Sign-in works but pages fail** with a database error in the logs: check that the
   **Migrate hosted databases** job ran for that database (step 2).
 

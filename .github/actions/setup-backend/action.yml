@@ -1,0 +1,24 @@
+name: Set up the backend
+description: Install Python and the exact package versions in backend/uv.lock, and use them for later steps
+
+inputs:
+  groups:
+    description: Extra uv options, such as "--group dev" for the test and lint tools
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+
+    - name: Install locked packages
+      shell: bash
+      working-directory: backend
+      env:
+        GROUPS_OPTION: ${{ inputs.groups }}
+      run: |
+        python -m pip install --disable-pip-version-check "uv>=0.14,<0.15"
+        python -m uv sync --locked $GROUPS_OPTION
+        echo "$PWD/.venv/bin" >> "$GITHUB_PATH"

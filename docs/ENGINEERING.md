@@ -80,6 +80,9 @@ Monday, because a package can become unsafe without any change here.
   server that was first found by running the audit by hand.
 - **CodeQL** reads the Python, JavaScript, TypeScript and workflow code for security mistakes.
   Its findings go to the repository's private Security tab.
+- **Locked versions:** `uv.lock` and the npm lockfiles pin every package to an exact version and
+  checksum. What CI tested is what Vercel installs, and a release published an hour ago can't
+  slip into a deployment.
 - **Dependabot** opens pull requests with updates once a month: small ones grouped together,
   major versions on their own. New releases wait a week first, so a hijacked one
   has time to be noticed; security fixes don't wait.
