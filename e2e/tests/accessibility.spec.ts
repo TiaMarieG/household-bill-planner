@@ -68,8 +68,6 @@ const SCREENS: { name: string; open: (page: Page) => Promise<void> }[] = [
   },
 ];
 
-test.skip(({ browserName }) => browserName !== "chromium", "The rules read the page's code, so one browser is enough");
-
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} mode`, () => {
     test.use({ colorScheme });

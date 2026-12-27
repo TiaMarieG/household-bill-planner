@@ -122,6 +122,9 @@ statements: each function instance is short-lived, so Neon's pooler (PgBouncer, 
    on both databases (Postgres applies each migration in a transaction, so a failure or a
    cancelled run leaves the schema unchanged).
 3. Vercel builds and deploys both sites from the same push, in parallel with CI.
+4. **Check the live demo** waits for that deployment, then opens the demo and visits every page.
+5. **Publish the test report** puts the browser-test report on GitHub Pages. It needs
+   **Settings → Pages → Source** set to **GitHub Actions**. In a fork, steps 4 and 5 are skipped.
 
 Because steps 2 and 3 run side by side, new code can be live a minute or two before its
 migration lands. Keep migrations additive (add columns and tables first, remove old ones in

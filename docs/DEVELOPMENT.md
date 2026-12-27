@@ -85,7 +85,14 @@ npx playwright show-report e2e/playwright-report
 ```
 
 When a test fails, the report has a screenshot and a trace: a recording of every step that you
-can click through. In CI, download it from the run's **Artifacts** section.
+can click through. The [latest report](https://tiamarieg.github.io/household-bill-planner/) from the
+default branch is public; for any other run, download it from the run's **Artifacts** section.
+
+To run the check that CI makes on the live demo:
+
+```bash
+npx playwright test -c e2e/demo.config.ts
+```
 
 ## Python packages
 

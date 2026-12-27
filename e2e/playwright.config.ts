@@ -3,6 +3,9 @@ import { API_PORT, BACKEND, FRONTEND, PYTHON, SESSION_FILE, TIME_ZONE, WEB_PORT,
 
 const baseURL = `http://localhost:${WEB_PORT}`;
 
+/** These rules read the page's code, so checking them in one browser is enough. */
+const ACCESSIBILITY = "accessibility.spec.ts";
+
 const ciReporters: ReporterDescription[] = process.env.CI ? [["github"]] : [];
 
 /**
@@ -17,7 +20,7 @@ export default defineConfig({
   retries: 0,
   forbidOnly: Boolean(process.env.CI),
   outputDir: "./test-results",
-  reporter: [["list"], ["html", { open: "never", outputFolder: "./playwright-report" }], ...ciReporters],
+  reporter: [["list"], ["html", { open: "never", outputFolder: "./playwright-report", title: "Household Bill Planner: browser tests" }], ...ciReporters],
   use: {
     baseURL,
     storageState: SESSION_FILE,
@@ -27,8 +30,8 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    { name: "firefox", testIgnore: ACCESSIBILITY, use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", testIgnore: ACCESSIBILITY, use: { ...devices["Desktop Safari"] } },
   ],
   webServer: [
     {

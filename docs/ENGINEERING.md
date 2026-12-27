@@ -63,6 +63,10 @@ Why the app is built the way it is, and how it is tested. For the short version,
   counts against the week until it's marked cleared, deleting asks first, and changing one
   month leaves the others alone. The bill and calendar tests were each checked by breaking the
   app on purpose and confirming that they fail.
+- **The live demo** is checked after each deploy: CI waits for Vercel to finish that commit, then
+  opens the site like a visitor and visits every page. This catches what tests before a deploy
+  can't, such as a missing setting. It only reads, and it may retry, because it depends on the
+  internet and a database that sleeps when idle.
 - **CI also checks** that the migrations match the models (`alembic check`) and that the
   production build succeeds.
 - **Linting (`npm run lint`, also in CI):** ruff for Python (unused or undefined names,
