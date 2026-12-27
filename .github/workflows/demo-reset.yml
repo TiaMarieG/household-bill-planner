@@ -28,14 +28,14 @@ jobs:
         working-directory: backend
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Check the demo database is configured
         id: configured
         run: |
           if [ -z "$DATABASE_URL" ]; then echo "DEMO_DATABASE_URL_UNPOOLED is not set; skipping."; else echo "yes=true" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         if: steps.configured.outputs.yes
         with:
           python-version: "3.12"
