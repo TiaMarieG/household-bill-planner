@@ -25,7 +25,7 @@ background; stop it with `npm run db:stop`.
 
 | Command           | What it does                                                                 |
 | ----------------- | ---------------------------------------------------------------------------- |
-| `npm run setup`   | Creates `.env` (random local DB password) if missing, creates `backend/.venv`, installs Python and npm packages (root and frontend, exactly as the lockfiles list them; stop `npm run dev` first), starts Postgres, creates the test database, applies migrations. Safe to rerun. |
+| `npm run setup`   | Creates `.env` (random local DB password) if missing, creates `backend/.venv`, installs Python and npm packages exactly as the lockfiles list them (stop `npm run dev` first), starts Postgres, creates the test database, applies migrations. Safe to rerun. |
 | `npm run dev`     | Starts Postgres, applies any new migrations, then runs the API and web app together. |
 | `npm test`        | Runs backend (pytest) and frontend (Vitest) tests and reports both.          |
 | `npm run e2e`     | Runs the browser tests in Chromium, Firefox and WebKit against a database of their own (`bill_planner_e2e`), so your local data is untouched. The first run downloads the browsers. |
@@ -86,6 +86,19 @@ npx playwright show-report e2e/playwright-report
 
 When a test fails, the report has a screenshot and a trace: a recording of every step that you
 can click through. In CI, download it from the run's **Artifacts** section.
+
+## Python packages
+
+`backend/pyproject.toml` lists the packages the backend needs and the versions it accepts.
+`backend/uv.lock` records the exact version of every package, so your computer, CI and Vercel all
+run the same ones. Commit both. Run these from `backend/` with the virtual environment's Python:
+
+```bash
+python -m uv add --no-sync some-package     # add one (--group dev for a test or lint tool)
+python -m uv lock --upgrade                 # move everything to the newest allowed versions
+```
+
+Then run `npm run setup` from the repo root to install what the lockfile lists.
 
 ## Schema changes
 

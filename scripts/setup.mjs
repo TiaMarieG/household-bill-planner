@@ -17,6 +17,7 @@ import {
   venvPython,
 } from "./lib.mjs";
 
+const UV = "uv>=0.14,<0.15";
 const PLACEHOLDER_PASSWORD = "change-me";
 const MIN_PYTHON_CHECK = "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)";
 
@@ -48,7 +49,10 @@ function createEnvFile() {
   console.log("Created .env with a random local database password.");
 }
 
-/** Create backend/.venv if needed and install the backend's Python packages into it. */
+/**
+ * Create backend/.venv if needed and install the exact versions in backend/uv.lock into it. --inexact keeps uv itself,
+ * which lives in the same environment but isn't one of the app's packages.
+ */
 function installBackend(python) {
   step("Installing backend packages");
   if (!existsSync(venvPython())) {
@@ -57,9 +61,15 @@ function installBackend(python) {
   }
   runOrFail(
     venvPython(),
-    ["-m", "pip", "install", "--disable-pip-version-check", "-r", "requirements-dev.txt"],
+    ["-m", "pip", "install", "--disable-pip-version-check", "--quiet", UV],
     { cwd: BACKEND },
-    "pip install failed."
+    "Could not install uv, the package installer."
+  );
+  runOrFail(
+    venvPython(),
+    ["-m", "uv", "sync", "--locked", "--inexact", "--group", "dev"],
+    { cwd: BACKEND },
+    "Installing the backend's packages failed. If npm run dev is running, stop it first, then rerun setup."
   );
 }
 
