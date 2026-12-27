@@ -33,6 +33,7 @@ feedback drives what gets built, changed and removed.
 | Database | PostgreSQL (Docker locally, Neon hosted)                   |
 | Testing  | pytest, Vitest, Testing Library, Playwright, axe           |
 | Delivery | GitHub Actions, Vercel; ruff, ESLint, stylelint and knip   |
+| Security | CodeQL, Dependabot, npm audit, pip-audit                   |
 
 ## Engineering highlights
 
@@ -57,6 +58,8 @@ feedback drives what gets built, changed and removed.
 **Operations**
 
 - CI lints, tests and builds, then migrates the hosted databases only if everything passed.
+- CodeQL scans the code, and every package is checked for known vulnerabilities, on each push and
+  weekly.
 - The private site and the public demo run from the same code with separate databases, and
   the demo's data resets every night.
 - The private site refuses to start if the demo's password-free sign-in is switched on.

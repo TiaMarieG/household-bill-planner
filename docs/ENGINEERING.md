@@ -70,6 +70,23 @@ Why the app is built the way it is, and how it is tested. For the short version,
   stylelint for duplicated CSS selectors and properties; and knip for files, exports and
   packages nothing uses, so dead code can't pile up again.
 
+## Security checks
+
+The **Security** workflow runs on each push to the default branch, on pull requests and every
+Monday, because a package can become unsafe without any change here.
+
+- **Package audits:** `npm audit` fails on high or critical advisories, including in development
+  tools, and `pip-audit` fails on any. They'd have flagged a critical flaw in Vite's development
+  server that was first found by running the audit by hand.
+- **CodeQL** reads the Python, JavaScript, TypeScript and workflow code for security mistakes.
+  Its findings go to the repository's private Security tab.
+- **Dependabot** opens pull requests with updates once a month: small ones grouped together,
+  major versions on their own. New releases wait a week first, so a hijacked one
+  has time to be noticed; security fixes don't wait.
+
+They run apart from the main checks, so a new advisory in someone else's package can't block a
+database migration.
+
 ## Hosting
 
 The app runs on Vercel and Neon Postgres ([deployment guide](DEPLOYMENT.md)). Details that

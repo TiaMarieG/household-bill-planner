@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   BACKEND,
@@ -34,16 +34,17 @@ function findPython() {
 /** Create .env from the example with a random local database password, unless it already exists. */
 function createEnvFile() {
   step("Checking .env");
-  if (existsSync(ENV_FILE)) {
+  const password = randomBytes(18).toString("base64url");
+  const contents = readFileSync(path.join(ROOT, ".env.example"), "utf8")
+    .replaceAll("\r\n", "\n")
+    .replaceAll(PLACEHOLDER_PASSWORD, password);
+  try {
+    writeFileSync(ENV_FILE, contents, { flag: "wx" });
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
     console.log(".env already exists; leaving it unchanged.");
     return;
   }
-  copyFileSync(path.join(ROOT, ".env.example"), ENV_FILE);
-  const password = randomBytes(18).toString("base64url");
-  const contents = readFileSync(ENV_FILE, "utf8")
-    .replaceAll("\r\n", "\n")
-    .replaceAll(PLACEHOLDER_PASSWORD, password);
-  writeFileSync(ENV_FILE, contents);
   console.log("Created .env with a random local database password.");
 }
 
